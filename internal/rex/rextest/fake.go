@@ -256,6 +256,18 @@ func (f *Fake) SetCapture(blockID, text string) {
 	f.captures[blockID] = text
 }
 
+// SetDir sets the working directory Process reports for a block.
+func (f *Fake) SetDir(sessionID, blockID, dir string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	_, _, b, err := f.block(sessionID, blockID)
+	if err != nil {
+		return err
+	}
+	b.dir = dir
+	return nil
+}
+
 // GoAway ends every open stream with rex.ErrStreamEnded, as the server
 // going away would.
 func (f *Fake) GoAway() {

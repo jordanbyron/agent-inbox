@@ -22,6 +22,7 @@ func TestRoot(t *testing.T) {
 			"lasso":  {Name: "lasso", Parent: "loopA"},
 			"self":   {Name: "self", Parent: "self"},
 		},
+		Adopted: map[string]string{"block:sub": "child", "block:stray": "gone"},
 	}
 
 	cases := []struct {
@@ -37,6 +38,8 @@ func TestRoot(t *testing.T) {
 		{name: "two-node cycle returns itself", key: "loopA", want: "loopA"},
 		{name: "lasso into cycle returns itself", key: "lasso", want: "lasso"},
 		{name: "self-loop returns itself", key: "self", want: "self"},
+		{name: "adopted agent walks to its adopter's root", key: "block:sub", want: "root"},
+		{name: "adopted by a gone agent returns itself", key: "block:stray", want: "block:stray"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -58,6 +61,7 @@ func TestFamilyAndFamilies(t *testing.T) {
 			"loopA": {Name: "loopA", Parent: "loopB", Began: t0},
 			"loopB": {Name: "loopB", Parent: "loopA", Began: t0},
 		},
+		Adopted: map[string]string{"block:sub": "r1"},
 	}
 
 	cases := []struct {
@@ -65,8 +69,9 @@ func TestFamilyAndFamilies(t *testing.T) {
 		key  string
 		want []string
 	}{
-		{name: "from root, descendants sorted by began then key", key: "r1", want: []string{"r1", "cTieA", "cTieB", "cLate", "grand"}},
-		{name: "from grandchild returns full family root first", key: "grand", want: []string{"r1", "cTieA", "cTieB", "cLate", "grand"}},
+		{name: "from root, descendants sorted by began then key", key: "r1", want: []string{"r1", "cTieA", "cTieB", "cLate", "grand", "block:sub"}},
+		{name: "from an adopted agent returns its adopter's family", key: "block:sub", want: []string{"r1", "cTieA", "cTieB", "cLate", "grand", "block:sub"}},
+		{name: "from grandchild returns full family root first", key: "grand", want: []string{"r1", "cTieA", "cTieB", "cLate", "grand", "block:sub"}},
 		{name: "lone root", key: "r2", want: []string{"r2"}},
 		{name: "key not in records is a family of one", key: "found", want: []string{"found"}},
 		{name: "cyclic record is its own family", key: "loopA", want: []string{"loopA"}},
@@ -80,7 +85,7 @@ func TestFamilyAndFamilies(t *testing.T) {
 	require.Equal(t, [][]string{
 		{"loopA"},
 		{"loopB"},
-		{"r1", "cTieA", "cTieB", "cLate", "grand"},
+		{"r1", "cTieA", "cTieB", "cLate", "grand", "block:sub"},
 		{"r2"},
 	}, st.Families())
 

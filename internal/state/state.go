@@ -25,6 +25,9 @@ type State struct {
 	// PullRequests are the pull requests found for each agent, keyed by
 	// agent key.
 	PullRequests map[string][]PullRequest `json:"pull_requests"`
+	// Adopted gives each found agent taken into a launched agent's family,
+	// keyed by its block id, the id of the agent that adopted it.
+	Adopted map[string]string `json:"adopted,omitempty"`
 	// LastDir is the directory last chosen in the new-agent form, where the
 	// form starts next time.
 	LastDir string `json:"last_dir,omitempty"`

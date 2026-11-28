@@ -2,6 +2,7 @@ package watcher
 
 import (
 	"cmp"
+	"context"
 	"maps"
 	"slices"
 
@@ -82,18 +83,25 @@ func (w *world) block(sessionID, blockID string) *block {
 	return nil
 }
 
-func (w *world) alone(sessionID, windowID string) bool {
-	s := w.sessions[sessionID]
-	if s == nil {
-		return false
+// closeAll closes the blocks as rex.CloseAll does, and forgets what closed.
+// After a failure, Rex's events say what did.
+func (w *world) closeAll(ctx context.Context, c rex.Closer, blockIDs []string) (wholeTabs []string, err error) {
+	var all []rex.TabBlock
+	for _, b := range w.blocks() {
+		all = append(all, rex.TabBlock{SessionID: b.sessionID, WindowID: b.windowID, BlockID: b.id, Label: b.label})
 	}
-	var labels []string
-	for _, b := range s.blocks {
-		if b.windowID == windowID {
-			labels = append(labels, b.label)
+	wholeTabs, err = rex.CloseAll(ctx, c, all, blockIDs)
+	if err != nil {
+		return wholeTabs, err
+	}
+	for _, b := range all {
+		if slices.Contains(wholeTabs, b.WindowID) {
+			w.removeWindow(b.SessionID, b.WindowID)
+		} else if slices.Contains(blockIDs, b.BlockID) {
+			w.removeBlock(b.SessionID, b.BlockID)
 		}
 	}
-	return rex.OnlyAgentIn(labels)
+	return wholeTabs, nil
 }
 
 func (w *world) removeBlock(sessionID, blockID string) {

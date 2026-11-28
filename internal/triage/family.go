@@ -41,8 +41,9 @@ func (f Family) ShouldAutoSettle(now time.Time, shown bool) bool {
 
 // rolledUp is the family as auto-settle sees it: at work while any live
 // child is at work or still starting, in error while any such child is,
-// owning every member's pull requests except those a child only mentioned,
-// dated from the root, revived when any member was, and holding for every
+// owning every member's pull requests except those a child only mentioned
+// or a child with no start time (a found one) can't be known to own, dated
+// from the root, revived when any member was, and holding for every
 // pull request any revive remembered.
 func (f Family) rolledUp() Row {
 	agent := f.Root.Agent
@@ -58,7 +59,7 @@ func (f Family) rolledUp() Row {
 			agent.Status = StatusError
 		}
 		for _, pr := range c.Agent.PullRequests {
-			if pr.ResolvedBefore(c.Agent.Began) {
+			if c.Agent.Began.IsZero() || pr.ResolvedBefore(c.Agent.Began) {
 				continue
 			}
 			if !slices.ContainsFunc(agent.PullRequests, func(own PullRequest) bool { return own.URL == pr.URL }) {

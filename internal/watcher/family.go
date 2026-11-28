@@ -1,6 +1,9 @@
 package watcher
 
 import (
+	"path/filepath"
+	"strings"
+
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
@@ -52,4 +55,30 @@ func families(agents []agent, st *state.State) []family {
 		out = append(out, family{root: byKey[key], children: children[key]})
 	}
 	return out
+}
+
+// adopt takes each found agent into the family of the launched agent in
+// whose tab and directory it works: a sub-agent opened with a plain Rex
+// split leaves nothing else to tie the two. With two such agents in the tab
+// it is left on its own, and once taken it stays.
+func adopt(st *state.State, agents []agent) {
+	for _, a := range agents {
+		if _, taken := st.Adopted[a.key]; taken || a.launched || !a.live() || a.dir() == "" {
+			continue
+		}
+		var adopters []string
+		for _, l := range agents {
+			if l.launched && l.live() && l.sessionID == a.sessionID && l.block.windowID == a.block.windowID && within(a.dir(), l.dir()) {
+				adopters = append(adopters, l.key)
+			}
+		}
+		if len(adopters) == 1 {
+			st.Adopt(a.key, adopters[0])
+		}
+	}
+}
+
+func within(dir, parent string) bool {
+	rel, err := filepath.Rel(parent, dir)
+	return parent != "" && err == nil && rel != ".." && !strings.HasPrefix(rel, "../")
 }

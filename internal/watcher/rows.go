@@ -20,6 +20,7 @@ func rows(agents []agent, st *state.State, now time.Time, foldWorking bool) map[
 		section := tf.Section(now, foldWorking)
 		for i, a := range members {
 			row := snapshotRow(a, triaged[i], st.Name(a.key), st.EffectivePullRequests(a.key))
+			row.Parent = st.Parent(a.key)
 			row.Closed = i > 0 && !a.live() && fam.root.live()
 			out[section] = append(out[section], row)
 		}
@@ -47,7 +48,6 @@ func snapshotRow(a agent, r triage.Row, name string, prs []state.PullRequest) sn
 		WaitingOnWork: r.Agent.WaitingOnWork,
 		PullRequests:  headlineFirst(r.Agent, prs),
 		Launched:      a.launched,
-		Parent:        a.record.Parent,
 	}
 	if a.live() {
 		row.RexSession, row.RexWindow, row.RexBlock = a.sessionID, a.block.windowID, a.block.id

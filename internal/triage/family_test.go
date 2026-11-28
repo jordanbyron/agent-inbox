@@ -161,6 +161,16 @@ func TestFamilyShouldAutoSettle(t *testing.T) {
 			},
 		},
 		{
+			name: "an open pull request on a found child, with no start time, holds nothing",
+			family: triage.Family{
+				Root: rootRow(rootResolved),
+				Children: []triage.Row{{
+					Agent: triage.Agent{Status: triage.StatusIdle, HasBlock: true, PullRequests: []triage.PullRequest{pr("2")}},
+				}},
+			},
+			want: true,
+		},
+		{
 			name: "a pull request resolved before the child began is its mention, not the family's",
 			family: triage.Family{
 				Root: rootRow(),

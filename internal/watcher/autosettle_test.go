@@ -156,6 +156,77 @@ func TestAutoSettleClosesTheTabWithItsParkedInbox(t *testing.T) {
 	require.Equal(t, []string{tab}, h.rex.ClosedWindows())
 }
 
+func TestAutoSettleAdoptsASubAgentSplitIntoTheTab(t *testing.T) {
+	cases := []struct {
+		name        string
+		subDir      string
+		sub         rex.StatusRecord
+		secondAgent bool
+		parent      string
+		closes      string
+	}{
+		{name: "a finished sub-agent in the agent's directory", subDir: "/r/app/sub", sub: idle, parent: "a1", closes: "the tab"},
+		{name: "a sub-agent at work", subDir: "/r/app", sub: working, parent: "a1", closes: "nothing"},
+		{name: "an agent working somewhere else", subDir: "/r/other", sub: idle, closes: "the agent"},
+		{name: "a tab of two launched agents", subDir: "/r/app", sub: idle, secondAgent: true, closes: "the agent"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			h := newHarness(t)
+			work := h.rex.AddSession("work")
+			editor, _ := h.tab(work, "")
+			tab, block := h.tab(work, "agent-inbox:a1")
+			_, err := h.rex.AddBlock(work, tab, rex.ParkedLabel)
+			require.NoError(t, err)
+			sub, err := h.rex.AddBlock(work, tab, "opus-review")
+			require.NoError(t, err)
+			require.NoError(t, h.rex.SetDir(work, sub, c.subDir))
+			app := h.rex.AddApp("Rex", work)
+			require.NoError(t, h.rex.SetStatus(work, block, idle))
+			require.NoError(t, h.rex.SetStatus(work, sub, c.sub))
+			h.gh.set(912, ghPR{state: "OPEN"}, "")
+			h.gh.set(77, ghPR{state: "OPEN"}, "")
+			h.rex.SetCapture(sub, "Reviewing "+prURL(77)+"\n")
+			h.edit(func(st *state.State) {
+				st.Records["a1"] = launched(work, "/r/app")
+				st.PullRequests["a1"] = []state.PullRequest{{URL: prURL(912), Number: 912, Source: state.SourceCapture}}
+			})
+			if c.secondAgent {
+				second, err := h.rex.AddBlock(work, tab, "agent-inbox:a2")
+				require.NoError(t, err)
+				require.NoError(t, h.rex.SetStatus(work, second, working))
+				h.edit(func(st *state.State) { st.Records["a2"] = launched(work, "/r/app") })
+			}
+			h.start()
+			require.NoError(t, h.rex.Display(app, work, editor))
+			h.waitLog(heardApp)
+			h.clock.Advance(time.Second)
+			h.waitRow(sub, func(r snapshot.Row) bool { return r.Dir == c.subDir && r.Parent == c.parent })
+			h.waitRow("a1", headline(state.PRStateOpen))
+			if c.sub == idle {
+				h.waitRow(sub, func(r snapshot.Row) bool { return len(r.PullRequests) == 1 })
+			}
+
+			h.gh.set(912, ghPR{state: "MERGED", closedAt: t0}, "")
+			h.clock.Advance(pulls.RefreshAfter)
+			switch c.closes {
+			case "the tab":
+				h.waitSection("a1", settled)
+				require.Equal(t, []string{tab}, h.rex.ClosedWindows(), "the sub-agent's open pull request holds nothing")
+				require.Empty(t, h.rex.ClosedBlocks())
+			case "the agent":
+				h.waitSection("a1", settled)
+				require.Empty(t, h.rex.ClosedWindows())
+				require.Equal(t, []string{block}, h.rex.ClosedBlocks())
+			default:
+				h.waitRow("a1", headline(state.PRStateMerged))
+				require.Empty(t, h.rex.ClosedWindows())
+				require.Empty(t, h.rex.ClosedBlocks())
+			}
+		})
+	}
+}
+
 func TestAutoSettleClosesOnlyTheAgentInASplitTab(t *testing.T) {
 	h := newHarness(t)
 	work := h.rex.AddSession("work")
