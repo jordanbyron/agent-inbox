@@ -225,8 +225,8 @@ func TestStart(t *testing.T) {
 		WindowLabel: "fix login",
 	}
 	newWindowArgs := `{"focus":false,"layout":{"block":{"flavor":"com.superlogical.terminal.shell",` +
-		`"label":"agent-inbox:a1","options":{"command":["claude","--name","fix login"],"cwd":"/tmp/repo"}}},` +
-		`"window_label":"fix login"}`
+		`"label":"agent-inbox:a1","options":{"command":["claude","--name","fix login"],"cwd":"/tmp/repo",` +
+		`"interactive":true}}},"window_label":"fix login"}`
 	started := rex.Started{
 		SessionID: testSession,
 		WindowID:  "window:01a20b3e-5257-7975-ab27-6e9bf86256f9",

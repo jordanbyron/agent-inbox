@@ -215,7 +215,10 @@ func (c *Client) createSession(ctx context.Context, label string) (string, error
 func (c *Client) newWindow(ctx context.Context, sessionID string, opts StartOptions) (Started, error) {
 	options := map[string]any{}
 	if len(opts.Command) > 0 {
+		// A login shell alone misses PATH set in ~/.zshrc, where installers
+		// such as Claude Code's put their bin directory.
 		options["command"] = opts.Command
+		options["interactive"] = true
 	}
 	if opts.Dir != "" {
 		options["cwd"] = opts.Dir
