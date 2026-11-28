@@ -183,6 +183,11 @@ each harness writes, matched on the agent's directory and start time:
   its `child` and the shell as `foreground`.
 - `pwd` returns `{"pwd": "file://host/path"}` once the shell has sent OSC 7,
   and `{}` from a plain `sh`.
+- A Claude Code agent that opens a sub-agent with a plain `rex split` (seen
+  2026-11-28, labelled `opus-5.5-review`) leaves nothing on the new block
+  that names the agent that opened it: the `owner` and `creator_name` are
+  the app's and the terminal's, as for any pane. Only the tab and the
+  working directory tie them, which is what the watcher adopts it by.
 
 ## Apps
 

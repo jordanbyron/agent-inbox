@@ -9,20 +9,19 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/state"
 )
 
-// closing is an agent's block auto-settle closes, and why.
-type closing struct {
-	key       string
-	sessionID string
-	windowID  string
-	blockID   string
-	reason    string
+// settling is a family auto-settle closes: the blocks of its live members,
+// and why.
+type settling struct {
+	root   string
+	blocks []string
+	reason string
 }
 
-// toAutoSettle returns the blocks to close for every family whose work has
-// landed. Only a launched root can settle its family: a found agent has no
-// start time, so none of its pull requests can be known to be its own.
-func toAutoSettle(agents []agent, st *state.State, now time.Time) []closing {
-	var out []closing
+// toAutoSettle returns every family whose work has landed. Only a launched
+// root can settle its family: a found agent has no start time, so none of
+// its pull requests can be known to be its own.
+func toAutoSettle(agents []agent, st *state.State, now time.Time) []settling {
+	var out []settling
 	for _, fam := range families(agents, st) {
 		members := fam.members()
 		root := fam.root
@@ -34,20 +33,21 @@ func toAutoSettle(agents []agent, st *state.State, now time.Time) []closing {
 		}
 		shown := false
 		var prs []state.PullRequest
+		var blocks []string
 		for _, a := range members {
-			prs = append(prs, st.EffectivePullRequests(a.key)...)
+			if a.launched {
+				prs = append(prs, st.EffectivePullRequests(a.key)...)
+			}
+			if a.live() {
+				blocks = append(blocks, a.block.id)
+			}
 			shown = shown || a.seen
 		}
 		tf, _ := fam.triage(st)
 		if !tf.ShouldAutoSettle(now, shown) {
 			continue
 		}
-		reason := "its pull requests resolved: " + resolved(prs)
-		for _, a := range members {
-			if a.live() {
-				out = append(out, closing{key: a.key, sessionID: a.sessionID, windowID: a.block.windowID, blockID: a.block.id, reason: reason})
-			}
-		}
+		out = append(out, settling{root: root.key, blocks: blocks, reason: "its pull requests resolved: " + resolved(prs)})
 	}
 	return out
 }

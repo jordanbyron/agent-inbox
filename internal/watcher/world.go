@@ -2,8 +2,10 @@ package watcher
 
 import (
 	"cmp"
+	"context"
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 )
@@ -40,8 +42,11 @@ type block struct {
 	windowID string
 	records  []rex.StatusRecord
 	// dir is the block's working directory, read once it is a found agent.
-	dir      string
-	dirKnown bool
+	dir string
+	// dirRetryAt is when to ask Rex for dir again, after it couldn't say,
+	// and dirWait the wait before that.
+	dirRetryAt time.Time
+	dirWait    time.Duration
 }
 
 func newWorld() *world {
@@ -82,18 +87,26 @@ func (w *world) block(sessionID, blockID string) *block {
 	return nil
 }
 
-func (w *world) alone(sessionID, windowID string) bool {
-	s := w.sessions[sessionID]
-	if s == nil {
-		return false
+// closeAll closes the blocks as rex.CloseAll does, and forgets what it
+// knows closed. After a failure, Rex's events say what else did.
+func (w *world) closeAll(ctx context.Context, c rex.Closer, blockIDs []string) (wholeTabs []rex.Tab, err error) {
+	var all []rex.TabBlock
+	for _, b := range w.blocks() {
+		all = append(all, rex.TabBlock{SessionID: b.sessionID, WindowID: b.windowID, BlockID: b.id, Label: b.label})
 	}
-	var labels []string
-	for _, b := range s.blocks {
-		if b.windowID == windowID {
-			labels = append(labels, b.label)
+	wholeTabs, err = rex.CloseAll(ctx, c, all, blockIDs)
+	for _, tab := range wholeTabs {
+		w.removeWindow(tab.SessionID, tab.WindowID)
+	}
+	if err != nil {
+		return wholeTabs, err
+	}
+	for _, b := range all {
+		if slices.Contains(blockIDs, b.BlockID) {
+			w.removeBlock(b.SessionID, b.BlockID)
 		}
 	}
-	return rex.OnlyAgentIn(labels)
+	return wholeTabs, nil
 }
 
 func (w *world) removeBlock(sessionID, blockID string) {

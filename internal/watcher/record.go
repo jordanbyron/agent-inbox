@@ -41,6 +41,7 @@ func (r *recorder) observe(st *state.State, agents []agent, found []finding, now
 		}
 	}
 
+	adopt(st, agents)
 	r.forgetClosed(st, obs.live, obs.recheck, now)
 	// Counted as live, an agent to recheck is looked at again next time.
 	for key := range obs.recheck {
@@ -81,7 +82,7 @@ func (r *recorder) forgetClosed(st *state.State, live, recheck map[string]bool, 
 		// remembered and not live now closed while no watcher was running.
 		closed = func(key string) bool { return !live[key] }
 	}
-	keys := slices.Concat(sortedKeys(st.Entries), sortedKeys(st.PullRequests))
+	keys := slices.Concat(sortedKeys(st.Entries), sortedKeys(st.PullRequests), sortedKeys(st.Adopted))
 	for _, key := range keys {
 		if !closed(key) {
 			continue

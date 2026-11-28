@@ -82,12 +82,12 @@ type place struct {
 	window  string
 	block   string
 	label   string
-	alone   bool
 }
 
 type places struct {
 	byBlock map[string]place
 	byLabel map[string]place
+	all     []rex.TabBlock
 }
 
 func (in *Inbox) target(ctx context.Context, t Target) (*state.State, agent, error) {
@@ -162,25 +162,26 @@ func (in *Inbox) snapshot() (snapshot.Snapshot, error) {
 	return snap, nil
 }
 
-// A found agent has no record to name a parent, so it is its own root.
 func rootAgent(st *state.State, a agent) agent {
-	if !a.launched {
+	key := st.Root(a.key)
+	if key == a.key {
 		return a
 	}
-	key := st.Root(a.key)
-	return agent{key: key, launched: true, record: st.Records[key]}
+	return memberAgent(st, key)
 }
 
 func familyAgents(st *state.State, top agent) []agent {
-	if !top.launched {
-		return []agent{top}
-	}
 	keys := st.Family(top.key)
 	members := make([]agent, len(keys))
 	for i, key := range keys {
-		members[i] = agent{key: key, launched: true, record: st.Records[key]}
+		members[i] = memberAgent(st, key)
 	}
 	return members
+}
+
+func memberAgent(st *state.State, key string) agent {
+	record, launched := st.Records[key]
+	return agent{key: key, launched: launched, record: record}
 }
 
 func describe(st *state.State, a agent) Agent {
@@ -205,12 +206,9 @@ func (in *Inbox) places(ctx context.Context) (places, error) {
 			return places{}, fmt.Errorf("reading Rex session %s: %w", s.Label, err)
 		}
 		for _, w := range view.Windows {
-			labels := make([]string, len(w.Blocks))
-			for i, b := range w.Blocks {
-				labels[i] = b.Label
-			}
 			for _, b := range w.Blocks {
-				p := place{session: s.ID, window: w.ID, block: b.ID, label: b.Label, alone: rex.OnlyAgentIn(labels)}
+				p := place{session: s.ID, window: w.ID, block: b.ID, label: b.Label}
+				all.all = append(all.all, rex.TabBlock{SessionID: s.ID, WindowID: w.ID, BlockID: b.ID, Label: b.Label})
 				all.byBlock[b.ID] = p
 				if b.Label != "" {
 					all.byLabel[b.Label] = p
@@ -239,15 +237,14 @@ func (in *Inbox) closeBlocks(ctx context.Context, members []agent) error {
 }
 
 func (in *Inbox) closeBlocksIn(ctx context.Context, all places, members []agent) error {
+	var blocks []string
 	for _, m := range members {
-		p, ok := all.placeOf(m)
-		if !ok {
-			continue
+		if p, ok := all.placeOf(m); ok {
+			blocks = append(blocks, p.block)
 		}
-		err := rex.CloseAgent(ctx, in.Rex, p.session, p.window, p.block, p.alone)
-		if err != nil && !errors.Is(err, rex.ErrNotFound) {
-			return fmt.Errorf("closing the tab of %s: %w", m.key, err)
-		}
+	}
+	if _, err := rex.CloseAll(ctx, in.Rex, all.all, blocks); err != nil {
+		return fmt.Errorf("closing the tabs of %s: %w", members[0].key, err)
 	}
 	return nil
 }

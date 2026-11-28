@@ -115,6 +115,16 @@ func TestSortRows(t *testing.T) {
 			want: []string{"other", "root", "child", "second", "grandchild"},
 		},
 		{
+			name:    "a found child, with no start time, follows the launched ones",
+			section: triage.SectionWorking,
+			rows: []snapshot.Row{
+				{Key: "block:sub", Parent: "child"},
+				{Key: "child", Parent: "root", Launched: true, Began: at(-30)},
+				{Key: "root", Launched: true, Began: at(-40)},
+			},
+			want: []string{"root", "child", "block:sub"},
+		},
+		{
 			name:    "a family ranks by its latest change, so a child just blocked lifts it",
 			section: triage.SectionNeedsYou,
 			rows: []snapshot.Row{

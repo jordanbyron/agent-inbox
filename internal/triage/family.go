@@ -14,6 +14,7 @@ type Family struct {
 // Section is where the family is listed. Snoozed, pinned and settled are
 // the root's to decide; otherwise the most urgent member's section wins,
 // and Active, which has something to look at, is more urgent than Working.
+// A child counts only with the pull requests the family owns.
 func (f Family) Section(now time.Time, foldWorking bool) Section {
 	root := f.Root.Section(now, foldWorking)
 	switch root {
@@ -22,6 +23,7 @@ func (f Family) Section(now time.Time, foldWorking bool) Section {
 	}
 	best := root
 	for _, c := range f.Children {
+		c.Agent.PullRequests = c.familyPullRequests()
 		switch c.Section(now, foldWorking) {
 		case SectionNeedsYou:
 			return SectionNeedsYou
@@ -41,9 +43,9 @@ func (f Family) ShouldAutoSettle(now time.Time, shown bool) bool {
 
 // rolledUp is the family as auto-settle sees it: at work while any live
 // child is at work or still starting, in error while any such child is,
-// owning every member's pull requests except those a child only mentioned,
-// dated from the root, revived when any member was, and holding for every
-// pull request any revive remembered.
+// owning the root's pull requests and its children's family ones, dated
+// from the root, revived when any member was, and holding for every pull
+// request any revive remembered.
 func (f Family) rolledUp() Row {
 	agent := f.Root.Agent
 	agent.PullRequests = slices.Clone(f.Root.Agent.PullRequests)
@@ -57,10 +59,7 @@ func (f Family) rolledUp() Row {
 		case c.Agent.Status == StatusError && agent.Status != StatusWorking:
 			agent.Status = StatusError
 		}
-		for _, pr := range c.Agent.PullRequests {
-			if pr.ResolvedBefore(c.Agent.Began) {
-				continue
-			}
+		for _, pr := range c.familyPullRequests() {
 			if !slices.ContainsFunc(agent.PullRequests, func(own PullRequest) bool { return own.URL == pr.URL }) {
 				agent.PullRequests = append(agent.PullRequests, pr)
 			}
@@ -71,4 +70,21 @@ func (f Family) rolledUp() Row {
 		entry.RevivedPRs = append(entry.RevivedPRs, c.Entry.RevivedPRs...)
 	}
 	return Row{Agent: agent, Entry: entry}
+}
+
+// familyPullRequests are the child's pull requests its family owns: not
+// those resolved before it began, which it only mentioned, and none at all
+// for a child with no start time, a found agent that can't be known to own
+// any.
+func (r Row) familyPullRequests() []PullRequest {
+	if r.Agent.Began.IsZero() {
+		return nil
+	}
+	var owned []PullRequest
+	for _, pr := range r.Agent.PullRequests {
+		if !pr.ResolvedBefore(r.Agent.Began) {
+			owned = append(owned, pr)
+		}
+	}
+	return owned
 }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 )
@@ -156,24 +157,31 @@ func (w *watcher) handle(ctx context.Context, event rex.Event) bool {
 	return true
 }
 
-// fillDirs asks Rex where each found agent works, once per block. A
-// launched agent's record already says.
-func (w *watcher) fillDirs(ctx context.Context) {
+// dirRetryMax is the longest fillDirs waits to ask again.
+const dirRetryMax = time.Minute
+
+// fillDirs asks Rex where each found agent works, until it says. A
+// launched agent's record already does. A block Rex can't answer for is
+// asked again after a wait that doubles up to dirRetryMax, not on every
+// event.
+func (w *watcher) fillDirs(ctx context.Context, now time.Time) {
 	for _, b := range w.world.blocks() {
-		if b.dirKnown {
+		if b.dir != "" || now.Before(b.dirRetryAt) {
 			continue
 		}
 		id, ok := identify(b.id, b.label, b.records, w.st.Records, w.cfg.Recipes)
 		if !ok || id.launched {
 			continue
 		}
-		b.dirKnown = true
 		process, err := w.rex.Process(ctx, b.sessionID, b.id)
 		if err != nil {
 			w.log.Warn("reading where a block works", "block", b.id, "err", err)
-			continue
 		}
 		b.dir = process.Dir
+		if b.dir == "" {
+			b.dirWait = min(max(2*b.dirWait, time.Second), dirRetryMax)
+			b.dirRetryAt = now.Add(b.dirWait)
+		}
 	}
 }
 

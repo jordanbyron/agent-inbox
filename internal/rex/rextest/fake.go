@@ -33,6 +33,7 @@ type Fake struct {
 	streams       []*stream
 	started       []rex.StartOptions
 	closedBlocks  []string
+	processAsked  map[string]int
 	closedWindows []string
 	focusedBlocks []string
 	shown         []string
@@ -256,6 +257,18 @@ func (f *Fake) SetCapture(blockID, text string) {
 	f.captures[blockID] = text
 }
 
+// SetDir sets the working directory Process reports for a block.
+func (f *Fake) SetDir(sessionID, blockID, dir string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	_, _, b, err := f.block(sessionID, blockID)
+	if err != nil {
+		return err
+	}
+	b.dir = dir
+	return nil
+}
+
 // GoAway ends every open stream with rex.ErrStreamEnded, as the server
 // going away would.
 func (f *Fake) GoAway() {
@@ -409,7 +422,18 @@ func (f *Fake) Process(ctx context.Context, sessionID, blockID string) (rex.Proc
 	if err != nil {
 		return rex.Process{}, err
 	}
+	if f.processAsked == nil {
+		f.processAsked = map[string]int{}
+	}
+	f.processAsked[blockID]++
 	return rex.Process{Alive: true, Dir: b.dir}, nil
+}
+
+// ProcessAsked returns how many times Process was asked about blockID.
+func (f *Fake) ProcessAsked(blockID string) int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.processAsked[blockID]
 }
 
 // Apps lists the apps AddApp connected.

@@ -62,11 +62,15 @@ func (s *State) EffectivePullRequests(key string) []PullRequest {
 	return prs
 }
 
-// FamilyPullRequests returns the effective pull requests of every member of
-// key's family as triage pull requests.
+// FamilyPullRequests returns the effective pull requests of every launched
+// member of key's family as triage pull requests. An adopted agent only
+// mentions the pull requests it names.
 func (s *State) FamilyPullRequests(key string) []triage.PullRequest {
 	var prs []triage.PullRequest
 	for _, member := range s.Family(key) {
+		if _, launched := s.Records[member]; !launched {
+			continue
+		}
 		for _, pr := range s.EffectivePullRequests(member) {
 			prs = append(prs, pr.Triage())
 		}

@@ -25,6 +25,10 @@ type State struct {
 	// PullRequests are the pull requests found for each agent, keyed by
 	// agent key.
 	PullRequests map[string][]PullRequest `json:"pull_requests"`
+	// Adopted gives, for each found agent the watcher has placed, keyed by
+	// its block id, the launched agent whose family took it, or "" for one
+	// left on its own.
+	Adopted map[string]string `json:"adopted,omitempty"`
 	// LastDir is the directory last chosen in the new-agent form, where the
 	// form starts next time.
 	LastDir string `json:"last_dir,omitempty"`
@@ -45,6 +49,9 @@ func (s *State) makeMaps() {
 	}
 	if s.PullRequests == nil {
 		s.PullRequests = map[string][]PullRequest{}
+	}
+	if s.Adopted == nil {
+		s.Adopted = map[string]string{}
 	}
 }
 

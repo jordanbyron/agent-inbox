@@ -130,12 +130,9 @@ func (in *Inbox) Settle(ctx context.Context, t Target) (Agent, error) {
 	var a Agent
 	err = in.Store.Update(func(st *state.State) error {
 		a = describe(st, top)
-		if !top.launched {
-			st.Forget(top.key)
-			return nil
-		}
 		for _, m := range members {
 			if _, ok := st.Records[m.key]; !ok {
+				st.Forget(m.key)
 				continue
 			}
 			st.EditEntry(m.key, func(e *triage.Entry) {

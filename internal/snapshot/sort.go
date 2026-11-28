@@ -113,7 +113,7 @@ func familiesOf(rows []Row) []family {
 	for _, key := range roots {
 		children := members[key]
 		slices.SortStableFunc(children, func(a, b Row) int {
-			return cmp.Or(a.Began.Compare(b.Began), cmp.Compare(a.Key, b.Key))
+			return cmp.Or(launchedFirst(a, b), a.Began.Compare(b.Began), cmp.Compare(a.Key, b.Key))
 		})
 		families = append(families, family{members: append([]Row{byKey[key]}, children...)})
 	}
@@ -198,4 +198,17 @@ func (r Row) Matches(query string) bool {
 	return slices.ContainsFunc(fields, func(f string) bool {
 		return strings.Contains(strings.ToLower(f), q)
 	})
+}
+
+// launchedFirst orders a found member, which has no start time, after the
+// launched ones, as state.Family does.
+func launchedFirst(a, b Row) int {
+	switch {
+	case a.Launched == b.Launched:
+		return 0
+	case a.Launched:
+		return -1
+	default:
+		return 1
+	}
 }

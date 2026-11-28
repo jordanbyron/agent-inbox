@@ -118,6 +118,7 @@ func TestFamilyPullRequests(t *testing.T) {
 	rootBranch := state.PullRequest{URL: "https://github.com/o/r/pull/1", Number: 1, State: state.PRStateOpen, Health: triage.HealthClean, Source: state.SourceBranch}
 	rootLinked := state.PullRequest{URL: "https://github.com/o/r/pull/2", Number: 2, State: state.PRStateMerged, ResolvedAt: began, Source: state.SourceLinked}
 	childCapture := state.PullRequest{URL: "https://github.com/o/r/pull/3", Number: 3, Source: state.SourceCapture}
+	adoptedCapture := state.PullRequest{URL: "https://github.com/o/r/pull/4", Number: 4, Source: state.SourceCapture}
 
 	st := &state.State{
 		Records: map[string]state.Record{
@@ -125,15 +126,17 @@ func TestFamilyPullRequests(t *testing.T) {
 			"child": {Name: "child", Parent: "root", Began: began.Add(time.Minute)},
 		},
 		PullRequests: map[string][]state.PullRequest{
-			"root":  {rootBranch, rootLinked},
-			"child": {childCapture},
+			"root":      {rootBranch, rootLinked},
+			"child":     {childCapture},
+			"block:sub": {adoptedCapture},
 		},
+		Adopted: map[string]string{"block:sub": "root"},
 	}
 
 	require.Equal(t, []triage.PullRequest{
 		rootLinked.Triage(),
 		childCapture.Triage(),
-	}, st.FamilyPullRequests("child"))
+	}, st.FamilyPullRequests("child"), "an adopted agent's pull requests are only its mentions")
 }
 
 func TestStateMergePullRequests(t *testing.T) {

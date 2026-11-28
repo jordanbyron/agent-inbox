@@ -1,6 +1,9 @@
 package watcher
 
 import (
+	"path/filepath"
+	"strings"
+
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
@@ -52,4 +55,63 @@ func families(agents []agent, st *state.State) []family {
 		out = append(out, family{root: byKey[key], children: children[key]})
 	}
 	return out
+}
+
+// adopt takes each found agent into the family of the launched agent in
+// whose tab and directory it works: a sub-agent opened with a plain Rex
+// split leaves nothing else to tie the two. It decides once Rex says where
+// the found agent works. With no such agent in the tab, or two, it is left
+// on its own, so moving it into a tab later doesn't hand it over, and it
+// goes back to being on its own when the agent that took it closes, rather
+// than follow it into Settled or pass to whichever agent is left.
+func adopt(st *state.State, agents []agent) {
+	live := map[string]bool{}
+	for _, a := range agents {
+		if a.live() {
+			live[a.key] = true
+		}
+	}
+	for _, a := range agents {
+		if a.launched || !a.live() {
+			continue
+		}
+		if parent, decided := st.Adopted[a.key]; decided {
+			if parent != "" && !live[parent] {
+				st.Adopt(a.key, "")
+			}
+			continue
+		}
+		if a.dir() == "" {
+			continue
+		}
+		var adopters []string
+		for _, l := range agents {
+			if l.launched && l.live() && l.sessionID == a.sessionID && l.block.windowID == a.block.windowID && within(a.dir(), l.dir()) {
+				adopters = append(adopters, l.key)
+			}
+		}
+		if len(adopters) == 1 {
+			st.Adopt(a.key, adopters[0])
+		} else {
+			st.Adopt(a.key, "")
+		}
+	}
+}
+
+// within reports whether dir is parent or under it. Rex gives a process's
+// directory with symlinks resolved (macOS's /tmp is /private/tmp), and a
+// record keeps the path it was started with, so both are resolved first.
+func within(dir, parent string) bool {
+	if parent == "" {
+		return false
+	}
+	rel, err := filepath.Rel(realPath(parent), realPath(dir))
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, "../")
+}
+
+func realPath(path string) string {
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		return resolved
+	}
+	return path
 }

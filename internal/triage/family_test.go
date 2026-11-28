@@ -22,6 +22,9 @@ func TestFamilySection(t *testing.T) {
 		Agent: triage.Agent{Status: triage.StatusWorking, HasBlock: true},
 		Entry: triage.Entry{PinnedAt: now},
 	}
+	failing := []triage.PullRequest{{URL: "https://github.com/o/r/pull/7", Known: true, Health: triage.HealthFailing}}
+	failingChildRow := triage.Row{Agent: triage.Agent{Status: triage.StatusIdle, HasBlock: true, Began: began, PullRequests: failing}}
+	failingFoundRow := triage.Row{Agent: triage.Agent{Status: triage.StatusIdle, HasBlock: true, PullRequests: failing}}
 
 	cases := []struct {
 		name        string
@@ -69,6 +72,18 @@ func TestFamilySection(t *testing.T) {
 			name:        "all at work is Active when not folded",
 			family:      triage.Family{Root: workingRow, Children: []triage.Row{workingRow}},
 			foldWorking: false,
+			want:        triage.SectionActive,
+		},
+		{
+			name:        "a child's failing pull request brings the family to Needs you",
+			family:      triage.Family{Root: workingRow, Children: []triage.Row{failingChildRow}},
+			foldWorking: true,
+			want:        triage.SectionNeedsYou,
+		},
+		{
+			name:        "a found child's, with no start time, only shows on its row",
+			family:      triage.Family{Root: workingRow, Children: []triage.Row{failingFoundRow}},
+			foldWorking: true,
 			want:        triage.SectionActive,
 		},
 		{
@@ -159,6 +174,16 @@ func TestFamilyShouldAutoSettle(t *testing.T) {
 					Agent: triage.Agent{Status: triage.StatusIdle, HasBlock: true, Began: began.Add(time.Hour), PullRequests: []triage.PullRequest{pr("2")}},
 				}},
 			},
+		},
+		{
+			name: "an open pull request on a found child, with no start time, holds nothing",
+			family: triage.Family{
+				Root: rootRow(rootResolved),
+				Children: []triage.Row{{
+					Agent: triage.Agent{Status: triage.StatusIdle, HasBlock: true, PullRequests: []triage.PullRequest{pr("2")}},
+				}},
+			},
+			want: true,
 		},
 		{
 			name: "a pull request resolved before the child began is its mention, not the family's",

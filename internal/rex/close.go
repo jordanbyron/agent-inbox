@@ -1,20 +1,13 @@
 package rex
 
-import "context"
+import (
+	"context"
+	"errors"
+	"slices"
+)
 
 // ParkedLabel labels the parked inbox; the init.lua snippet toggles it by this label.
 const ParkedLabel = "agent-inbox-beside"
-
-// OnlyAgentIn reports whether a tab of blocks with these labels closes with its agent.
-func OnlyAgentIn(labels []string) bool {
-	kept := 0
-	for _, label := range labels {
-		if label != ParkedLabel {
-			kept++
-		}
-	}
-	return kept == 1
-}
 
 // Closer closes blocks and windows. *Client has it.
 type Closer interface {
@@ -22,12 +15,58 @@ type Closer interface {
 	CloseWindow(ctx context.Context, sessionID, windowID string) error
 }
 
-// CloseAgent closes an agent's block. One alone in its window takes the
-// window with it; one sharing a window with other panes closes by itself,
-// so they stay.
-func CloseAgent(ctx context.Context, c Closer, sessionID, windowID, blockID string, alone bool) error {
-	if alone {
-		return c.CloseWindow(ctx, sessionID, windowID)
+// Tab is a window in a session.
+type Tab struct {
+	SessionID string
+	WindowID  string
+}
+
+// TabBlock is a block, the tab it is in and its label.
+type TabBlock struct {
+	Tab
+	BlockID string
+	Label   string
+}
+
+// CloseAll closes the blocks named, given every pane in their tabs. A tab
+// left holding nothing but the parked inbox closes whole; otherwise each
+// block closes by itself, so the panes beside it stay. A block or tab
+// already gone counts as closed. It closes the last named first, so a
+// family named root first loses its root last, and stops at the first that
+// fails to close. It returns the tabs it closed whole.
+func CloseAll(ctx context.Context, c Closer, panes []TabBlock, blockIDs []string) (wholeTabs []Tab, err error) {
+	named := func(p TabBlock) bool { return slices.Contains(blockIDs, p.BlockID) }
+	var done []Tab
+	for _, id := range slices.Backward(blockIDs) {
+		i := slices.IndexFunc(panes, func(p TabBlock) bool { return p.BlockID == id })
+		if i < 0 || slices.Contains(done, panes[i].Tab) {
+			continue
+		}
+		tab := panes[i].Tab
+		done = append(done, tab)
+		stays := func(p TabBlock) bool { return p.Tab == tab && !named(p) && p.Label != ParkedLabel }
+		if !slices.ContainsFunc(panes, stays) {
+			if err := gone(c.CloseWindow(ctx, tab.SessionID, tab.WindowID)); err != nil {
+				return wholeTabs, err
+			}
+			wholeTabs = append(wholeTabs, tab)
+			continue
+		}
+		for _, id := range slices.Backward(blockIDs) {
+			if !slices.ContainsFunc(panes, func(p TabBlock) bool { return p.Tab == tab && p.BlockID == id }) {
+				continue
+			}
+			if err := gone(c.CloseBlock(ctx, tab.SessionID, id)); err != nil {
+				return wholeTabs, err
+			}
+		}
 	}
-	return c.CloseBlock(ctx, sessionID, blockID)
+	return wholeTabs, nil
+}
+
+func gone(err error) error {
+	if errors.Is(err, ErrNotFound) {
+		return nil
+	}
+	return err
 }

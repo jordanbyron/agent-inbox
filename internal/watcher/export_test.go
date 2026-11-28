@@ -54,6 +54,31 @@ func FamilyKeys(keys []string, st *state.State) [][]string {
 	return out
 }
 
+// Placed is an agent as adopt sees it: in tab Window of session "s"
+// unless it has closed, and working in Dir.
+type Placed struct {
+	Key      string
+	Launched bool
+	Window   string
+	Dir      string
+}
+
+// Adopt runs adopt on st with the agents placed.
+func Adopt(st *state.State, placed []Placed) {
+	agents := make([]agent, len(placed))
+	for i, p := range placed {
+		a := agent{key: p.Key, launched: p.Launched, sessionID: "s"}
+		if p.Launched {
+			a.record.Dir = p.Dir
+		}
+		if p.Window != "" {
+			a.block = &block{id: p.Key, windowID: p.Window, dir: p.Dir}
+		}
+		agents[i] = a
+	}
+	adopt(st, agents)
+}
+
 // ShortenTimeouts bounds the watcher's gh, git and reap work by d for the
 // rest of the test.
 func ShortenTimeouts(t *testing.T, d time.Duration) {

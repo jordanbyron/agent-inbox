@@ -7,6 +7,7 @@ import (
 	"errors"
 	"log/slog"
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -48,7 +49,8 @@ type watcher struct {
 	refreshing    bool
 	lastScan      time.Time
 	lastTitleScan time.Time
-	// unclosable are blocks Rex refused to close, not asked again.
+	// unclosable are the blocks of families Rex refused to close, not
+	// asked again.
 	unclosable map[string]bool
 
 	lastBody []byte
@@ -280,7 +282,7 @@ func (w *watcher) enqueue(j job) {
 // the snapshot it writes agree about whether a snooze has run out.
 func (w *watcher) reconcile(ctx context.Context) {
 	now := w.clock.Now()
-	w.fillDirs(ctx)
+	w.fillDirs(ctx, now)
 	w.recordAndAct(ctx, now)
 	w.publish(now)
 }
@@ -386,24 +388,20 @@ func (w *watcher) autoSettle(ctx context.Context, now time.Time) bool {
 		return false
 	}
 	closed := false
-	for _, c := range toAutoSettle(w.agents, w.st, now) {
-		if w.unclosable[c.blockID] {
+	for _, fam := range toAutoSettle(w.agents, w.st, now) {
+		if slices.ContainsFunc(fam.blocks, func(b string) bool { return w.unclosable[b] }) {
 			continue
 		}
-		alone := w.world.alone(c.sessionID, c.windowID)
-		if err := rex.CloseAgent(ctx, w.rex, c.sessionID, c.windowID, c.blockID, alone); err != nil {
-			w.log.Error("closing a tab", "agent", c.key, "window", c.windowID, "block", c.blockID, "err", err)
-			w.unclosable[c.blockID] = true
+		wholeTabs, err := w.world.closeAll(ctx, w.rex, fam.blocks)
+		if err != nil {
+			w.log.Error("closing a tab", "agent", fam.root, "blocks", fam.blocks, "err", err)
+			for _, b := range fam.blocks {
+				w.unclosable[b] = true
+			}
 			continue
 		}
-		w.log.Info("closed a tab", "agent", c.key, "session", c.sessionID, "window", c.windowID,
-			"block", c.blockID, "whole_tab", alone, "reason", c.reason)
+		w.log.Info("closed a tab", "agent", fam.root, "blocks", fam.blocks, "whole_tabs", wholeTabs, "reason", fam.reason)
 		closed = true
-		if alone {
-			w.world.removeWindow(c.sessionID, c.windowID)
-		} else {
-			w.world.removeBlock(c.sessionID, c.blockID)
-		}
 	}
 	return closed
 }

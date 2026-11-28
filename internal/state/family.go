@@ -2,25 +2,33 @@ package state
 
 import (
 	"cmp"
+	"maps"
 	"slices"
 
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
+// Parent is the launched agent that started key or adopted it, or "" when
+// there is none.
+func (s *State) Parent(key string) string {
+	parent := s.Records[key].Parent
+	if _, launched := s.Records[key]; !launched {
+		parent = s.Adopted[key]
+	}
+	if _, ok := s.Records[parent]; !ok {
+		return ""
+	}
+	return parent
+}
+
 // Root follows key's parents as far as they go among s.Records. A missing
 // record or a loop leaves key as its own root.
 func (s *State) Root(key string) string {
-	if _, ok := s.Records[key]; !ok {
-		return key
-	}
 	seen := map[string]bool{key: true}
 	cur := key
 	for {
-		parent := s.Records[cur].Parent
+		parent := s.Parent(cur)
 		if parent == "" {
-			return cur
-		}
-		if _, ok := s.Records[parent]; !ok {
 			return cur
 		}
 		if seen[parent] {
@@ -32,15 +40,12 @@ func (s *State) Root(key string) string {
 }
 
 // Family returns every member of key's family, root first, then descendants
-// sorted by Began ascending and key ascending. A key not in Records is a
-// family of one.
+// sorted by Began ascending and key ascending, adopted agents last. A key
+// with no parent and no descendants is a family of one.
 func (s *State) Family(key string) []string {
-	if _, ok := s.Records[key]; !ok {
-		return []string{key}
-	}
 	root := s.Root(key)
 	var children []string
-	for k := range s.Records {
+	for _, k := range s.launchedAndAdopted() {
 		if k != root && s.Root(k) == root {
 			children = append(children, k)
 		}
@@ -50,15 +55,16 @@ func (s *State) Family(key string) []string {
 }
 
 // Families returns all launched families sorted by root key ascending, each
-// slice root first with descendants sorted by Began ascending and key
-// ascending.
+// slice root first with descendants ordered as Family orders them.
 func (s *State) Families() [][]string {
 	var roots []string
 	children := map[string][]string{}
-	for k := range s.Records {
+	for _, k := range s.launchedAndAdopted() {
 		root := s.Root(k)
 		if root == k {
-			roots = append(roots, root)
+			if _, launched := s.Records[k]; launched {
+				roots = append(roots, root)
+			}
 			continue
 		}
 		children[root] = append(children[root], k)
@@ -73,8 +79,28 @@ func (s *State) Families() [][]string {
 	return out
 }
 
+func (s *State) launchedAndAdopted() []string {
+	keys := slices.Collect(maps.Keys(s.Records))
+	for k := range s.Adopted {
+		if _, launched := s.Records[k]; !launched {
+			keys = append(keys, k)
+		}
+	}
+	return keys
+}
+
+// sortDescendants orders adopted agents after launched ones: with no start
+// time, they would otherwise come before the agents that adopted them.
 func (s *State) sortDescendants(keys []string) {
 	slices.SortFunc(keys, func(a, b string) int {
+		_, aLaunched := s.Records[a]
+		_, bLaunched := s.Records[b]
+		if aLaunched != bLaunched {
+			if aLaunched {
+				return -1
+			}
+			return 1
+		}
 		if c := s.Records[a].Began.Compare(s.Records[b].Began); c != 0 {
 			return c
 		}
@@ -87,8 +113,18 @@ func (s *State) Name(key string) string {
 	return cmp.Or(s.Entries[key].Alias, s.Records[key].Label())
 }
 
-// Forget removes key from Records, Entries and PullRequests.
+// Adopt takes the found agent key into the family of parent, a launched
+// agent, or with parent "" leaves it on its own.
+func (s *State) Adopt(key, parent string) {
+	if s.Adopted == nil {
+		s.Adopted = map[string]string{}
+	}
+	s.Adopted[key] = parent
+}
+
+// Forget removes key from Records, Entries, PullRequests and Adopted.
 func (s *State) Forget(key string) {
+	delete(s.Adopted, key)
 	delete(s.Records, key)
 	delete(s.Entries, key)
 	delete(s.PullRequests, key)
