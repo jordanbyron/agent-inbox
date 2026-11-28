@@ -79,7 +79,8 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 			current = s.ID
 		}
 	}
-	dir, err := filepath.Abs(cmp.Or(req.Dir, lastDir(inbox), "."))
+	st, _ := inbox.Store.Read()
+	dir, err := filepath.Abs(cmp.Or(req.Dir, lastDir(st), "."))
 	if err != nil {
 		return form.Options{}, fmt.Errorf("reading the directory: %w", err)
 	}
@@ -97,13 +98,12 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 		Clipboard:  images.Pasteboard{},
 		ImageDir:   filepath.Join(inbox.Store.Dir(), "images"),
 		Output:     output,
-		RecentDirs: recentDirs(ctx, inbox),
+		RecentDirs: recentDirs(ctx, inbox.Git, st),
 	}, nil
 }
 
-func lastDir(inbox *verbs.Inbox) string {
-	st, err := inbox.Store.Read()
-	if err != nil || st.LastDir == "" {
+func lastDir(st *state.State) string {
+	if st == nil || st.LastDir == "" {
 		return ""
 	}
 	if info, err := os.Stat(st.LastDir); err != nil || !info.IsDir() {
@@ -126,9 +126,8 @@ func rememberDir(inbox *verbs.Inbox, dir string) error {
 
 // recentDirs lists where agents were started, most recent first. An agent
 // in a worktree counts as its repository, since that is what was chosen.
-func recentDirs(ctx context.Context, inbox *verbs.Inbox) []string {
-	st, err := inbox.Store.Read()
-	if err != nil {
+func recentDirs(ctx context.Context, git worktree.Git, st *state.State) []string {
+	if st == nil {
 		return nil
 	}
 	records := make([]state.Record, 0, len(st.Records))
@@ -140,7 +139,7 @@ func recentDirs(ctx context.Context, inbox *verbs.Inbox) []string {
 	for _, r := range records {
 		dir := r.Dir
 		if r.Worktree != "" {
-			common, err := inbox.Git.Run(ctx, r.Worktree, "rev-parse", "--path-format=absolute", "--git-common-dir")
+			common, err := git.Run(ctx, r.Worktree, "rev-parse", "--path-format=absolute", "--git-common-dir")
 			if err != nil {
 				continue
 			}
