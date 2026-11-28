@@ -11,8 +11,9 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
-// Version is the format of state.json this build reads and writes.
-const Version = 1
+// Version is the format of state.json this build writes. Store.Read also
+// upgrades format version 1 in memory.
+const Version = 2
 
 // State is everything state.json holds. Read and Update return one with
 // every map made, so a caller can add to them straight away.

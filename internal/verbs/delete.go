@@ -20,12 +20,19 @@ func (in *Inbox) Delete(ctx context.Context, t Target) (a Agent, members int, er
 	if err != nil {
 		return Agent{}, 0, err
 	}
-	top := root(st, target)
-	family := family(st, top)
-	a = describe(st, top)
+	all, err := in.places(ctx)
+	if err != nil {
+		return Agent{}, 0, err
+	}
+	return in.deleteFamily(ctx, st, all, rootAgent(st, target))
+}
+
+func (in *Inbox) deleteFamily(ctx context.Context, st *state.State, all places, top agent) (Agent, int, error) {
+	members := familyAgents(st, top)
+	a := describe(st, top)
 
 	var worktrees []agent
-	for _, m := range family {
+	for _, m := range members {
 		if m.record.Worktree == "" {
 			continue
 		}
@@ -40,7 +47,7 @@ func (in *Inbox) Delete(ctx context.Context, t Target) (a Agent, members int, er
 		worktrees = append(worktrees, m)
 	}
 
-	if err := in.closeBlocks(ctx, family); err != nil {
+	if err := in.closeBlocksIn(ctx, all, members); err != nil {
 		return Agent{}, 0, fmt.Errorf("deleting %s: %w", a.Name, err)
 	}
 	for _, m := range worktrees {
@@ -48,13 +55,11 @@ func (in *Inbox) Delete(ctx context.Context, t Target) (a Agent, members int, er
 			return Agent{}, 0, fmt.Errorf("deleting %s: %w", a.Name, err)
 		}
 	}
-	err = in.Store.Update(func(st *state.State) error {
-		for _, m := range family {
-			delete(st.Records, m.key)
-			delete(st.Entries, m.key)
-			delete(st.PullRequests, m.key)
+	err := in.Store.Update(func(st *state.State) error {
+		for _, m := range members {
+			st.Forget(m.key)
 		}
 		return nil
 	})
-	return a, len(family), err
+	return a, len(members), err
 }

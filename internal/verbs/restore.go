@@ -91,7 +91,7 @@ func (in *Inbox) resume(ctx context.Context, a agent) (Agent, rex.Started, error
 		SessionID:   rec.RexSession,
 		Command:     r.ResumeArgs(recipe.Values{SessionID: sessionID, Name: rec.Name, Dir: rec.Dir}),
 		Dir:         rec.Dir,
-		BlockLabel:  BlockLabel(a.key),
+		BlockLabel:  rex.AgentLabel(a.key),
 		WindowLabel: rec.Label(),
 	}
 	started, err := in.Rex.Start(ctx, opts)
@@ -114,9 +114,9 @@ func (in *Inbox) resume(ctx context.Context, a agent) (Agent, rex.Started, error
 		rec.SessionID = sessionID
 		rec.RexSession = started.SessionID
 		st.Records[a.key] = rec
-		e := st.Entries[a.key]
-		e.Wake(triage.Agent{PullRequests: familyPullRequests(st, a)}, in.Now())
-		st.Entries[a.key] = e
+		st.EditEntry(a.key, func(e *triage.Entry) {
+			e.Wake(triage.Agent{PullRequests: st.FamilyPullRequests(a.key)}, in.Now())
+		})
 		out = describe(st, a)
 		return nil
 	})

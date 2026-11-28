@@ -7,9 +7,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 
 	"golang.org/x/sys/unix"
 )
+
+var legacyPRURL = regexp.MustCompile(`^https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/pull/(\d+)(?:[/?#]\S*)?$`)
 
 // Store reads and writes the files in one server's state directory.
 type Store struct {
@@ -41,12 +45,57 @@ func (s *Store) Read() (*State, error) {
 	if err := json.Unmarshal(data, &file); err != nil {
 		return nil, fmt.Errorf("reading %s: %w", path, err)
 	}
-	if file.Version != Version {
-		return nil, fmt.Errorf("reading %s: it is format version %d and this agent-inbox reads %d", path, file.Version, Version)
+	if file.Version != Version && file.Version != 1 {
+		return nil, fmt.Errorf("reading %s: it is format version %d and this agent-inbox reads versions 1 and %d", path, file.Version, Version)
 	}
 	st := file.State
 	st.makeMaps()
+	if file.Version == 1 {
+		// Rewritten as v2 on the next real state update, not forced on read.
+		migrateV1(data, &st)
+	}
 	return &st, nil
+}
+
+// migrateV1 moves v1's entries[key].pr string into PullRequests as a
+// SourceLinked pull request and prunes any empty pull_requests slices.
+// In v1 entries[key].pr was authoritative.
+func migrateV1(data []byte, st *State) {
+	for key, prs := range st.PullRequests {
+		if len(prs) == 0 {
+			delete(st.PullRequests, key)
+		}
+	}
+	var legacy struct {
+		Entries map[string]struct {
+			PR string `json:"pr"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal(data, &legacy); err != nil {
+		return
+	}
+	for key, entry := range legacy.Entries {
+		pr, ok := parseLegacyPR(entry.PR)
+		if !ok {
+			continue
+		}
+		if cur, hasLinked := st.LinkedPullRequest(key); !hasLinked || cur.URL != pr.URL {
+			st.LinkPullRequest(key, pr)
+		}
+	}
+}
+
+func parseLegacyPR(raw string) (PullRequest, bool) {
+	m := legacyPRURL.FindStringSubmatch(raw)
+	if m == nil {
+		return PullRequest{}, false
+	}
+	n, err := strconv.Atoi(m[3])
+	if err != nil || n <= 0 {
+		return PullRequest{}, false
+	}
+	url := fmt.Sprintf("https://github.com/%s/%s/pull/%d", m[1], m[2], n)
+	return PullRequest{URL: url, Number: n, Source: SourceLinked}, true
 }
 
 // Update applies fn to the latest state and writes the result, holding

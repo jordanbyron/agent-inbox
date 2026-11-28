@@ -6,9 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/state"
-	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
 // closing is an agent's block auto-settle closes, and why.
@@ -25,33 +23,27 @@ type closing struct {
 // start time, so none of its pull requests can be known to be its own.
 func toAutoSettle(agents []agent, st *state.State, now time.Time) []closing {
 	var out []closing
-	for _, fam := range families(agents) {
+	for _, fam := range families(agents, st) {
+		members := fam.members()
 		root := fam.root
-		if !root.launched || !root.live() || slices.ContainsFunc(fam.members(), agent.anyWorking) {
+		// anyWorking catches a block whose root is blocked while a
+		// sub-agent record in the same block is still working; triage only
+		// sees the rolled-up blocked status.
+		if !root.launched || !root.live() || slices.ContainsFunc(members, agent.anyWorking) {
 			continue
 		}
-		entry := st.Entries[root.key]
-		var children []triage.Agent
-		var childEntries []triage.Entry
-		shown := root.seen
+		shown := false
 		var prs []state.PullRequest
-		for _, a := range fam.members() {
-			prs = append(prs, pulls.Effective(st.PullRequests[a.key])...)
-			if a.key != root.key {
-				children = append(children, a.triage(st.Entries[a.key], st.PullRequests[a.key]))
-				childEntries = append(childEntries, st.Entries[a.key])
-				shown = shown || a.seen
-			}
+		for _, a := range members {
+			prs = append(prs, st.EffectivePullRequests(a.key)...)
+			shown = shown || a.seen
 		}
-		row := triage.Row{
-			Agent: familyAgent(root.triage(entry, st.PullRequests[root.key]), children),
-			Entry: familyEntry(entry, childEntries),
-		}
-		if !row.ShouldAutoSettle(now, shown) {
+		tf, _ := fam.triage(st)
+		if !tf.ShouldAutoSettle(now, shown) {
 			continue
 		}
 		reason := "its pull requests resolved: " + resolved(prs)
-		for _, a := range fam.members() {
+		for _, a := range members {
 			if a.live() {
 				out = append(out, closing{key: a.key, sessionID: a.sessionID, windowID: a.block.windowID, blockID: a.block.id, reason: reason})
 			}

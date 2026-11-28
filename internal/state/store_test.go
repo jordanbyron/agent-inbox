@@ -45,7 +45,7 @@ func fullState() *state.State {
 			"a1": {
 				Alias:      "flaky",
 				WakeAt:     began.Add(time.Hour),
-				LastState:  triage.StatusDone,
+				LastStatus: triage.StatusDone,
 				StateSince: began.Add(10 * time.Minute),
 				RevivedAt:  began.Add(20 * time.Minute),
 				RevivedPRs: []string{"https://github.com/o/r/pull/7"},
@@ -107,7 +107,7 @@ func TestFileFormat(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(dir, "state.json"))
 	require.NoError(t, err)
 	require.JSONEq(t, `{
-		"version": 1,
+		"version": 2,
 		"records": {"a1": {"harness": "claude", "name": "n", "dir": "/d", "rex_session": "work", "began": 1790000000}},
 		"entries": {},
 		"pull_requests": {"a1": [{"url": "https://github.com/o/r/pull/7", "number": 7, "state": "MERGED", "resolved_at": 1790000000, "source": "linked"}]}
@@ -153,9 +153,9 @@ func TestReadBadFile(t *testing.T) {
 		name     string
 		contents string
 	}{
-		{name: "not JSON", contents: `{"version": 1, "records": `},
+		{name: "not JSON", contents: `{"version": 2, "records": `},
 		{name: "no version", contents: `{"records": {}}`},
-		{name: "a newer version", contents: `{"version": 2}`},
+		{name: "a newer version", contents: `{"version": 3}`},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -273,4 +273,145 @@ func TestReaderNeverSeesPartialFile(t *testing.T) {
 	require.NoError(t, errors.Join(writeErrs...))
 	require.NoError(t, readErr)
 	require.Positive(t, reads)
+}
+
+func TestReadMigratesLegacyLinkedPR(t *testing.T) {
+	cases := []struct {
+		name     string
+		contents string
+		wantPRs  map[string][]state.PullRequest
+	}{
+		{
+			name: "migrates legacy entry pr into pull_requests as linked",
+			contents: `{
+				"version": 1,
+				"records": {},
+				"entries": {"a1": {"alias": "flaky", "pr": "https://github.com/owner/repo/pull/123"}},
+				"pull_requests": {}
+			}`,
+			wantPRs: map[string][]state.PullRequest{
+				"a1": {{URL: "https://github.com/owner/repo/pull/123", Number: 123, Source: state.SourceLinked}},
+			},
+		},
+		{
+			name: "preserves existing linked pr metadata when urls match",
+			contents: `{
+				"version": 1,
+				"records": {},
+				"entries": {"a1": {"pr": "https://github.com/owner/repo/pull/123"}},
+				"pull_requests": {"a1": [{"url": "https://github.com/owner/repo/pull/123", "number": 123, "title": "Fix bug", "state": "OPEN", "source": "linked"}]}
+			}`,
+			wantPRs: map[string][]state.PullRequest{
+				"a1": {{URL: "https://github.com/owner/repo/pull/123", Number: 123, Title: "Fix bug", State: state.PRStateOpen, Source: state.SourceLinked}},
+			},
+		},
+		{
+			name: "upgrades an already-discovered branch pr to linked and keeps its fields",
+			contents: `{
+				"version": 1,
+				"records": {},
+				"entries": {"a1": {"pr": "https://github.com/owner/repo/pull/123"}},
+				"pull_requests": {"a1": [{"url": "https://github.com/owner/repo/pull/123", "number": 123, "title": "Fix bug", "state": "OPEN", "source": "branch"}]}
+			}`,
+			wantPRs: map[string][]state.PullRequest{
+				"a1": {{URL: "https://github.com/owner/repo/pull/123", Number: 123, Title: "Fix bug", State: state.PRStateOpen, Source: state.SourceLinked}},
+			},
+		},
+		{
+			name: "v1 entry pr replaces a stale linked pr",
+			contents: `{
+				"version": 1,
+				"records": {},
+				"entries": {"a1": {"pr": "https://github.com/owner/repo/pull/9"}},
+				"pull_requests": {"a1": [{"url": "https://github.com/owner/repo/pull/1", "number": 1, "source": "linked"}]}
+			}`,
+			wantPRs: map[string][]state.PullRequest{
+				"a1": {{URL: "https://github.com/owner/repo/pull/9", Number: 9, Source: state.SourceLinked}},
+			},
+		},
+		{
+			name: "v1 entry pr with fragment or subpath is canonicalized",
+			contents: `{
+				"version": 1,
+				"records": {},
+				"entries": {"blk-found": {"pr": "https://github.com/owner/repo/pull/42/files#diff-1"}},
+				"pull_requests": {}
+			}`,
+			wantPRs: map[string][]state.PullRequest{
+				"blk-found": {{URL: "https://github.com/owner/repo/pull/42", Number: 42, Source: state.SourceLinked}},
+			},
+		},
+		{
+			name: "v2 file does not re-run v1 pr migration",
+			contents: `{
+				"version": 2,
+				"records": {},
+				"entries": {"a1": {"pr": "https://github.com/owner/repo/pull/99"}},
+				"pull_requests": {"a1": [{"url": "https://github.com/owner/repo/pull/1", "number": 1, "source": "linked"}]}
+			}`,
+			wantPRs: map[string][]state.PullRequest{
+				"a1": {{URL: "https://github.com/owner/repo/pull/1", Number: 1, Source: state.SourceLinked}},
+			},
+		},
+		{
+			name: "prunes empty pull_requests slices from v1",
+			contents: `{
+				"version": 1,
+				"records": {},
+				"entries": {},
+				"pull_requests": {"stale": []}
+			}`,
+			wantPRs: map[string][]state.PullRequest{},
+		},
+		{
+			name: "ignores invalid legacy entry pr strings",
+			contents: `{
+				"version": 1,
+				"records": {},
+				"entries": {"a1": {"pr": "not-a-url"}},
+				"pull_requests": {}
+			}`,
+			wantPRs: map[string][]state.PullRequest{},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "state.json"), []byte(tc.contents), 0o600))
+
+			got, err := state.New(dir).Read()
+			require.NoError(t, err)
+			require.Equal(t, tc.wantPRs, got.PullRequests)
+		})
+	}
+}
+
+func TestUpdateUpgradesV1ToV2(t *testing.T) {
+	dir := t.TempDir()
+	v1 := `{
+		"version": 1,
+		"records": {"a1": {"harness": "claude", "name": "n", "dir": "/d", "rex_session": "work"}},
+		"entries": {"a1": {"alias": "flaky", "pr": "https://github.com/owner/repo/pull/123"}},
+		"pull_requests": {}
+	}`
+	path := filepath.Join(dir, "state.json")
+	require.NoError(t, os.WriteFile(path, []byte(v1), 0o600))
+
+	store := state.New(dir)
+	require.NoError(t, store.Update(func(*state.State) error { return nil }))
+
+	raw, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.JSONEq(t, `{
+		"version": 2,
+		"records": {"a1": {"harness": "claude", "name": "n", "dir": "/d", "rex_session": "work"}},
+		"entries": {"a1": {"alias": "flaky"}},
+		"pull_requests": {"a1": [{"url": "https://github.com/owner/repo/pull/123", "number": 123, "source": "linked"}]}
+	}`, string(raw))
+
+	got, err := store.Read()
+	require.NoError(t, err)
+	linked, ok := got.LinkedPullRequest("a1")
+	require.True(t, ok)
+	require.Equal(t, "https://github.com/owner/repo/pull/123", linked.URL)
 }

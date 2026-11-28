@@ -8,8 +8,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
-	"strings"
 	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/config"
@@ -19,14 +17,6 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/worktree"
 )
-
-// LabelPrefix starts the block label of every agent agent-inbox launched.
-const LabelPrefix = "agent-inbox:"
-
-// BlockLabel returns the label of the block a launched agent runs in.
-func BlockLabel(id string) string {
-	return LabelPrefix + id
-}
 
 // Rex is the part of rex.Client the verbs use.
 type Rex interface {
@@ -145,7 +135,7 @@ func (in *Inbox) byBlock(ctx context.Context, st *state.State, blockID string) (
 		return agent{}, err
 	}
 	if p, ok := all.byBlock[blockID]; ok {
-		if id, ok := strings.CutPrefix(p.label, LabelPrefix); ok {
+		if id, ok := rex.ParseAgentLabel(p.label); ok {
 			if rec, ok := st.Records[id]; ok {
 				return agent{key: id, launched: true, record: rec}, nil
 			}
@@ -173,47 +163,28 @@ func (in *Inbox) snapshot() (snapshot.Snapshot, error) {
 }
 
 // A found agent has no record to name a parent, so it is its own root.
-func root(st *state.State, a agent) agent {
+func rootAgent(st *state.State, a agent) agent {
 	if !a.launched {
 		return a
 	}
-	seen := map[string]bool{a.key: true}
-	for {
-		parent, ok := st.Records[a.record.Parent]
-		if !ok || seen[a.record.Parent] {
-			return a
-		}
-		seen[a.record.Parent] = true
-		a = agent{key: a.record.Parent, launched: true, record: parent}
-	}
+	key := st.Root(a.key)
+	return agent{key: key, launched: true, record: st.Records[key]}
 }
 
-func family(st *state.State, top agent) []agent {
+func familyAgents(st *state.State, top agent) []agent {
 	if !top.launched {
 		return []agent{top}
 	}
-	var members []agent
-	for id, rec := range st.Records {
-		member := agent{key: id, launched: true, record: rec}
-		if id != top.key && root(st, member).key == top.key {
-			members = append(members, member)
-		}
+	keys := st.Family(top.key)
+	members := make([]agent, len(keys))
+	for i, key := range keys {
+		members[i] = agent{key: key, launched: true, record: st.Records[key]}
 	}
-	slices.SortFunc(members, func(a, b agent) int {
-		return cmp.Or(a.record.Began.Compare(b.record.Began), cmp.Compare(a.key, b.key))
-	})
-	return append([]agent{top}, members...)
+	return members
 }
 
 func describe(st *state.State, a agent) Agent {
-	name := st.Entries[a.key].Alias
-	if name == "" {
-		name = a.record.Label()
-	}
-	if !a.launched && name == "" {
-		name = a.row.Label
-	}
-	return Agent{Key: a.key, Name: name, Launched: a.launched}
+	return Agent{Key: a.key, Name: cmp.Or(st.Name(a.key), a.row.Label), Launched: a.launched}
 }
 
 // Rex can't look a block up by label, so finding a launched agent's block
@@ -252,7 +223,7 @@ func (in *Inbox) places(ctx context.Context) (places, error) {
 
 func (p places) placeOf(a agent) (place, bool) {
 	if a.launched {
-		found, ok := p.byLabel[BlockLabel(a.key)]
+		found, ok := p.byLabel[rex.AgentLabel(a.key)]
 		return found, ok
 	}
 	found, ok := p.byBlock[a.key]
@@ -264,6 +235,10 @@ func (in *Inbox) closeBlocks(ctx context.Context, members []agent) error {
 	if err != nil {
 		return err
 	}
+	return in.closeBlocksIn(ctx, all, members)
+}
+
+func (in *Inbox) closeBlocksIn(ctx context.Context, all places, members []agent) error {
 	for _, m := range members {
 		p, ok := all.placeOf(m)
 		if !ok {

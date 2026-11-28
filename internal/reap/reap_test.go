@@ -263,6 +263,6 @@ func TestSweepKeepsAFamilyThatChangedSinceItLooked(t *testing.T) {
 // writes the state.
 func startTab(t *testing.T, in *verbs.Inbox, id string) {
 	t.Helper()
-	_, err := in.Rex.Start(t.Context(), rex.StartOptions{BlockLabel: verbs.BlockLabel(id), WindowLabel: id})
+	_, err := in.Rex.Start(t.Context(), rex.StartOptions{BlockLabel: rex.AgentLabel(id), WindowLabel: id})
 	require.NoError(t, err)
 }

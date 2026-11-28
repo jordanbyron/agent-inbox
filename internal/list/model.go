@@ -23,7 +23,7 @@ import (
 
 // StaleAfter is how old a snapshot can be before the list stops presenting
 // its rows as current. The watcher rewrites it every 5 seconds.
-const StaleAfter = 15 * time.Second
+const StaleAfter = snapshot.FreshFor
 
 const (
 	reloadEvery  = time.Second

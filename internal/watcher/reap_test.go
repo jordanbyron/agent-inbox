@@ -59,8 +59,8 @@ func TestWatcherReapsWhatIsDue(t *testing.T) {
 				for _, key := range []string{"old", "new"} {
 					st.Records[key] = launched("work", "/r/"+key)
 				}
-				st.Entries["old"] = triage.Entry{LastState: triage.StatusIdle, SettledAt: t0.Add(-reap.After)}
-				st.Entries["new"] = triage.Entry{LastState: triage.StatusIdle, SettledAt: t0.Add(-time.Hour)}
+				st.Entries["old"] = triage.Entry{LastStatus: triage.StatusIdle, SettledAt: t0.Add(-reap.After)}
+				st.Entries["new"] = triage.Entry{LastStatus: triage.StatusIdle, SettledAt: t0.Add(-time.Hour)}
 			})
 
 			h.start()
@@ -85,7 +85,7 @@ func TestAHungReapGivesUpAndTheWatcherGoesOn(t *testing.T) {
 	h.cfg.Reap, h.deleter = true, hungDeleter{}
 	h.edit(func(st *state.State) {
 		st.Records["old"] = launched("work", "/r/old")
-		st.Entries["old"] = triage.Entry{LastState: triage.StatusIdle, SettledAt: t0.Add(-reap.After)}
+		st.Entries["old"] = triage.Entry{LastStatus: triage.StatusIdle, SettledAt: t0.Add(-reap.After)}
 	})
 
 	h.start()

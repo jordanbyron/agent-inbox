@@ -148,7 +148,7 @@ func TestOpenRestoresASettledAgentFirst(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, w.rex.Started(), 1)
 	require.Len(t, w.rex.Shown(), 1)
-	require.Equal(t, []string{verbs.BlockLabel("a1")}, w.labels(t))
+	require.Equal(t, []string{rex.AgentLabel("a1")}, w.labels(t))
 	require.True(t, w.entry(t, "a1").SettledAt.IsZero())
 }
 
@@ -197,7 +197,9 @@ func TestListActions(t *testing.T) {
 	e := w.entry(t, "a1")
 	require.True(t, e.Pinned())
 	require.Equal(t, "login", e.Alias)
-	require.Equal(t, "https://github.com/o/r/pull/3", e.LinkedPR)
+	linked, ok := w.state(t).LinkedPullRequest("a1")
+	require.True(t, ok)
+	require.Equal(t, "https://github.com/o/r/pull/3", linked.URL)
 	require.Equal(t, later, e.WakeAt)
 
 	require.NoError(t, actions.SnoozeUntilWoken("a1"))
@@ -210,7 +212,7 @@ func TestListActions(t *testing.T) {
 	require.NoError(t, actions.Settle("a1"))
 	require.Empty(t, w.labels(t))
 	require.NoError(t, actions.Wake("a1"), "u on a settled row restores it")
-	require.Equal(t, []string{verbs.BlockLabel("a1")}, w.labels(t))
+	require.Equal(t, []string{rex.AgentLabel("a1")}, w.labels(t))
 	require.NoError(t, actions.Delete("a1"))
 	require.Empty(t, w.state(t).Records)
 
@@ -247,6 +249,45 @@ func TestReviveRemembersTheFamilysResolvedPullRequests(t *testing.T) {
 
 			require.NoError(t, err)
 			require.ElementsMatch(t, []string{merged("1").URL, merged("2").URL}, w.entry(t, c.target).RevivedPRs)
+		})
+	}
+}
+
+// When a pull request is hand-linked, it speaks for the agent alone, so
+// reviving remembers only effective pull requests, not overshadowed ones.
+func TestReviveUsesEffectivePullRequestsWhenLinked(t *testing.T) {
+	cases := []struct {
+		name    string
+		running bool
+	}{
+		{name: "waking a running agent", running: true},
+		{name: "restoring a settled agent", running: false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.launch(t, "a1", state.Record{SessionID: "s-1"}, c.running)
+			branch := state.PullRequest{
+				URL:        "https://github.com/o/r/pull/1",
+				State:      state.PRStateMerged,
+				ResolvedAt: began,
+				Source:     state.SourceBranch,
+			}
+			linked := state.PullRequest{
+				URL:        "https://github.com/o/r/pull/2",
+				State:      state.PRStateMerged,
+				ResolvedAt: began,
+				Source:     state.SourceLinked,
+			}
+			require.NoError(t, w.store.Update(func(st *state.State) error {
+				st.PullRequests["a1"] = []state.PullRequest{branch, linked}
+				return nil
+			}))
+
+			_, _, err := w.inbox.Wake(t.Context(), verbs.Target{Key: "a1"})
+
+			require.NoError(t, err)
+			require.Equal(t, []string{linked.URL}, w.entry(t, "a1").RevivedPRs)
 		})
 	}
 }

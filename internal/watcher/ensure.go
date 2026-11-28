@@ -60,7 +60,7 @@ func EnsureRunning(ctx context.Context, l Launch) error {
 func running(store *state.Store, version string) bool {
 	var snap snapshot.Snapshot
 	writtenAt, err := store.ReadSnapshot(&snap)
-	fresh := err == nil && snap.WatcherVersion == version && time.Since(writtenAt) < FreshFor
+	fresh := err == nil && snap.WatcherVersion == version && time.Since(writtenAt) < snapshot.FreshFor
 	return fresh && holderAlive(store)
 }
 

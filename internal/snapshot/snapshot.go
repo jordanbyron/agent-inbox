@@ -11,6 +11,9 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
+// FreshFor is how old a snapshot can be and still count as current.
+const FreshFor = 15 * time.Second
+
 // Order is the order the list draws its sections in.
 var Order = []triage.Section{
 	triage.SectionPinned,
@@ -63,6 +66,26 @@ func (s Snapshot) Find(key string) (Row, bool) {
 		}
 	}
 	return Row{}, false
+}
+
+type sectionRowJSON struct {
+	rowJSON
+	Section triage.Section `json:"section"`
+}
+
+// MarshalRowsJSON encodes every row in list order as a JSON array, each
+// object carrying its section alongside the row's fields.
+func (s Snapshot) MarshalRowsJSON() ([]byte, error) {
+	rows := []sectionRowJSON{}
+	for _, sec := range s.Sections {
+		for _, row := range sec.Rows {
+			rows = append(rows, sectionRowJSON{
+				rowJSON: row.toJSON(),
+				Section: sec.Name,
+			})
+		}
+	}
+	return json.MarshalIndent(rows, "", "  ")
 }
 
 // Kind is what a blocked agent is waiting for.
@@ -159,7 +182,11 @@ type rowJSON struct {
 // MarshalJSON writes the row with its times as Unix seconds, as
 // triage.Entry does.
 func (r Row) MarshalJSON() ([]byte, error) {
-	return json.Marshal(rowJSON{
+	return json.Marshal(r.toJSON())
+}
+
+func (r Row) toJSON() rowJSON {
+	return rowJSON{
 		Key:           r.Key,
 		Label:         r.Label,
 		Alias:         r.Alias,
@@ -183,7 +210,7 @@ func (r Row) MarshalJSON() ([]byte, error) {
 		Launched:      r.Launched,
 		Parent:        r.Parent,
 		Closed:        r.Closed,
-	})
+	}
 }
 
 // UnmarshalJSON reads a row written by MarshalJSON.

@@ -21,10 +21,6 @@ import (
 // HeartbeatEvery is how often the snapshot is rewritten when nothing changed.
 const HeartbeatEvery = 5 * time.Second
 
-// FreshFor is how old a snapshot can be and still count as current. A view
-// that finds it older starts the watcher again, as list.StaleAfter says.
-const FreshFor = 15 * time.Second
-
 const (
 	// tickEvery is how often the clock alone can change something: a
 	// snooze waking, a heartbeat, a refresh coming due.

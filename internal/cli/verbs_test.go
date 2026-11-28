@@ -102,7 +102,7 @@ func TestTheVerbsEndToEnd(t *testing.T) {
 	require.Equal(t, "started Fix the login ("+id+")", out)
 	require.Len(t, f.windows(t), 1)
 	require.Equal(t, "Fix the login", f.windows(t)[0].Label)
-	require.Equal(t, verbs.BlockLabel(id), f.windows(t)[0].Blocks[0].Label)
+	require.Equal(t, rex.AgentLabel(id), f.windows(t)[0].Blocks[0].Label)
 
 	require.Equal(t, "settled Fix the login", f.must(t, "settle", id))
 	require.Empty(t, f.windows(t))
@@ -160,14 +160,14 @@ func TestTheVerbsFindTheAgentByBlock(t *testing.T) {
 
 	f.env["REX_SESSION"], f.env["REX_BLOCK"] = f.session, block
 	require.Equal(t, "snoozed Hi until woken", f.must(t, "snooze", "until-woken"))
-	require.Equal(t, "aliased "+strings.TrimPrefix(f.windows(t)[0].Blocks[0].Label, verbs.LabelPrefix)+" to me", f.must(t, "alias", "me"))
+	require.Equal(t, "aliased "+strings.TrimPrefix(f.windows(t)[0].Blocks[0].Label, rex.AgentLabelPrefix)+" to me", f.must(t, "alias", "me"))
 }
 
 func TestOpen(t *testing.T) {
 	f := newFixture(t)
 	f.must(t, "new", "--prompt", "hi", "--cwd", t.TempDir(), "--session", "work")
 	block := f.windows(t)[0].Blocks[0].ID
-	id := strings.TrimPrefix(f.windows(t)[0].Blocks[0].Label, verbs.LabelPrefix)
+	id := strings.TrimPrefix(f.windows(t)[0].Blocks[0].Label, rex.AgentLabelPrefix)
 
 	require.Equal(t, "showing Hi", f.must(t, "open", id))
 	require.Equal(t, "showing Hi", f.must(t, "open", "--block", block))

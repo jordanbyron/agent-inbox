@@ -4,8 +4,8 @@ import (
 	"slices"
 	"time"
 
-	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/state"
+	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
 // recorder brings the state file up to date with what Rex shows. It keeps
@@ -52,24 +52,16 @@ func (r *recorder) observe(st *state.State, agents []agent, found []finding, now
 			f.mergeInto(st)
 		}
 	}
-	for key, entry := range st.Entries {
-		st.PullRequests[key] = linked(st.PullRequests[key], entry.LinkedPR)
-	}
 	for _, a := range agents {
 		if !a.live() {
 			continue
 		}
-		entry := st.Entries[a.key]
-		entry.Observe(a.triage(entry, st.PullRequests[a.key]), now)
-		if a.seen && (!r.seen[a.key] || !entry.Acknowledged()) {
-			entry.Acknowledge(now)
-		}
-		st.Entries[a.key] = entry
-	}
-	for key, prs := range st.PullRequests {
-		if len(prs) == 0 {
-			delete(st.PullRequests, key)
-		}
+		st.EditEntry(a.key, func(entry *triage.Entry) {
+			entry.Observe(a.triage(*entry, st.EffectivePullRequests(a.key)), now)
+			if a.seen && (!r.seen[a.key] || !entry.Acknowledged()) {
+				entry.Acknowledge(now)
+			}
+		})
 	}
 	return obs
 }
@@ -95,13 +87,12 @@ func (r *recorder) forgetClosed(st *state.State, live, recheck map[string]bool, 
 			continue
 		}
 		if _, launched := st.Records[key]; !launched {
-			delete(st.Entries, key)
-			delete(st.PullRequests, key)
+			st.Forget(key)
 			continue
 		}
 		entry := st.Entries[key]
 		// An entry never observed is an agent still being started.
-		if !entry.SettledAt.IsZero() || entry.LastState == "" {
+		if !entry.SettledAt.IsZero() || entry.LastStatus == "" {
 			continue
 		}
 		// A restore writes the state after it opens the new tab, so the
@@ -110,33 +101,8 @@ func (r *recorder) forgetClosed(st *state.State, live, recheck map[string]bool, 
 			recheck[key] = true
 			continue
 		}
-		entry.Settle(now)
-		st.Entries[key] = entry
+		st.EditEntry(key, func(entry *triage.Entry) {
+			entry.Settle(now)
+		})
 	}
-}
-
-// linked makes the hand-linked pull request one of prs, and drops one that
-// was linked before and isn't now.
-func linked(prs []state.PullRequest, url string) []state.PullRequest {
-	prs = slices.DeleteFunc(slices.Clone(prs), func(pr state.PullRequest) bool {
-		return pr.Source == state.SourceLinked && pr.URL != url
-	})
-	if url == "" {
-		return prs
-	}
-	pr, ok := linkedPullRequest(url)
-	if !ok {
-		return prs
-	}
-	return pulls.Merge(prs, []state.PullRequest{pr})
-}
-
-func linkedPullRequest(url string) (state.PullRequest, bool) {
-	found := pulls.FindInText(url)
-	if len(found) != 1 || found[0].URL != url {
-		return state.PullRequest{}, false
-	}
-	pr := found[0]
-	pr.Source = state.SourceLinked
-	return pr, true
 }

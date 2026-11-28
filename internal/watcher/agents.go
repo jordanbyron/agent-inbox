@@ -4,7 +4,6 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/recipe"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
@@ -42,12 +41,13 @@ func (a agent) dir() string {
 	return ""
 }
 
-// triage is what the rules need to know about the agent. One whose block
-// has closed keeps the status it was last seen with.
+// triage is what the rules need to know about the agent. prs are the
+// agent's effective pull requests. One whose block has closed keeps the
+// status it was last seen with.
 func (a agent) triage(entry triage.Entry, prs []state.PullRequest) triage.Agent {
 	status := a.status.status
 	if !a.live() {
-		status = entry.LastState
+		status = entry.LastStatus
 		if status == "" {
 			status = triage.StatusStarting
 		}
@@ -57,7 +57,7 @@ func (a agent) triage(entry triage.Entry, prs []state.PullRequest) triage.Agent 
 		HasBlock:      a.live(),
 		WaitingOnWork: a.live() && a.status.waitingOnWork,
 		Began:         a.record.Began,
-		PullRequests:  triagePulls(pulls.Effective(prs)),
+		PullRequests:  triagePulls(prs),
 	}
 }
 

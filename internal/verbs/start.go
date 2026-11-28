@@ -88,7 +88,7 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 	}
 	forget := func(err error) error {
 		return undone(err, in.Store.Update(func(st *state.State) error {
-			delete(st.Records, id)
+			st.Forget(id)
 			return nil
 		}))
 	}
@@ -122,7 +122,7 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 			Dir:         rec.Dir,
 		}),
 		Dir:         rec.Dir,
-		BlockLabel:  BlockLabel(id),
+		BlockLabel:  rex.AgentLabel(id),
 		WindowLabel: rec.Name,
 	})
 	if err != nil {
@@ -210,7 +210,7 @@ func (in *Inbox) parent(ctx context.Context) (string, error) {
 	}
 	for _, w := range view.Windows {
 		for _, b := range w.Blocks {
-			id, launched := strings.CutPrefix(b.Label, LabelPrefix)
+			id, launched := rex.ParseAgentLabel(b.Label)
 			if _, known := st.Records[id]; b.ID == pane.BlockID && launched && known {
 				return id, nil
 			}

@@ -222,6 +222,67 @@ func TestFamily(t *testing.T) {
 	require.Nil(t, snap.Family("missing"))
 }
 
+func TestSectionChildKeys(t *testing.T) {
+	cases := []struct {
+		name string
+		rows []snapshot.Row
+		want map[string]bool
+	}{
+		{
+			name: "empty section",
+			rows: nil,
+			want: map[string]bool{},
+		},
+		{
+			name: "children and grandchildren under a root",
+			rows: []snapshot.Row{
+				{Key: "root", Began: at(-30)},
+				{Key: "child", Parent: "root", Began: at(-20)},
+				{Key: "grandchild", Parent: "child", Began: at(-10)},
+				{Key: "alone", Began: at(-5)},
+			},
+			want: map[string]bool{"child": true, "grandchild": true},
+		},
+		{
+			name: "grandchild whose root is absent still nests under its present parent",
+			rows: []snapshot.Row{
+				{Key: "child", Parent: "missing-root", Began: at(-20)},
+				{Key: "grandchild", Parent: "child", Began: at(-10)},
+			},
+			want: map[string]bool{"grandchild": true},
+		},
+		{
+			name: "grandchild with missing intermediate parent heads its own family",
+			rows: []snapshot.Row{
+				{Key: "root", Began: at(-30)},
+				{Key: "grandchild", Parent: "missing-child", Began: at(-10)},
+			},
+			want: map[string]bool{},
+		},
+		{
+			name: "mutual parent cycle leaves neither row as a child",
+			rows: []snapshot.Row{
+				{Key: "a", Parent: "b", Began: at(-20)},
+				{Key: "b", Parent: "a", Began: at(-10)},
+			},
+			want: map[string]bool{},
+		},
+		{
+			name: "self cycle is not a child",
+			rows: []snapshot.Row{
+				{Key: "a", Parent: "a", Began: at(-10)},
+			},
+			want: map[string]bool{},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			sec := snapshot.Section{Name: triage.SectionActive, Rows: tc.rows}
+			require.Equal(t, tc.want, sec.ChildKeys())
+		})
+	}
+}
+
 func TestFixtureIsSortedAsTheWatcherWouldSortIt(t *testing.T) {
 	var snap snapshot.Snapshot
 	_, err := state.ReadSnapshotFile("testdata/fixture.json", &snap)
@@ -319,4 +380,46 @@ func TestSnapshotJSON(t *testing.T) {
 		{"name": "snoozed", "rows": []},
 		{"name": "settled", "rows": []}
 	]}`, string(data))
+}
+
+func TestMarshalRowsJSON(t *testing.T) {
+	t.Run("empty snapshot marshals as an empty JSON array", func(t *testing.T) {
+		data, err := (snapshot.Snapshot{}).MarshalRowsJSON()
+		require.NoError(t, err)
+		require.Equal(t, "[]", string(data))
+	})
+
+	t.Run("rows preserve list order and carry their section", func(t *testing.T) {
+		snap := snapshot.New("v1", map[triage.Section][]snapshot.Row{
+			triage.SectionNeedsYou: {
+				{Key: "b1", Label: "auth", Harness: "claude", Status: triage.StatusBlocked, Kind: snapshot.KindPermission, StateSince: at(3)},
+			},
+			triage.SectionWorking: {
+				{Key: "w1", Label: "tests", Harness: "codex", Status: triage.StatusWorking, Began: at(4), Launched: true},
+			},
+		}, snapshot.SortDefault)
+
+		data, err := snap.MarshalRowsJSON()
+		require.NoError(t, err)
+		require.JSONEq(t, `[
+			{
+				"key": "b1",
+				"label": "auth",
+				"harness": "claude",
+				"status": "blocked",
+				"kind": "permission",
+				"state_since": 1789600003,
+				"section": "needs_you"
+			},
+			{
+				"key": "w1",
+				"label": "tests",
+				"harness": "codex",
+				"status": "working",
+				"began": 1789600004,
+				"launched": true,
+				"section": "working"
+			}
+		]`, string(data))
+	})
 }
