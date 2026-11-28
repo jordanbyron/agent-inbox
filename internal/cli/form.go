@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -129,10 +130,7 @@ func recentDirs(ctx context.Context, git worktree.Git, st *state.State) []string
 	if st == nil {
 		return nil
 	}
-	records := make([]state.Record, 0, len(st.Records))
-	for _, r := range st.Records {
-		records = append(records, r)
-	}
+	records := slices.Collect(maps.Values(st.Records))
 	slices.SortFunc(records, func(a, b state.Record) int { return b.Began.Compare(a.Began) })
 	var dirs []string
 	for _, r := range records {
