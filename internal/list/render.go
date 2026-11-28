@@ -441,23 +441,26 @@ func (m Model) pill() []string {
 	}
 	switch {
 	case m.newer != "":
-		return m.drawPill(theme.Green, "✓", m.newer, "installed", "R", "relaunch")
+		return m.drawPill(theme.Green, "✓", "agent-inbox "+m.newer+" installed", m.newer, "R", "relaunch")
+	case m.upgrading():
+		return m.drawPill(theme.Yellow, "↑", "Upgrading agent-inbox to "+m.snap.Latest+"…", "Upgrading to "+m.snap.Latest+"…", "", "")
 	case m.released() && m.upgrade == nil:
-		return m.drawPill(theme.Blue, "↑", m.snap.Latest, "available", "", "")
+		return m.drawPill(theme.Blue, "↑", "agent-inbox "+m.snap.Latest+" available", m.snap.Latest, "", "")
 	case m.released():
-		return m.drawPill(theme.Blue, "↑", m.snap.Latest, "available", "U", "upgrade")
+		return m.drawPill(theme.Blue, "↑", "agent-inbox "+m.snap.Latest+" available", m.snap.Latest, "U", "upgrade")
 	}
 	return nil
 }
 
-func (m Model) drawPill(hue lipgloss.Style, glyph, version, news, key, what string) []string {
+// drawPill boxes news, or short where news would not fit the width.
+func (m Model) drawPill(hue lipgloss.Style, glyph, news, short, key, what string) []string {
 	action := ""
 	if key != "" {
 		action = "   " + theme.KeyName(key) + " " + hue.Bold(true).Render(what)
 	}
-	text := hue.Bold(true).Render(glyph) + " agent-inbox " + version + " " + news + action
+	text := hue.Bold(true).Render(glyph) + " " + news + action
 	if theme.Width(text)+4 > m.width {
-		text = hue.Bold(true).Render(glyph) + " " + version + strings.TrimPrefix(action, " ")
+		text = hue.Bold(true).Render(glyph) + " " + short + strings.TrimPrefix(action, " ")
 	}
 	box := lipgloss.NewStyle().
 		Border(lipgloss.RoundedBorder()).
