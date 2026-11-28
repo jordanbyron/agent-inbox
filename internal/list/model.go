@@ -595,9 +595,6 @@ func (m *Model) jumpSection(dir int) {
 	}
 	current, _ := sectionOf(snap, m.selected)
 	i := slices.IndexFunc(heads, func(h sectionStops) bool { return h.section == current })
-	if i < 0 {
-		i = -1
-	}
 	next := heads[((i+dir)%len(heads)+len(heads))%len(heads)]
 	m.choose(m.stops(), slices.Index(m.stops(), next.stops[0]))
 }
