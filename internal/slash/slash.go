@@ -47,9 +47,9 @@ func List(w Where) []Command {
 	for _, dir := range w.Dirs {
 		rest, underHome := strings.CutPrefix(dir, "~/")
 		if underHome && w.Project != "" {
-			found = append(found, fromDir(filepath.Join(w.Project, rest), "")...)
+			found = append(found, fromDir(filepath.Join(w.Project, rest))...)
 		}
-		found = append(found, fromDir(expandHome(dir, w.Home), "")...)
+		found = append(found, fromDir(expandHome(dir, w.Home))...)
 	}
 	if w.Plugins {
 		found = append(found, plugins(w.Project, w.Home)...)
@@ -91,11 +91,11 @@ func expandHome(dir, home string) string {
 	return dir
 }
 
-func fromDir(dir, prefix string) []Command {
+func fromDir(dir string) []Command {
 	if filepath.Base(dir) == "skills" {
-		return skills(dir, prefix)
+		return skills(dir, "")
 	}
-	return commands(dir, prefix)
+	return commands(dir, "")
 }
 
 func pluginRoot(root, prefix string) []Command {
