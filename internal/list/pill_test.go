@@ -114,7 +114,9 @@ func TestReleasePill(t *testing.T) {
 
 	t.Run("U upgrades, then offers a relaunch at once", func(t *testing.T) {
 		s.send(keyPress("U"))
-		require.Contains(t, s.header(), "upgrading agent-inbox…")
+		require.Contains(t, s.frame(), "↑ Upgrading agent-inbox to v0.3.0… │")
+		require.NotContains(t, s.header(), "upgrading")
+		require.NotContains(t, s.frame(), "U upgrade")
 		s.send(s.last()) // the upgrade
 		s.send(s.last()) // the check of what is installed
 		require.Equal(t, 2, upgrades)
@@ -131,4 +133,6 @@ func TestGoldenPill(t *testing.T) {
 	upgrade := func() error { return nil }
 	golden.Require(t, "release_pill_100x30", released(t, 100, 30, "v0.3.0", &installed, upgrade).frame())
 	golden.Require(t, "release_pill_40x30", released(t, 40, 30, "v0.3.0", &installed, upgrade).frame())
+	golden.Require(t, "upgrading_pill_100x30", released(t, 100, 30, "v0.3.0", &installed, upgrade).send(keyPress("U")).frame())
+	golden.Require(t, "upgrading_pill_40x30", released(t, 40, 30, "v0.3.0", &installed, upgrade).send(keyPress("U")).frame())
 }

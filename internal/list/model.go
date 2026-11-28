@@ -246,6 +246,16 @@ func (m *Model) checkInstalled() tea.Cmd {
 	}
 }
 
+// upgradingRelease is what the list is busy with while it installs a
+// release. The pill says so in place of the header, where it was easy to
+// miss.
+const upgradingRelease = "upgrading agent-inbox"
+
+// upgrading reports whether a release is being installed.
+func (m Model) upgrading() bool {
+	return m.busy == upgradingRelease
+}
+
 // released reports whether a newer release is out than the one running
 // and installed.
 func (m Model) released() bool {
@@ -277,7 +287,7 @@ func (m *Model) perform(a action) tea.Cmd {
 			return nil
 		}
 		upgrade := m.upgrade
-		return m.run("upgrading agent-inbox", func(Actions) error { return upgrade() }, afterAction{recheck: true})
+		return m.run(upgradingRelease, func(Actions) error { return upgrade() }, afterAction{recheck: true})
 	case actionRelaunch:
 		if m.newer == "" {
 			return nil
@@ -507,7 +517,7 @@ func (m Model) status() string {
 	if m.notice != "" && m.now().Before(m.noticeUntil) {
 		return m.notice
 	}
-	if m.busy != "" {
+	if m.busy != "" && !m.upgrading() {
 		return m.busy + "…"
 	}
 	if m.loadErr != nil {
