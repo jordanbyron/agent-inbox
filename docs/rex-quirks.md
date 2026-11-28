@@ -104,6 +104,11 @@ each harness writes, matched on the agent's directory and start time:
   `session_id`, which is how `rex.FindPane` learns the session.
 - `session.set_window_label` relabels a tab, up to 128 characters; an empty
   label restores the default made from the window's id.
+- A terminal block's `command` runs through the user's shell as a login
+  shell, which skips `~/.zshrc`. With `~/.local/bin` added to `PATH` only
+  there, `claude` failed with `zsh:1: command not found: claude`. The
+  option `interactive: true` reads `~/.zshrc` too, and finds it. Seen
+  2026-11-28 with server build 2181 (API revision 24).
 - `server.status` gives `host_id`, which stays the same across restarts, and
   `instance_id`, which is new for every server process.
 
