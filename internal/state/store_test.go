@@ -354,6 +354,16 @@ func TestReadMigratesLegacyLinkedPR(t *testing.T) {
 			},
 		},
 		{
+			name: "prunes empty pull_requests slices from v1",
+			contents: `{
+				"version": 1,
+				"records": {},
+				"entries": {},
+				"pull_requests": {"stale": []}
+			}`,
+			wantPRs: map[string][]state.PullRequest{},
+		},
+		{
 			name: "ignores invalid legacy entry pr strings",
 			contents: `{
 				"version": 1,

@@ -36,6 +36,24 @@ func RollUp(records []rex.StatusRecord) Rolled {
 
 var Label = label
 
+// FamilyKeys runs families on agents with the given keys and returns each
+// resulting family's member keys, root first.
+func FamilyKeys(keys []string, st *state.State) [][]string {
+	agents := make([]agent, len(keys))
+	for i, k := range keys {
+		agents[i] = agent{key: k}
+	}
+	var out [][]string
+	for _, f := range families(agents, st) {
+		var memberKeys []string
+		for _, m := range f.members() {
+			memberKeys = append(memberKeys, m.key)
+		}
+		out = append(out, memberKeys)
+	}
+	return out
+}
+
 // ShortenTimeouts bounds the watcher's gh, git and reap work by d for the
 // rest of the test.
 func ShortenTimeouts(t *testing.T, d time.Duration) {

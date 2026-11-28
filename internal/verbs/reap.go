@@ -24,7 +24,8 @@ func (in *Inbox) DeleteFamily(ctx context.Context, key string) error {
 	if err != nil {
 		return err
 	}
-	top := rootAgent(st, agent{key: key, launched: true, record: st.Records[key]})
+	// reap.Due above guarantees key is a family root.
+	top := agent{key: key, launched: true, record: st.Records[key]}
 	for _, m := range familyAgents(st, top) {
 		if _, running := all.placeOf(m); running {
 			return fmt.Errorf("not reaping %s: %s has a tab open", key, m.record.Label())

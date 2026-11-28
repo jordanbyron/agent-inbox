@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/watcher"
 )
 
@@ -24,4 +25,16 @@ func TestLabel(t *testing.T) {
 			require.Equal(t, c.want, watcher.Label(c.agent, c.title, c.dir, c.harns))
 		})
 	}
+}
+
+func TestFamiliesKeepsChildWhenRootAbsentFromAgents(t *testing.T) {
+	st := &state.State{
+		Records: map[string]state.Record{
+			"root":  {Name: "root"},
+			"child": {Name: "child", Parent: "root"},
+		},
+	}
+
+	got := watcher.FamilyKeys([]string{"child"}, st)
+	require.Equal(t, [][]string{{"child"}}, got)
 }

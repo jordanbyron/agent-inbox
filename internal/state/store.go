@@ -46,19 +46,26 @@ func (s *Store) Read() (*State, error) {
 		return nil, fmt.Errorf("reading %s: %w", path, err)
 	}
 	if file.Version != Version && file.Version != 1 {
-		return nil, fmt.Errorf("reading %s: it is format version %d and this agent-inbox reads %d", path, file.Version, Version)
+		return nil, fmt.Errorf("reading %s: it is format version %d and this agent-inbox reads versions 1 and %d", path, file.Version, Version)
 	}
 	st := file.State
 	st.makeMaps()
 	if file.Version == 1 {
-		migrateV1LinkedPRs(data, &st)
+		// Rewritten as v2 on the next real state update, not forced on read.
+		migrateV1(data, &st)
 	}
 	return &st, nil
 }
 
-// migrateV1LinkedPRs moves v1's entries[key].pr string into PullRequests as
-// a SourceLinked pull request. In v1 entries[key].pr was authoritative.
-func migrateV1LinkedPRs(data []byte, st *State) {
+// migrateV1 moves v1's entries[key].pr string into PullRequests as a
+// SourceLinked pull request and prunes any empty pull_requests slices.
+// In v1 entries[key].pr was authoritative.
+func migrateV1(data []byte, st *State) {
+	for key, prs := range st.PullRequests {
+		if len(prs) == 0 {
+			delete(st.PullRequests, key)
+		}
+	}
 	var legacy struct {
 		Entries map[string]struct {
 			PR string `json:"pr"`

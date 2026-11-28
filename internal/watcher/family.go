@@ -27,7 +27,8 @@ func (f family) triage(st *state.State) (triage.Family, []triage.Row) {
 	return triage.Family{Root: triaged[0], Children: triaged[1:]}, triaged
 }
 
-// families groups agents under their roots in st.
+// families groups agents under their roots in st. An agent whose root is
+// missing from agents heads its own family rather than disappearing.
 func families(agents []agent, st *state.State) []family {
 	byKey := map[string]agent{}
 	for _, a := range agents {
@@ -37,6 +38,9 @@ func families(agents []agent, st *state.State) []family {
 	children := map[string][]agent{}
 	for _, a := range agents {
 		root := st.Root(a.key)
+		if _, ok := byKey[root]; !ok {
+			root = a.key
+		}
 		if root == a.key {
 			order = append(order, root)
 			continue
