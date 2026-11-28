@@ -284,16 +284,10 @@ func (p Picker) rows() []row {
 	if !ok || p.listing.err != nil {
 		return out
 	}
-	if fragment != "" {
-		for _, e := range match(p.listing.entries, fragment) {
-			out = append(out, row{entry: e})
-		}
-		return out
-	}
-	if parent := filepath.Dir(dir); parent != dir {
+	if parent := filepath.Dir(dir); fragment == "" && parent != dir {
 		out = append(out, row{name: "..", path: parent, up: true})
 	}
-	for _, e := range match(p.listing.entries, "") {
+	for _, e := range match(p.listing.entries, fragment) {
 		out = append(out, row{entry: e})
 	}
 	return out
