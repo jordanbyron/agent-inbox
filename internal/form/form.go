@@ -193,7 +193,7 @@ func New(opts Options) Model {
 }
 
 func sessionChoice(sessions []Session, current string) *choice {
-	c := &choice{}
+	c := &choice{pick: len(sessions)}
 	for i, s := range sessions {
 		c.values = append(c.values, s.ID)
 		c.labels = append(c.labels, s.Label)
@@ -203,19 +203,7 @@ func sessionChoice(sessions []Session, current string) *choice {
 	}
 	c.values = append(c.values, "")
 	c.labels = append(c.labels, newSession)
-	if !hasSession(sessions, current) {
-		c.pick = len(sessions)
-	}
 	return c
-}
-
-func hasSession(sessions []Session, id string) bool {
-	for _, s := range sessions {
-		if s.ID == id {
-			return true
-		}
-	}
-	return false
 }
 
 // Init does nothing; the form waits on keys.
