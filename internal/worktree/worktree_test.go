@@ -29,7 +29,7 @@ func TestCreateFromOriginsDefaultBranch(t *testing.T) {
 			wt, err := worktree.Create(t.Context(), git, repo, "fix-login", defaults())
 
 			require.NoError(t, err)
-			require.Equal(t, worktree.Worktree{Path: filepath.Join(repo, ".worktrees", "fix-login"), Branch: "fix-login"}, wt)
+			require.Equal(t, worktree.Worktree{Path: filepath.Join(repo, ".worktrees", "fix-login"), Branch: "fix-login", Root: repo}, wt)
 			require.Equal(t, "fix-login", run(t, wt.Path, "branch", "--show-current"))
 			require.Equal(t, run(t, repo, "rev-parse", "origin/main"), run(t, wt.Path, "rev-parse", "HEAD"))
 			_, err = git.Run(t.Context(), wt.Path, "rev-parse", "--abbrev-ref", "@{upstream}")
@@ -70,6 +70,7 @@ func TestCreateFromAnotherWorktree(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, filepath.Join(repo, ".worktrees", "child"), child.Path)
+	require.Equal(t, repo, child.Root)
 }
 
 func TestCreateSuffixesATakenName(t *testing.T) {
@@ -109,7 +110,7 @@ func TestCreateSuffixesATakenName(t *testing.T) {
 			wt, err := worktree.Create(t.Context(), git, repo, "fix-login", defaults())
 
 			require.NoError(t, err)
-			require.Equal(t, worktree.Worktree{Path: filepath.Join(repo, ".worktrees", c.want), Branch: c.want}, wt)
+			require.Equal(t, worktree.Worktree{Path: filepath.Join(repo, ".worktrees", c.want), Branch: c.want, Root: repo}, wt)
 		})
 	}
 }
@@ -144,7 +145,7 @@ func TestCreateOutsideTheRepositoryExcludesNothing(t *testing.T) {
 	wt, err := worktree.Create(t.Context(), git, repo, "fix-login", cfg)
 
 	require.NoError(t, err)
-	require.Equal(t, worktree.Worktree{Path: repo + "-worktrees/fix-login", Branch: "agent/fix-login"}, wt)
+	require.Equal(t, worktree.Worktree{Path: repo + "-worktrees/fix-login", Branch: "agent/fix-login", Root: repo}, wt)
 	after, err := os.ReadFile(exclude)
 	require.NoError(t, err)
 	require.Equal(t, string(before), string(after))

@@ -33,7 +33,28 @@ type world struct {
 	env     map[string]string
 	snap    snapshot.Snapshot
 	finder  *finder
+	truster *truster
 	system  *system
+}
+
+type trustPair struct {
+	root, worktree string
+}
+
+type truster struct {
+	err       error
+	trusted   []trustPair
+	untrusted []string
+}
+
+func (tr *truster) Trust(_ context.Context, root, wt string) error {
+	tr.trusted = append(tr.trusted, trustPair{root: root, worktree: wt})
+	return tr.err
+}
+
+func (tr *truster) Untrust(_ context.Context, wt string) error {
+	tr.untrusted = append(tr.untrusted, wt)
+	return nil
 }
 
 type finder struct {
@@ -72,6 +93,7 @@ func newWorld(t *testing.T) *world {
 		session: fake.AddSession("work"),
 		env:     map[string]string{},
 		finder:  &finder{},
+		truster: &truster{},
 		system:  &system{},
 	}
 	now := began.Add(time.Hour)
@@ -105,6 +127,7 @@ func newWorld(t *testing.T) *world {
 		Config:   cfg,
 		Git:      worktree.ExecGit{},
 		System:   w.system,
+		Trust:    w.truster,
 		Now:      func() time.Time { return now },
 		Snapshot: func() (snapshot.Snapshot, error) { return w.snap, nil },
 		Getenv:   func(key string) string { return w.env[key] },

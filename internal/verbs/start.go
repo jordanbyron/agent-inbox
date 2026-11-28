@@ -39,8 +39,8 @@ type StartRequest struct {
 
 // Start writes the new agent's record, makes its worktree and starts it in
 // a new Rex tab, in that order. A failure undoes the steps before it. When
-// only parking the inbox or showing the tab fails, the agent is running and
-// returned along with the error.
+// only trusting the worktree, parking the inbox or showing the tab fails,
+// the agent is running and returned along with the error.
 func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 	r, err := in.recipe(req.Harness)
 	if err != nil {
@@ -93,6 +93,7 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 		}))
 	}
 
+	var trustErr error
 	if req.Worktree && worktree.InRepo(ctx, in.Git, dir) {
 		wt, err := worktree.Create(ctx, in.Git, dir, rec.Name, in.Config.Worktree)
 		if err != nil {
@@ -102,12 +103,19 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 		if err := in.putRecord(id, rec); err != nil {
 			return Agent{}, forget(undone(err, worktree.Remove(ctx, in.Git, wt.Path, wt.Branch)))
 		}
+		if in.Trust != nil {
+			trustErr = in.Trust.Trust(ctx, wt.Root, wt.Path)
+		}
 	}
 	removeWorktree := func(err error) error {
 		if rec.Worktree == "" {
 			return err
 		}
-		return undone(err, worktree.Remove(ctx, in.Git, rec.Worktree, rec.Branch))
+		undoErr := worktree.Remove(ctx, in.Git, rec.Worktree, rec.Branch)
+		if in.Trust != nil {
+			undoErr = errors.Join(undoErr, in.Trust.Untrust(ctx, rec.Worktree))
+		}
+		return undone(err, undoErr)
 	}
 
 	started, err := in.Rex.Start(ctx, rex.StartOptions{
@@ -136,6 +144,9 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 
 	a := Agent{Key: id, Name: rec.Name, Launched: true}
 	var errs []error
+	if trustErr != nil {
+		errs = append(errs, fmt.Errorf("trusting the worktree for %s: %w", rec.Name, trustErr))
+	}
 	if len(in.Parked) > 0 {
 		_, err := in.Rex.Park(ctx, rex.ParkOptions{
 			SessionID:     started.SessionID,

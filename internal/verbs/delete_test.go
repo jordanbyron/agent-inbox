@@ -55,6 +55,10 @@ func TestDeleteRemovesTheWholeFamily(t *testing.T) {
 	require.NoDirExists(t, filepath.Join(repo, ".worktrees", "root"))
 	require.NoDirExists(t, filepath.Join(repo, ".worktrees", "kid"))
 	require.Equal(t, "main", git(t, repo, "branch", "--format=%(refname:short)"))
+	require.Equal(t, []string{
+		filepath.Join(repo, ".worktrees", "root"),
+		filepath.Join(repo, ".worktrees", "kid"),
+	}, w.truster.untrusted)
 }
 
 func TestDeleteRefusesAWorktreeWithWorkInIt(t *testing.T) {
@@ -93,6 +97,7 @@ func TestDeleteRefusesAWorktreeWithWorkInIt(t *testing.T) {
 			require.Equal(t, []string{rex.AgentLabel(root), rex.AgentLabel(kid)}, w.labels(t))
 			require.DirExists(t, filepath.Join(repo, ".worktrees", "root"))
 			require.DirExists(t, kidPath)
+			require.Empty(t, w.truster.untrusted)
 		})
 	}
 }
