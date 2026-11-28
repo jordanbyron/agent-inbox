@@ -61,5 +61,13 @@ func (in *Inbox) deleteFamily(ctx context.Context, st *state.State, all places, 
 		}
 		return nil
 	})
-	return a, len(members), err
+	errs := []error{err}
+	if in.Trust != nil {
+		for _, m := range members {
+			if m.record.Worktree != "" {
+				errs = append(errs, in.Trust.Untrust(ctx, m.record.Worktree))
+			}
+		}
+	}
+	return a, len(members), errors.Join(errs...)
 }

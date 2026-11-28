@@ -17,6 +17,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/config"
 	"github.com/jordanbyron/agent-inbox/internal/form"
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
+	"github.com/jordanbyron/agent-inbox/internal/recipe"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
@@ -79,6 +80,7 @@ func newInbox(srv server) (*verbs.Inbox, error) {
 		Git:    worktree.ExecGit{},
 		GH:     pulls.GH{},
 		System: verbs.ExecSystem{},
+		Trust:  recipe.WorktreeTrust{Home: home},
 		Now:    time.Now,
 		Snapshot: func() (snapshot.Snapshot, error) {
 			var snap snapshot.Snapshot

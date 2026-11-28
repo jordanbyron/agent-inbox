@@ -19,6 +19,8 @@ import (
 type Worktree struct {
 	Path   string
 	Branch string
+	// Root is the main checkout of the repository the worktree belongs to.
+	Root string
 }
 
 // maxSuffix bounds the search for a free name, so a template that renders
@@ -270,6 +272,7 @@ func render(repo repository, name string, cfg config.Worktree) (Worktree, error)
 	return Worktree{
 		Path:   filepath.Clean(path),
 		Branch: strings.ReplaceAll(cfg.Branch, "{name}", name),
+		Root:   repo.root,
 	}, nil
 }
 

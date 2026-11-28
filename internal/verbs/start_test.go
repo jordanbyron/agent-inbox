@@ -70,6 +70,8 @@ func TestStartInAWorktree(t *testing.T) {
 	}}, w.rex.Started())
 	require.Empty(t, w.rex.Shown())
 	require.Empty(t, w.rex.Parked(), "no parked command, so nothing parked")
+	require.Equal(t, []trustPair{{root: repo, worktree: path}}, w.truster.trusted)
+	require.Empty(t, w.truster.untrusted)
 }
 
 func TestStartParksTheInboxOnTheLeftOfTheAgent(t *testing.T) {
@@ -124,6 +126,7 @@ func TestStartWithoutAWorktree(t *testing.T) {
 			require.Equal(t, dir, rec.Dir)
 			require.Empty(t, rec.Worktree)
 			require.NoDirExists(t, filepath.Join(dir, ".worktrees"))
+			require.Empty(t, w.truster.trusted)
 		})
 	}
 }
@@ -244,4 +247,50 @@ func TestStartLeavesAHarnessThatTitlesToNameItself(t *testing.T) {
 			require.Equal(t, c.label, w.rex.Started()[0].WindowLabel)
 		})
 	}
+}
+
+func TestStartWorktreeTrust(t *testing.T) {
+	t.Run("uses repo root when started from another worktree", func(t *testing.T) {
+		w := newWorld(t)
+		repo := newRepo(t)
+		parent, err := w.inbox.Start(t.Context(), verbs.StartRequest{Prompt: "parent task", Dir: repo, Session: w.session, Worktree: true})
+		require.NoError(t, err)
+		parentDir := w.state(t).Records[parent.Key].Worktree
+
+		_, err = w.inbox.Start(t.Context(), verbs.StartRequest{Prompt: "child task", Dir: parentDir, Session: w.session, Worktree: true})
+
+		require.NoError(t, err)
+		require.Equal(t, []trustPair{
+			{root: repo, worktree: filepath.Join(repo, ".worktrees", "parent-task")},
+			{root: repo, worktree: filepath.Join(repo, ".worktrees", "child-task")},
+		}, w.truster.trusted)
+	})
+
+	t.Run("untrusts on Rex failure", func(t *testing.T) {
+		w := newWorld(t)
+		w.inbox.Rex = refusingRex{w.rex}
+		repo := newRepo(t)
+
+		_, err := w.inbox.Start(t.Context(), verbs.StartRequest{Prompt: "fix login", Dir: repo, Session: w.session, Worktree: true})
+
+		require.ErrorContains(t, err, "no room")
+		path := filepath.Join(repo, ".worktrees", "fix-login")
+		require.Equal(t, []trustPair{{root: repo, worktree: path}}, w.truster.trusted)
+		require.Equal(t, []string{path}, w.truster.untrusted)
+	})
+
+	t.Run("keeps the agent running when trusting fails", func(t *testing.T) {
+		w := newWorld(t)
+		w.truster.err = errors.New("corrupt settings")
+		repo := newRepo(t)
+
+		a, err := w.inbox.Start(t.Context(), verbs.StartRequest{Prompt: "fix login", Dir: repo, Session: w.session, Worktree: true, Show: true})
+
+		require.ErrorContains(t, err, "trusting the worktree for Fix login: corrupt settings")
+		require.True(t, a.Launched)
+		require.Contains(t, w.state(t).Records, a.Key)
+		require.DirExists(t, filepath.Join(repo, ".worktrees", "fix-login"))
+		require.Len(t, w.rex.Started(), 1)
+		require.Len(t, w.rex.Shown(), 1)
+	})
 }
