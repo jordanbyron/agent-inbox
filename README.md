@@ -45,29 +45,8 @@ Settling an agent closes its tab, parked list and all.
 
 ## Keys
 
-| Key | Action |
-|---|---|
-| `j` `k` | move down / up |
-| `gg` `G` | first / last row |
-| `Ctrl-d` `Ctrl-u` | half page down / up (`Ctrl-f` `Ctrl-b` full page) |
-| `Enter` `l` | show the agent's tab, or open the fold |
-| `Tab` `Shift+Tab` | next / previous section |
-| `h` | close the fold |
-| `za` `zo` `zc` | toggle / open / close the fold under the cursor |
-| `n` | new agent |
-| `t` | pin / unpin |
-| `s` | snooze: `1` 15m · `2` 1h · `3` tomorrow 9am · `4` until woken · `5` custom |
-| `u` | wake a snoozed agent, or restore a settled one |
-| `x` | settle: close its tab |
-| `a` | set an alias |
-| `o` | open the pull request in the browser |
-| `y` | copy the pull request's link |
-| `P` | link a pull request by hand (empty clears) |
-| `Ctrl-x` | delete the family, its worktrees and branches (asks `y` first) |
-| `/` | filter; `Esc` clears |
-| `U` | upgrade with Homebrew, once a pill says a new release is out |
-| `R` | relaunch, once a pill says a new agent-inbox is installed |
-| `q` | quit (`Esc` too, with `--modal`) |
+`j` `k` move, `Enter` shows the agent, `n` starts a new one, `/` filters and
+`q` quits. [docs/keybindings.md](docs/keybindings.md) lists them all.
 
 ## Config
 
@@ -91,8 +70,7 @@ resume  = ["my-agent", "--resume", "{session_id}"]
 mention = "@{path}"
 ```
 
-Rex sends the notifications when an agent needs you or finishes; agent-inbox
-sends none of its own. Reap leaves pinned and snoozed families, and any
+Reap leaves pinned and snoozed families, and any
 worktree with uncommitted or unpushed work, alone.
 
 [CONTRIBUTING.md](CONTRIBUTING.md) covers working on agent-inbox, and
