@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -62,12 +63,7 @@ func Newer(latest, running string) bool {
 	if !ok {
 		return false
 	}
-	for i := range l {
-		if l[i] != r[i] {
-			return l[i] > r[i]
-		}
-	}
-	return false
+	return slices.Compare(l[:], r[:]) > 0
 }
 
 func parse(tag string) ([3]int, bool) {
