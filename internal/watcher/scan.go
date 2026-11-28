@@ -156,18 +156,17 @@ func (w *watcher) handle(ctx context.Context, event rex.Event) bool {
 	return true
 }
 
-// fillDirs asks Rex where each found agent works, once per block. A
-// launched agent's record already says.
+// fillDirs asks Rex where each found agent works, until it says. A
+// launched agent's record already does.
 func (w *watcher) fillDirs(ctx context.Context) {
 	for _, b := range w.world.blocks() {
-		if b.dirKnown {
+		if b.dir != "" {
 			continue
 		}
 		id, ok := identify(b.id, b.label, b.records, w.st.Records, w.cfg.Recipes)
 		if !ok || id.launched {
 			continue
 		}
-		b.dirKnown = true
 		process, err := w.rex.Process(ctx, b.sessionID, b.id)
 		if err != nil {
 			w.log.Warn("reading where a block works", "block", b.id, "err", err)

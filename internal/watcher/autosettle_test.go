@@ -227,6 +227,45 @@ func TestAutoSettleAdoptsASubAgentSplitIntoTheTab(t *testing.T) {
 	}
 }
 
+func TestAnAdoptedSubAgentOutlivesTheAgentOnItsOwn(t *testing.T) {
+	h := newHarness(t)
+	work := h.rex.AddSession("work")
+	tab, block := h.tab(work, "agent-inbox:a1")
+	sub, err := h.rex.AddBlock(work, tab, "opus-review")
+	require.NoError(t, err)
+	require.NoError(t, h.rex.SetDir(work, sub, "/r/app"))
+	require.NoError(t, h.rex.SetStatus(work, block, idle))
+	require.NoError(t, h.rex.SetStatus(work, sub, blocked))
+	h.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
+	h.start()
+	h.waitRow(sub, func(r snapshot.Row) bool { return r.Parent == "a1" })
+
+	require.NoError(t, h.rex.CloseBlock(t.Context(), work, block))
+
+	h.waitSection("a1", settled)
+	row := h.waitSection(sub, needsYou)
+	require.Empty(t, row.Parent)
+	require.Equal(t, map[string]string{sub: ""}, h.state().Adopted)
+}
+
+func TestASubAgentIsAdoptedOnceRexSaysWhereItWorks(t *testing.T) {
+	h := newHarness(t)
+	work := h.rex.AddSession("work")
+	tab, block := h.tab(work, "agent-inbox:a1")
+	sub, err := h.rex.AddBlock(work, tab, "opus-review")
+	require.NoError(t, err)
+	require.NoError(t, h.rex.SetStatus(work, block, idle))
+	require.NoError(t, h.rex.SetStatus(work, sub, working))
+	h.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
+	h.start()
+	h.waitRow(sub, func(r snapshot.Row) bool { return r.Dir == "" && r.Parent == "" })
+
+	require.NoError(t, h.rex.SetDir(work, sub, "/r/app"))
+	require.NoError(t, h.rex.SetStatus(work, sub, idle))
+
+	h.waitRow(sub, func(r snapshot.Row) bool { return r.Dir == "/r/app" && r.Parent == "a1" })
+}
+
 func TestAutoSettleClosesOnlyTheAgentInASplitTab(t *testing.T) {
 	h := newHarness(t)
 	work := h.rex.AddSession("work")

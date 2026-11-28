@@ -114,7 +114,7 @@ func (s *State) Name(key string) string {
 }
 
 // Adopt takes the found agent key into the family of parent, a launched
-// agent.
+// agent, or with parent "" leaves it on its own.
 func (s *State) Adopt(key, parent string) {
 	if s.Adopted == nil {
 		s.Adopted = map[string]string{}

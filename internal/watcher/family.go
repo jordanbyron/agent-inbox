@@ -59,11 +59,28 @@ func families(agents []agent, st *state.State) []family {
 
 // adopt takes each found agent into the family of the launched agent in
 // whose tab and directory it works: a sub-agent opened with a plain Rex
-// split leaves nothing else to tie the two. With two such agents in the tab
-// it is left on its own, and once taken it stays.
+// split leaves nothing else to tie the two. It decides once. With two such
+// agents in the tab the found one is left on its own, and it goes back to
+// being on its own when the agent that took it closes, rather than follow
+// it into Settled or pass to whichever agent is left.
 func adopt(st *state.State, agents []agent) {
+	live := map[string]bool{}
 	for _, a := range agents {
-		if _, taken := st.Adopted[a.key]; taken || a.launched || !a.live() || a.dir() == "" {
+		if a.live() {
+			live[a.key] = true
+		}
+	}
+	for _, a := range agents {
+		if a.launched || !a.live() {
+			continue
+		}
+		if parent, decided := st.Adopted[a.key]; decided {
+			if parent != "" && !live[parent] {
+				st.Adopt(a.key, "")
+			}
+			continue
+		}
+		if a.dir() == "" {
 			continue
 		}
 		var adopters []string
@@ -72,13 +89,30 @@ func adopt(st *state.State, agents []agent) {
 				adopters = append(adopters, l.key)
 			}
 		}
-		if len(adopters) == 1 {
+		switch len(adopters) {
+		case 0:
+		case 1:
 			st.Adopt(a.key, adopters[0])
+		default:
+			st.Adopt(a.key, "")
 		}
 	}
 }
 
+// within reports whether dir is parent or under it. Rex gives a process's
+// directory with symlinks resolved (macOS's /tmp is /private/tmp), and a
+// record keeps the path it was started with, so both are resolved first.
 func within(dir, parent string) bool {
-	rel, err := filepath.Rel(parent, dir)
-	return parent != "" && err == nil && rel != ".." && !strings.HasPrefix(rel, "../")
+	if parent == "" {
+		return false
+	}
+	rel, err := filepath.Rel(realPath(parent), realPath(dir))
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, "../")
+}
+
+func realPath(path string) string {
+	if real, err := filepath.EvalSymlinks(path); err == nil {
+		return real
+	}
+	return path
 }

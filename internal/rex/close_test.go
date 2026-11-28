@@ -20,20 +20,22 @@ func (c *closer) CloseBlock(_ context.Context, _, blockID string) error {
 	return c.fail[blockID]
 }
 
-func (c *closer) CloseWindow(_ context.Context, _, windowID string) error {
-	c.closed = append(c.closed, "window "+windowID)
-	return c.fail[windowID]
+func (c *closer) CloseWindow(_ context.Context, sessionID, windowID string) error {
+	c.closed = append(c.closed, "window "+sessionID+"/"+windowID)
+	return c.fail[sessionID+"/"+windowID]
 }
 
 func TestCloseAll(t *testing.T) {
-	pane := func(window, block, label string) rex.TabBlock {
-		return rex.TabBlock{SessionID: "s", WindowID: window, BlockID: block, Label: label}
+	pane := func(session, window, block, label string) rex.TabBlock {
+		return rex.TabBlock{Tab: rex.Tab{SessionID: session, WindowID: window}, BlockID: block, Label: label}
 	}
-	agent := pane("w1", "agent", "agent-inbox:a1")
-	parked := pane("w1", "parked", rex.ParkedLabel)
-	sub := pane("w1", "sub", "review")
-	shell := pane("w1", "shell", "")
-	child := pane("w2", "child", "agent-inbox:a2")
+	w1, w2, otherW1 := rex.Tab{SessionID: "s", WindowID: "w1"}, rex.Tab{SessionID: "s", WindowID: "w2"}, rex.Tab{SessionID: "t", WindowID: "w1"}
+	agent := pane("s", "w1", "agent", "agent-inbox:a1")
+	parked := pane("s", "w1", "parked", rex.ParkedLabel)
+	sub := pane("s", "w1", "sub", "review")
+	shell := pane("s", "w1", "shell", "")
+	child := pane("s", "w2", "child", "agent-inbox:a2")
+	elsewhere := pane("t", "w1", "elsewhere", "agent-inbox:a3")
 	broken := errors.New("broken")
 	cases := []struct {
 		name   string
@@ -41,35 +43,39 @@ func TestCloseAll(t *testing.T) {
 		blocks []string
 		fail   map[string]error
 		closed []string
-		whole  []string
+		whole  []rex.Tab
 		err    error
 	}{
-		{name: "the agent alone", panes: []rex.TabBlock{agent}, blocks: []string{"agent"}, closed: []string{"window w1"}, whole: []string{"w1"}},
-		{name: "with its parked inbox", panes: []rex.TabBlock{parked, agent}, blocks: []string{"agent"}, closed: []string{"window w1"}, whole: []string{"w1"}},
+		{name: "the agent alone", panes: []rex.TabBlock{agent}, blocks: []string{"agent"}, closed: []string{"window s/w1"}, whole: []rex.Tab{w1}},
+		{name: "with its parked inbox", panes: []rex.TabBlock{parked, agent}, blocks: []string{"agent"}, closed: []string{"window s/w1"}, whole: []rex.Tab{w1}},
 		{name: "with a shell", panes: []rex.TabBlock{parked, agent, shell}, blocks: []string{"agent"}, closed: []string{"block agent"}},
 		{
 			name: "with a sub-agent closing too", panes: []rex.TabBlock{parked, agent, sub}, blocks: []string{"agent", "sub"},
-			closed: []string{"window w1"}, whole: []string{"w1"},
+			closed: []string{"window s/w1"}, whole: []rex.Tab{w1},
 		},
 		{
-			name: "with a sub-agent closing too and a shell", panes: []rex.TabBlock{parked, agent, sub, shell}, blocks: []string{"agent", "sub"},
-			closed: []string{"block agent", "block sub"},
+			name: "with a sub-agent closing too and a shell, the agent last", panes: []rex.TabBlock{parked, agent, sub, shell}, blocks: []string{"agent", "sub"},
+			closed: []string{"block sub", "block agent"},
 		},
 		{
-			name: "across tabs", panes: []rex.TabBlock{agent, child}, blocks: []string{"agent", "child"},
-			closed: []string{"window w1", "window w2"}, whole: []string{"w1", "w2"},
+			name: "across tabs, the agent's last", panes: []rex.TabBlock{agent, child}, blocks: []string{"agent", "child"},
+			closed: []string{"window s/w2", "window s/w1"}, whole: []rex.Tab{w2, w1},
 		},
 		{
-			name: "a tab already gone", panes: []rex.TabBlock{agent, child}, blocks: []string{"agent", "child"}, fail: map[string]error{"w1": rex.ErrNotFound},
-			closed: []string{"window w1", "window w2"}, whole: []string{"w1", "w2"},
+			name: "the same window id in two sessions", panes: []rex.TabBlock{agent, elsewhere}, blocks: []string{"agent", "elsewhere"},
+			closed: []string{"window t/w1", "window s/w1"}, whole: []rex.Tab{otherW1, w1},
 		},
 		{
-			name: "a tab that won't close", panes: []rex.TabBlock{agent, child}, blocks: []string{"agent", "child"}, fail: map[string]error{"w1": broken},
-			closed: []string{"window w1"}, err: broken,
+			name: "a tab already gone", panes: []rex.TabBlock{agent, child}, blocks: []string{"agent", "child"}, fail: map[string]error{"s/w2": rex.ErrNotFound},
+			closed: []string{"window s/w2", "window s/w1"}, whole: []rex.Tab{w2, w1},
 		},
 		{
-			name: "a block that won't close", panes: []rex.TabBlock{agent, sub, shell}, blocks: []string{"agent", "sub"}, fail: map[string]error{"agent": broken},
-			closed: []string{"block agent"}, err: broken,
+			name: "a child's tab that won't close keeps the agent's", panes: []rex.TabBlock{agent, child}, blocks: []string{"agent", "child"}, fail: map[string]error{"s/w2": broken},
+			closed: []string{"window s/w2"}, err: broken,
+		},
+		{
+			name: "a sub-agent that won't close keeps the agent", panes: []rex.TabBlock{agent, sub, shell}, blocks: []string{"agent", "sub"}, fail: map[string]error{"sub": broken},
+			closed: []string{"block sub"}, err: broken,
 		},
 	}
 	for _, c := range cases {

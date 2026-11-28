@@ -41,8 +41,7 @@ type block struct {
 	windowID string
 	records  []rex.StatusRecord
 	// dir is the block's working directory, read once it is a found agent.
-	dir      string
-	dirKnown bool
+	dir string
 }
 
 func newWorld() *world {
@@ -83,21 +82,22 @@ func (w *world) block(sessionID, blockID string) *block {
 	return nil
 }
 
-// closeAll closes the blocks as rex.CloseAll does, and forgets what closed.
-// After a failure, Rex's events say what did.
-func (w *world) closeAll(ctx context.Context, c rex.Closer, blockIDs []string) (wholeTabs []string, err error) {
+// closeAll closes the blocks as rex.CloseAll does, and forgets what it
+// knows closed. After a failure, Rex's events say what else did.
+func (w *world) closeAll(ctx context.Context, c rex.Closer, blockIDs []string) (wholeTabs []rex.Tab, err error) {
 	var all []rex.TabBlock
 	for _, b := range w.blocks() {
-		all = append(all, rex.TabBlock{SessionID: b.sessionID, WindowID: b.windowID, BlockID: b.id, Label: b.label})
+		all = append(all, rex.TabBlock{Tab: rex.Tab{SessionID: b.sessionID, WindowID: b.windowID}, BlockID: b.id, Label: b.label})
 	}
 	wholeTabs, err = rex.CloseAll(ctx, c, all, blockIDs)
+	for _, tab := range wholeTabs {
+		w.removeWindow(tab.SessionID, tab.WindowID)
+	}
 	if err != nil {
 		return wholeTabs, err
 	}
 	for _, b := range all {
-		if slices.Contains(wholeTabs, b.WindowID) {
-			w.removeWindow(b.SessionID, b.WindowID)
-		} else if slices.Contains(blockIDs, b.BlockID) {
+		if slices.Contains(blockIDs, b.BlockID) {
 			w.removeBlock(b.SessionID, b.BlockID)
 		}
 	}

@@ -185,27 +185,48 @@ func TestSettleTakesTheParkedInboxWithTheTab(t *testing.T) {
 	require.Empty(t, w.labels(t))
 }
 
+// adoptedSub opens a1's tab, with the parked inbox and a sub-agent a1
+// adopted, and returns the tab and the sub-agent's block.
+func (w *world) adoptedSub(t *testing.T) (window, sub string) {
+	t.Helper()
+	w.launch(t, "a1", state.Record{}, false)
+	window, err := w.rex.AddWindow(w.session, "a1")
+	require.NoError(t, err)
+	_, err = w.rex.AddBlock(w.session, window, rex.ParkedLabel)
+	require.NoError(t, err)
+	_, err = w.rex.AddBlock(w.session, window, rex.AgentLabel("a1"))
+	require.NoError(t, err)
+	sub, err = w.rex.AddBlock(w.session, window, "review")
+	require.NoError(t, err)
+	w.snap = snapshot.New("test", map[triage.Section][]snapshot.Row{
+		triage.SectionActive: {{Key: sub, Label: "review", Parent: "a1", RexSession: w.session, RexBlock: sub}},
+	}, snapshot.SortDefault)
+	require.NoError(t, w.store.Update(func(st *state.State) error {
+		st.Adopt(sub, "a1")
+		st.EditEntry(sub, func(e *triage.Entry) { e.Alias = "reviewer" })
+		return nil
+	}))
+	return window, sub
+}
+
+func TestPinningAnAdoptedSubAgentPinsItsAgent(t *testing.T) {
+	w := newWorld(t)
+	_, sub := w.adoptedSub(t)
+
+	a, pinned, err := w.inbox.TogglePin(t.Context(), verbs.Target{Block: sub})
+
+	require.NoError(t, err)
+	require.True(t, pinned)
+	require.Equal(t, "a1", a.Key)
+	require.True(t, w.entry(t, "a1").Pinned())
+	require.False(t, w.entry(t, sub).Pinned())
+}
+
 func TestSettleTakesAnAdoptedSubAgentWithTheTab(t *testing.T) {
 	for _, from := range []string{"the agent", "its sub-agent"} {
 		t.Run(from, func(t *testing.T) {
 			w := newWorld(t)
-			w.launch(t, "a1", state.Record{}, false)
-			window, err := w.rex.AddWindow(w.session, "a1")
-			require.NoError(t, err)
-			_, err = w.rex.AddBlock(w.session, window, rex.ParkedLabel)
-			require.NoError(t, err)
-			_, err = w.rex.AddBlock(w.session, window, rex.AgentLabel("a1"))
-			require.NoError(t, err)
-			sub, err := w.rex.AddBlock(w.session, window, "review")
-			require.NoError(t, err)
-			w.snap = snapshot.New("test", map[triage.Section][]snapshot.Row{
-				triage.SectionActive: {{Key: sub, Label: "review", Parent: "a1", RexSession: w.session, RexBlock: sub}},
-			}, snapshot.SortDefault)
-			require.NoError(t, w.store.Update(func(st *state.State) error {
-				st.Adopt(sub, "a1")
-				st.EditEntry(sub, func(e *triage.Entry) { e.Alias = "reviewer" })
-				return nil
-			}))
+			window, sub := w.adoptedSub(t)
 			target := verbs.Target{Key: "a1"}
 			if from == "its sub-agent" {
 				target = verbs.Target{Block: sub}
