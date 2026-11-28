@@ -93,11 +93,7 @@ func (f *Fake) AddWindow(sessionID, label string) (string, error) {
 func (f *Fake) AddBlock(sessionID, windowID, label string) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	s, err := f.session(sessionID)
-	if err != nil {
-		return "", err
-	}
-	w, err := s.window(windowID)
+	s, w, err := f.window(sessionID, windowID)
 	if err != nil {
 		return "", err
 	}
@@ -156,11 +152,8 @@ func (f *Fake) ExitBlock(sessionID, blockID string, exitCode int) error {
 func (f *Fake) SetActiveWindow(sessionID, windowID string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	s, err := f.session(sessionID)
+	s, _, err := f.window(sessionID, windowID)
 	if err != nil {
-		return err
-	}
-	if _, err := s.window(windowID); err != nil {
 		return err
 	}
 	f.activate(s, windowID)
@@ -478,11 +471,7 @@ func (f *Fake) OpenLayer(ctx context.Context, opts rex.LayerOptions) (rex.Layer,
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	s, err := f.session(opts.SessionID)
-	if err != nil {
-		return rex.Layer{}, err
-	}
-	w, err := s.window(opts.WindowID)
+	s, w, err := f.window(opts.SessionID, opts.WindowID)
 	if err != nil {
 		return rex.Layer{}, err
 	}
@@ -543,11 +532,7 @@ func (f *Fake) CloseWindow(ctx context.Context, sessionID, windowID string) erro
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	s, err := f.session(sessionID)
-	if err != nil {
-		return err
-	}
-	w, err := s.window(windowID)
+	s, w, err := f.window(sessionID, windowID)
 	if err != nil {
 		return err
 	}
@@ -563,11 +548,7 @@ func (f *Fake) SetWindowLabel(ctx context.Context, sessionID, windowID, label st
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	s, err := f.session(sessionID)
-	if err != nil {
-		return err
-	}
-	w, err := s.window(windowID)
+	s, w, err := f.window(sessionID, windowID)
 	if err != nil {
 		return err
 	}
@@ -630,11 +611,7 @@ func (f *Fake) Show(ctx context.Context, sessionID, blockID string) error {
 func (f *Fake) Display(clientID, sessionID, windowID string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	s, err := f.session(sessionID)
-	if err != nil {
-		return err
-	}
-	w, err := s.window(windowID)
+	s, w, err := f.window(sessionID, windowID)
 	if err != nil {
 		return err
 	}
@@ -804,6 +781,18 @@ func (s *session) window(id string) (*window, error) {
 		}
 	}
 	return nil, notFound("window", id)
+}
+
+func (f *Fake) window(sessionID, windowID string) (*session, *window, error) {
+	s, err := f.session(sessionID)
+	if err != nil {
+		return nil, nil, err
+	}
+	w, err := s.window(windowID)
+	if err != nil {
+		return nil, nil, err
+	}
+	return s, w, nil
 }
 
 func (f *Fake) block(sessionID, blockID string) (*session, *window, *block, error) {
