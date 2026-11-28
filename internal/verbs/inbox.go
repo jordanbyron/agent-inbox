@@ -79,7 +79,6 @@ type agent struct {
 
 type place struct {
 	session string
-	window  string
 	block   string
 	label   string
 }
@@ -207,7 +206,7 @@ func (in *Inbox) places(ctx context.Context) (places, error) {
 		}
 		for _, w := range view.Windows {
 			for _, b := range w.Blocks {
-				p := place{session: s.ID, window: w.ID, block: b.ID, label: b.Label}
+				p := place{session: s.ID, block: b.ID, label: b.Label}
 				all.all = append(all.all, rex.TabBlock{SessionID: s.ID, WindowID: w.ID, BlockID: b.ID, Label: b.Label})
 				all.byBlock[b.ID] = p
 				if b.Label != "" {
