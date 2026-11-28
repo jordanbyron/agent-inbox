@@ -140,11 +140,6 @@ func (r Row) Pinned() bool {
 	return !r.PinnedAt.IsZero()
 }
 
-// HasBlock reports whether the agent is running in a Rex block.
-func (r Row) HasBlock() bool {
-	return r.RexBlock != ""
-}
-
 // Headline returns the pull request the row leads with.
 func (r Row) Headline() (state.PullRequest, bool) {
 	if len(r.PullRequests) == 0 {
