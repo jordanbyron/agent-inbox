@@ -259,8 +259,14 @@ func TestASubAgentIsAdoptedOnceRexSaysWhereItWorks(t *testing.T) {
 	h.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
 	h.start()
 	h.waitRow(sub, func(r snapshot.Row) bool { return r.Dir == "" && r.Parent == "" })
+	require.NoError(t, h.rex.SetStatus(work, sub, idle))
+	h.waitRow(sub, hasStatus(triage.StatusIdle))
+	require.NoError(t, h.rex.SetStatus(work, sub, working))
+	h.waitRow(sub, hasStatus(triage.StatusWorking))
+	require.Equal(t, 1, h.rex.ProcessAsked(sub), "not asked again on every event")
 
 	require.NoError(t, h.rex.SetDir(work, sub, "/r/app"))
+	h.clock.Advance(time.Second)
 	require.NoError(t, h.rex.SetStatus(work, sub, idle))
 
 	h.waitRow(sub, func(r snapshot.Row) bool { return r.Dir == "/r/app" && r.Parent == "a1" })

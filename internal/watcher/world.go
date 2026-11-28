@@ -5,6 +5,7 @@ import (
 	"context"
 	"maps"
 	"slices"
+	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 )
@@ -42,6 +43,10 @@ type block struct {
 	records  []rex.StatusRecord
 	// dir is the block's working directory, read once it is a found agent.
 	dir string
+	// dirRetryAt is when to ask Rex for dir again, after it couldn't say,
+	// and dirWait the wait before that.
+	dirRetryAt time.Time
+	dirWait    time.Duration
 }
 
 func newWorld() *world {

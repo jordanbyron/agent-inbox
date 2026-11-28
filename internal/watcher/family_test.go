@@ -61,8 +61,8 @@ func TestAdopt(t *testing.T) {
 	}{
 		{name: "in the agent's tab and directory", placed: []watcher.Placed{agent, sub("w1", "/r/app")}, want: map[string]string{"sub": "a1"}},
 		{name: "in a directory below it", placed: []watcher.Placed{agent, sub("w1", "/r/app/sub")}, want: map[string]string{"sub": "a1"}},
-		{name: "in a sibling that shares its prefix", placed: []watcher.Placed{agent, sub("w1", "/r/app2")}},
-		{name: "in another tab", placed: []watcher.Placed{agent, sub("w2", "/r/app")}},
+		{name: "in a sibling that shares its prefix, on its own", placed: []watcher.Placed{agent, sub("w1", "/r/app2")}, want: map[string]string{"sub": ""}},
+		{name: "in another tab, on its own", placed: []watcher.Placed{agent, sub("w2", "/r/app")}, want: map[string]string{"sub": ""}},
 		{name: "before Rex says where it works", placed: []watcher.Placed{agent, sub("w1", "")}},
 		{name: "beside two launched agents, on its own", placed: []watcher.Placed{agent, second, sub("w1", "/r/app")}, want: map[string]string{"sub": ""}},
 		{
@@ -72,6 +72,7 @@ func TestAdopt(t *testing.T) {
 		},
 		{name: "taken, it stays when it moves", before: map[string]string{"sub": "a1"}, placed: []watcher.Placed{agent, sub("w2", "/r/other")}, want: map[string]string{"sub": "a1"}},
 		{name: "taken, it is on its own once the agent closes", before: map[string]string{"sub": "a1"}, placed: []watcher.Placed{closedAgent, sub("w1", "/r/app")}, want: map[string]string{"sub": ""}},
+		{name: "on its own, it stays so when moved into an agent's tab", before: map[string]string{"sub": ""}, placed: []watcher.Placed{agent, sub("w1", "/r/app")}, want: map[string]string{"sub": ""}},
 		{
 			name:   "on its own, it stays so when one agent is left",
 			before: map[string]string{"sub": ""},

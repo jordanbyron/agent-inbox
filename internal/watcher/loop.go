@@ -282,7 +282,7 @@ func (w *watcher) enqueue(j job) {
 // the snapshot it writes agree about whether a snooze has run out.
 func (w *watcher) reconcile(ctx context.Context) {
 	now := w.clock.Now()
-	w.fillDirs(ctx)
+	w.fillDirs(ctx, now)
 	w.recordAndAct(ctx, now)
 	w.publish(now)
 }

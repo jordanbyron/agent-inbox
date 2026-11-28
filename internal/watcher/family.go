@@ -59,10 +59,11 @@ func families(agents []agent, st *state.State) []family {
 
 // adopt takes each found agent into the family of the launched agent in
 // whose tab and directory it works: a sub-agent opened with a plain Rex
-// split leaves nothing else to tie the two. It decides once. With two such
-// agents in the tab the found one is left on its own, and it goes back to
-// being on its own when the agent that took it closes, rather than follow
-// it into Settled or pass to whichever agent is left.
+// split leaves nothing else to tie the two. It decides once Rex says where
+// the found agent works. With no such agent in the tab, or two, it is left
+// on its own, so moving it into a tab later doesn't hand it over, and it
+// goes back to being on its own when the agent that took it closes, rather
+// than follow it into Settled or pass to whichever agent is left.
 func adopt(st *state.State, agents []agent) {
 	live := map[string]bool{}
 	for _, a := range agents {
@@ -89,11 +90,9 @@ func adopt(st *state.State, agents []agent) {
 				adopters = append(adopters, l.key)
 			}
 		}
-		switch len(adopters) {
-		case 0:
-		case 1:
+		if len(adopters) == 1 {
 			st.Adopt(a.key, adopters[0])
-		default:
+		} else {
 			st.Adopt(a.key, "")
 		}
 	}
