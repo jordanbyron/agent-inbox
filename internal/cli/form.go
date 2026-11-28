@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/charmbracelet/x/term"
@@ -139,11 +138,11 @@ func recentDirs(ctx context.Context, git worktree.Git, st *state.State) []string
 	for _, r := range records {
 		dir := r.Dir
 		if r.Worktree != "" {
-			common, err := git.Run(ctx, r.Worktree, "rev-parse", "--path-format=absolute", "--git-common-dir")
+			root, err := worktree.RepoRoot(ctx, git, r.Worktree)
 			if err != nil {
 				continue
 			}
-			dir = filepath.Dir(strings.TrimSpace(common))
+			dir = root
 		}
 		if dir != "" && !slices.Contains(dirs, dir) {
 			dirs = append(dirs, dir)

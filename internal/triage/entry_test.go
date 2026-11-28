@@ -22,132 +22,132 @@ func TestObserve(t *testing.T) {
 			name:  "a first sighting records the state and when it began",
 			agent: triage.Agent{Status: triage.StatusWorking},
 			at:    now,
-			want:  triage.Entry{LastState: triage.StatusWorking, StateSince: now},
+			want:  triage.Entry{LastStatus: triage.StatusWorking, StateSince: now},
 		},
 		{
 			name:   "the same state leaves state since alone",
-			before: triage.Entry{LastState: triage.StatusWorking, StateSince: now},
+			before: triage.Entry{LastStatus: triage.StatusWorking, StateSince: now},
 			agent:  triage.Agent{Status: triage.StatusWorking},
 			at:     now.Add(100 * time.Second),
-			want:   triage.Entry{LastState: triage.StatusWorking, StateSince: now},
+			want:   triage.Entry{LastStatus: triage.StatusWorking, StateSince: now},
 		},
 		{
 			name:   "a new state moves state since",
-			before: triage.Entry{LastState: triage.StatusWorking, StateSince: now},
+			before: triage.Entry{LastStatus: triage.StatusWorking, StateSince: now},
 			agent:  triage.Agent{Status: triage.StatusDone},
 			at:     now.Add(200 * time.Second),
-			want:   triage.Entry{LastState: triage.StatusDone, StateSince: now.Add(200 * time.Second)},
+			want:   triage.Entry{LastStatus: triage.StatusDone, StateSince: now.Add(200 * time.Second)},
 		},
 		{
 			name:   "an elapsed snooze ends",
-			before: triage.Entry{WakeAt: now.Add(-time.Second), LastState: triage.StatusWorking, StateSince: now.Add(-time.Hour)},
+			before: triage.Entry{WakeAt: now.Add(-time.Second), LastStatus: triage.StatusWorking, StateSince: now.Add(-time.Hour)},
 			agent:  triage.Agent{Status: triage.StatusWorking},
 			at:     now,
-			want:   triage.Entry{LastState: triage.StatusWorking, StateSince: now.Add(-time.Hour)},
+			want:   triage.Entry{LastStatus: triage.StatusWorking, StateSince: now.Add(-time.Hour)},
 		},
 		{
 			name:   "a snooze that has not run out holds",
-			before: triage.Entry{WakeAt: now.Add(15 * time.Minute), LastState: triage.StatusWorking, StateSince: now.Add(-time.Hour)},
+			before: triage.Entry{WakeAt: now.Add(15 * time.Minute), LastStatus: triage.StatusWorking, StateSince: now.Add(-time.Hour)},
 			agent:  triage.Agent{Status: triage.StatusWorking},
 			at:     now.Add(time.Minute),
-			want:   triage.Entry{WakeAt: now.Add(15 * time.Minute), LastState: triage.StatusWorking, StateSince: now.Add(-time.Hour)},
+			want:   triage.Entry{WakeAt: now.Add(15 * time.Minute), LastStatus: triage.StatusWorking, StateSince: now.Add(-time.Hour)},
 		},
 		{
 			name:   "a snooze until woken holds for a month",
-			before: triage.Entry{UntilWoken: true, LastState: triage.StatusWorking, StateSince: now},
+			before: triage.Entry{UntilWoken: true, LastStatus: triage.StatusWorking, StateSince: now},
 			agent:  triage.Agent{Status: triage.StatusWorking},
 			at:     now.Add(30 * 24 * time.Hour),
-			want:   triage.Entry{UntilWoken: true, LastState: triage.StatusWorking, StateSince: now},
+			want:   triage.Entry{UntilWoken: true, LastStatus: triage.StatusWorking, StateSince: now},
 		},
 		{
 			name:   "becoming blocked ends a snooze",
-			before: triage.Entry{WakeAt: now.Add(15 * time.Minute), LastState: triage.StatusWorking, StateSince: now.Add(-400 * time.Second)},
+			before: triage.Entry{WakeAt: now.Add(15 * time.Minute), LastStatus: triage.StatusWorking, StateSince: now.Add(-400 * time.Second)},
 			agent:  triage.Agent{Status: triage.StatusBlocked},
 			at:     now,
-			want:   triage.Entry{LastState: triage.StatusBlocked, StateSince: now},
+			want:   triage.Entry{LastStatus: triage.StatusBlocked, StateSince: now},
 		},
 		{
 			name:   "failing ends a snooze until woken",
-			before: triage.Entry{UntilWoken: true, LastState: triage.StatusWorking, StateSince: now.Add(-400 * time.Second)},
+			before: triage.Entry{UntilWoken: true, LastStatus: triage.StatusWorking, StateSince: now.Add(-400 * time.Second)},
 			agent:  triage.Agent{Status: triage.StatusError},
 			at:     now,
-			want:   triage.Entry{LastState: triage.StatusError, StateSince: now},
+			want:   triage.Entry{LastStatus: triage.StatusError, StateSince: now},
 		},
 		{
 			name:   "an agent already blocked when snoozed stays snoozed",
-			before: triage.Entry{WakeAt: now.Add(15 * time.Minute), LastState: triage.StatusBlocked, StateSince: now.Add(-10 * time.Minute)},
+			before: triage.Entry{WakeAt: now.Add(15 * time.Minute), LastStatus: triage.StatusBlocked, StateSince: now.Add(-10 * time.Minute)},
 			agent:  triage.Agent{Status: triage.StatusBlocked},
 			at:     now.Add(time.Minute),
-			want:   triage.Entry{WakeAt: now.Add(15 * time.Minute), LastState: triage.StatusBlocked, StateSince: now.Add(-10 * time.Minute)},
+			want:   triage.Entry{WakeAt: now.Add(15 * time.Minute), LastStatus: triage.StatusBlocked, StateSince: now.Add(-10 * time.Minute)},
 		},
 		{
 			name:   "trouble on a blocked agent's pull request keeps its snooze",
-			before: triage.Entry{WakeAt: now.Add(24 * time.Hour), LastState: triage.StatusBlocked, StateSince: now.Add(-10 * time.Minute)},
+			before: triage.Entry{WakeAt: now.Add(24 * time.Hour), LastStatus: triage.StatusBlocked, StateSince: now.Add(-10 * time.Minute)},
 			agent:  triage.Agent{Status: triage.StatusBlocked, Began: began, PullRequests: []triage.PullRequest{withHealth(triage.HealthConflicting)}},
 			at:     now,
-			want:   triage.Entry{WakeAt: now.Add(24 * time.Hour), LastState: triage.StatusBlocked, StateSince: now, PRHealth: triage.HealthConflicting},
+			want:   triage.Entry{WakeAt: now.Add(24 * time.Hour), LastStatus: triage.StatusBlocked, StateSince: now, PRHealth: triage.HealthConflicting},
 		},
 		{
 			name:   "an agent snoozed before it was first observed stays snoozed",
 			before: triage.Entry{WakeAt: now.Add(time.Hour)},
 			agent:  triage.Agent{Status: triage.StatusBlocked},
 			at:     now.Add(5 * time.Second),
-			want:   triage.Entry{WakeAt: now.Add(time.Hour), LastState: triage.StatusBlocked, StateSince: now.Add(5 * time.Second)},
+			want:   triage.Entry{WakeAt: now.Add(time.Hour), LastStatus: triage.StatusBlocked, StateSince: now.Add(5 * time.Second)},
 		},
 		{
 			name:   "the same state keeps an acknowledge",
-			before: triage.Entry{AcknowledgedAt: now, LastVisitedAt: now, LastState: triage.StatusBlocked, StateSince: now.Add(-time.Minute)},
+			before: triage.Entry{AcknowledgedAt: now, LastVisitedAt: now, LastStatus: triage.StatusBlocked, StateSince: now.Add(-time.Minute)},
 			agent:  triage.Agent{Status: triage.StatusBlocked},
 			at:     now.Add(30 * time.Second),
-			want:   triage.Entry{AcknowledgedAt: now, LastVisitedAt: now, LastState: triage.StatusBlocked, StateSince: now.Add(-time.Minute)},
+			want:   triage.Entry{AcknowledgedAt: now, LastVisitedAt: now, LastStatus: triage.StatusBlocked, StateSince: now.Add(-time.Minute)},
 		},
 		{
 			name:   "a new state lifts an acknowledge and keeps the visit",
-			before: triage.Entry{AcknowledgedAt: now, LastVisitedAt: now, LastState: triage.StatusBlocked, StateSince: now.Add(-time.Minute)},
+			before: triage.Entry{AcknowledgedAt: now, LastVisitedAt: now, LastStatus: triage.StatusBlocked, StateSince: now.Add(-time.Minute)},
 			agent:  triage.Agent{Status: triage.StatusWorking},
 			at:     now.Add(30 * time.Second),
-			want:   triage.Entry{LastVisitedAt: now, LastState: triage.StatusWorking, StateSince: now.Add(30 * time.Second)},
+			want:   triage.Entry{LastVisitedAt: now, LastStatus: triage.StatusWorking, StateSince: now.Add(30 * time.Second)},
 		},
 		{
 			name:   "a new state keeps a restore",
-			before: triage.Entry{RevivedAt: now, RevivedPRs: []string{merged.URL}, LastState: triage.StatusBlocked, StateSince: now.Add(-time.Minute)},
+			before: triage.Entry{RevivedAt: now, RevivedPRs: []string{merged.URL}, LastStatus: triage.StatusBlocked, StateSince: now.Add(-time.Minute)},
 			agent:  triage.Agent{Status: triage.StatusWorking},
 			at:     now.Add(30 * time.Second),
-			want:   triage.Entry{RevivedAt: now, RevivedPRs: []string{merged.URL}, LastState: triage.StatusWorking, StateSince: now.Add(30 * time.Second)},
+			want:   triage.Entry{RevivedAt: now, RevivedPRs: []string{merged.URL}, LastStatus: triage.StatusWorking, StateSince: now.Add(30 * time.Second)},
 		},
 		{
 			name:   "a new state keeps a settle",
-			before: triage.Entry{SettledAt: now, LastState: triage.StatusWorking, StateSince: now.Add(-time.Minute)},
+			before: triage.Entry{SettledAt: now, LastStatus: triage.StatusWorking, StateSince: now.Add(-time.Minute)},
 			agent:  triage.Agent{Status: triage.StatusBlocked},
 			at:     now.Add(30 * time.Second),
-			want:   triage.Entry{SettledAt: now, LastState: triage.StatusBlocked, StateSince: now.Add(30 * time.Second)},
+			want:   triage.Entry{SettledAt: now, LastStatus: triage.StatusBlocked, StateSince: now.Add(30 * time.Second)},
 		},
 		{
 			name:   "a clean pull request changes nothing",
-			before: triage.Entry{LastState: triage.StatusDone, StateSince: now.Add(-10 * time.Minute), AcknowledgedAt: now.Add(-5 * time.Minute)},
+			before: triage.Entry{LastStatus: triage.StatusDone, StateSince: now.Add(-10 * time.Minute), AcknowledgedAt: now.Add(-5 * time.Minute)},
 			agent:  triage.Agent{Status: triage.StatusDone, Began: began, PullRequests: []triage.PullRequest{withHealth(triage.HealthClean)}},
 			at:     now,
-			want:   triage.Entry{LastState: triage.StatusDone, StateSince: now.Add(-10 * time.Minute), AcknowledgedAt: now.Add(-5 * time.Minute)},
+			want:   triage.Entry{LastStatus: triage.StatusDone, StateSince: now.Add(-10 * time.Minute), AcknowledgedAt: now.Add(-5 * time.Minute)},
 		},
 		{
 			name:   "a pull request gh has not described leaves the recorded trouble alone",
-			before: triage.Entry{LastState: triage.StatusDone, StateSince: now.Add(-10 * time.Minute), PRHealth: triage.HealthFailing, AcknowledgedAt: now.Add(-5 * time.Minute)},
+			before: triage.Entry{LastStatus: triage.StatusDone, StateSince: now.Add(-10 * time.Minute), PRHealth: triage.HealthFailing, AcknowledgedAt: now.Add(-5 * time.Minute)},
 			agent:  triage.Agent{Status: triage.StatusDone, Began: began, PullRequests: []triage.PullRequest{unknown}},
 			at:     now,
-			want:   triage.Entry{LastState: triage.StatusDone, StateSince: now.Add(-10 * time.Minute), PRHealth: triage.HealthFailing, AcknowledgedAt: now.Add(-5 * time.Minute)},
+			want:   triage.Entry{LastStatus: triage.StatusDone, StateSince: now.Add(-10 * time.Minute), PRHealth: triage.HealthFailing, AcknowledgedAt: now.Add(-5 * time.Minute)},
 		},
 		{
 			name:  "a first sighting with no pull request records no trouble",
 			agent: triage.Agent{Status: triage.StatusWorking},
 			at:    now,
-			want:  triage.Entry{LastState: triage.StatusWorking, StateSince: now},
+			want:  triage.Entry{LastStatus: triage.StatusWorking, StateSince: now},
 		},
 		{
 			name:   "times are kept to the second",
-			before: triage.Entry{LastState: triage.StatusWorking, StateSince: now},
+			before: triage.Entry{LastStatus: triage.StatusWorking, StateSince: now},
 			agent:  triage.Agent{Status: triage.StatusDone},
 			at:     now.Add(1500 * time.Millisecond),
-			want:   triage.Entry{LastState: triage.StatusDone, StateSince: now.Add(time.Second)},
+			want:   triage.Entry{LastStatus: triage.StatusDone, StateSince: now.Add(time.Second)},
 		},
 	}
 	for _, tc := range cases {
@@ -163,7 +163,7 @@ func TestObservePullRequestTroubleIsAStateChange(t *testing.T) {
 	done := func(health triage.Health) triage.Agent {
 		return triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{withHealth(health)}}
 	}
-	entry := triage.Entry{LastState: triage.StatusDone, StateSince: now.Add(-10 * time.Minute), AcknowledgedAt: now.Add(-5 * time.Minute)}
+	entry := triage.Entry{LastStatus: triage.StatusDone, StateSince: now.Add(-10 * time.Minute), AcknowledgedAt: now.Add(-5 * time.Minute)}
 
 	entry.Observe(done(triage.HealthFailing), now.Add(10*time.Second))
 	require.Equal(t, triage.HealthFailing, entry.PRHealth)
@@ -199,7 +199,7 @@ func TestSeenPullRequestTroubleHoldsUntilItChanges(t *testing.T) {
 
 func TestSeenBlockedAgentNeedsYouAgainAfterItsStateChanges(t *testing.T) {
 	agent := triage.Agent{Status: triage.StatusBlocked, HasBlock: true}
-	entry := triage.Entry{LastState: triage.StatusBlocked, StateSince: now.Add(-time.Minute)}
+	entry := triage.Entry{LastStatus: triage.StatusBlocked, StateSince: now.Add(-time.Minute)}
 	entry.Acknowledge(now)
 	require.Equal(t, triage.SectionActive, triage.Row{Agent: agent, Entry: entry}.Section(now, false))
 
@@ -218,10 +218,13 @@ func TestSnooze(t *testing.T) {
 	entry.Snooze(now.Add(time.Hour))
 	require.Equal(t, triage.Entry{WakeAt: now.Add(time.Hour)}, entry)
 	require.True(t, entry.Snoozed(now))
+	require.False(t, entry.SnoozeExpired(now))
+	require.True(t, entry.SnoozeExpired(now.Add(time.Hour)))
 
 	entry.SnoozeUntilWoken()
 	require.Equal(t, triage.Entry{UntilWoken: true}, entry)
 	require.True(t, entry.Snoozed(now.Add(365*24*time.Hour)))
+	require.False(t, entry.SnoozeExpired(now.Add(365*24*time.Hour)))
 
 	entry.Snooze(now.Add(time.Hour))
 	require.Equal(t, triage.Entry{WakeAt: now.Add(time.Hour)}, entry)
@@ -284,9 +287,8 @@ func TestAPinHoldsThroughASnoozeAndAWake(t *testing.T) {
 func TestEntryJSON(t *testing.T) {
 	entry := triage.Entry{
 		Alias:          "flaky",
-		LinkedPR:       "https://github.com/acme/app/pull/7",
 		WakeAt:         now.Add(time.Hour),
-		LastState:      triage.StatusBlocked,
+		LastStatus:     triage.StatusBlocked,
 		StateSince:     now,
 		PinnedAt:       now.Add(1 * time.Second),
 		SettledAt:      now.Add(2 * time.Second),
@@ -301,7 +303,6 @@ func TestEntryJSON(t *testing.T) {
 	require.NoError(t, err)
 	require.JSONEq(t, `{
 		"alias": "flaky",
-		"pr": "https://github.com/acme/app/pull/7",
 		"wake_at": 1789603600,
 		"last_state": "blocked",
 		"state_since": 1789600000,

@@ -128,7 +128,7 @@ func (w *watcher) run(ctx context.Context) error {
 	ticker := w.clock.NewTicker(tickEvery)
 	defer ticker.Stop()
 
-	w.settle(ctx)
+	w.reconcile(ctx)
 	for {
 		var send chan<- job
 		var next job
@@ -181,7 +181,7 @@ func (w *watcher) run(ctx context.Context) error {
 			}
 			continue
 		}
-		w.settle(ctx)
+		w.reconcile(ctx)
 	}
 }
 
@@ -275,10 +275,10 @@ func (w *watcher) enqueue(j job) {
 	w.queue = append(w.queue, j)
 }
 
-// settle brings the state, the tabs and the snapshot up to date with what
+// reconcile brings the state, the tabs and the snapshot up to date with what
 // the watcher has just learned. It reads the clock once, so the state and
 // the snapshot it writes agree about whether a snooze has run out.
-func (w *watcher) settle(ctx context.Context) {
+func (w *watcher) reconcile(ctx context.Context) {
 	now := w.clock.Now()
 	w.fillDirs(ctx)
 	w.recordAndAct(ctx, now)

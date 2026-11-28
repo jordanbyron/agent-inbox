@@ -45,7 +45,7 @@ func fullState() *state.State {
 			"a1": {
 				Alias:      "flaky",
 				WakeAt:     began.Add(time.Hour),
-				LastState:  triage.StatusDone,
+				LastStatus: triage.StatusDone,
 				StateSince: began.Add(10 * time.Minute),
 				RevivedAt:  began.Add(20 * time.Minute),
 				RevivedPRs: []string{"https://github.com/o/r/pull/7"},
@@ -273,4 +273,69 @@ func TestReaderNeverSeesPartialFile(t *testing.T) {
 	require.NoError(t, errors.Join(writeErrs...))
 	require.NoError(t, readErr)
 	require.Positive(t, reads)
+}
+
+func TestReadMigratesLegacyLinkedPR(t *testing.T) {
+	cases := []struct {
+		name     string
+		contents string
+		wantPRs  map[string][]state.PullRequest
+	}{
+		{
+			name: "migrates legacy entry pr into pull_requests as linked",
+			contents: `{
+				"version": 1,
+				"records": {},
+				"entries": {"a1": {"alias": "flaky", "pr": "https://github.com/owner/repo/pull/123"}},
+				"pull_requests": {}
+			}`,
+			wantPRs: map[string][]state.PullRequest{
+				"a1": {{URL: "https://github.com/owner/repo/pull/123", Number: 123, Source: state.SourceLinked}},
+			},
+		},
+		{
+			name: "preserves existing linked pr metadata when urls match",
+			contents: `{
+				"version": 1,
+				"records": {},
+				"entries": {"a1": {"pr": "https://github.com/owner/repo/pull/123"}},
+				"pull_requests": {"a1": [{"url": "https://github.com/owner/repo/pull/123", "number": 123, "title": "Fix bug", "state": "OPEN", "source": "linked"}]}
+			}`,
+			wantPRs: map[string][]state.PullRequest{
+				"a1": {{URL: "https://github.com/owner/repo/pull/123", Number: 123, Title: "Fix bug", State: state.PRStateOpen, Source: state.SourceLinked}},
+			},
+		},
+		{
+			name: "upgrades an already-discovered branch pr to linked and keeps its fields",
+			contents: `{
+				"version": 1,
+				"records": {},
+				"entries": {"a1": {"pr": "https://github.com/owner/repo/pull/123"}},
+				"pull_requests": {"a1": [{"url": "https://github.com/owner/repo/pull/123", "number": 123, "title": "Fix bug", "state": "OPEN", "source": "branch"}]}
+			}`,
+			wantPRs: map[string][]state.PullRequest{
+				"a1": {{URL: "https://github.com/owner/repo/pull/123", Number: 123, Title: "Fix bug", State: state.PRStateOpen, Source: state.SourceLinked}},
+			},
+		},
+		{
+			name: "ignores invalid legacy entry pr strings",
+			contents: `{
+				"version": 1,
+				"records": {},
+				"entries": {"a1": {"pr": "not-a-url"}},
+				"pull_requests": {}
+			}`,
+			wantPRs: map[string][]state.PullRequest{},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "state.json"), []byte(tc.contents), 0o600))
+
+			got, err := state.New(dir).Read()
+			require.NoError(t, err)
+			require.Equal(t, tc.wantPRs, got.PullRequests)
+		})
+	}
 }

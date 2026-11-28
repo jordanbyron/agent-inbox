@@ -176,12 +176,9 @@ func (m Model) body(snap snapshot.Snapshot) []bodyLine {
 			lines = append(lines, bodyLine{text: m.foldLine(sec.Name, len(sec.Rows)), stop: foldStop(sec.Name)})
 			continue
 		}
-		keys := map[string]bool{}
+		children := sec.ChildKeys()
 		for _, row := range sec.Rows {
-			keys[row.Key] = true
-		}
-		for _, row := range sec.Rows {
-			child := row.Parent != "" && keys[row.Parent]
+			child := children[row.Key]
 			section := sec.Name
 			if section == sectionTab {
 				section, _ = sectionOf(m.filtered(), rowStop(row.Key))

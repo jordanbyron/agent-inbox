@@ -76,7 +76,7 @@ func TestOneAgentsLife(t *testing.T) {
 	require.Equal(t, snapshot.KindPermission, row.Kind)
 	require.Equal(t, "approve Bash: ls", row.Detail)
 	require.True(t, row.Unread)
-	require.Equal(t, triage.StatusBlocked, h.state().Entries["a1"].LastState)
+	require.Equal(t, triage.StatusBlocked, h.state().Entries["a1"].LastStatus)
 
 	// 4. You show the tab: the agent is seen and moves to Active.
 	h.clock.Advance(time.Minute)

@@ -31,54 +31,34 @@ type Family struct {
 // snoozed. A found agent is forgotten when its block closes, so only
 // launched families are ever due.
 func Due(st *state.State, now time.Time) []Family {
-	byRoot := map[string]*Family{}
-	disqualified := map[string]bool{}
-	for key := range st.Records {
-		root := rootOf(st, key)
-		fam := byRoot[root]
-		if fam == nil {
-			fam = &Family{Key: root, Name: name(st, root)}
-			byRoot[root] = fam
-		}
-		fam.Members++
-		entry := st.Entries[key]
-		if entry.SettledAt.IsZero() || entry.Pinned() || entry.Snoozed(now) {
-			disqualified[root] = true
-		}
-		if entry.SettledAt.After(fam.LastSettledAt) {
-			fam.LastSettledAt = entry.SettledAt
-		}
-	}
 	var due []Family
-	for root, fam := range byRoot {
-		if !disqualified[root] && now.Sub(fam.LastSettledAt) >= After {
-			due = append(due, *fam)
+	for _, members := range st.Families() {
+		root := members[0]
+		var last time.Time
+		eligible := true
+		for _, key := range members {
+			entry := st.Entries[key]
+			if entry.SettledAt.IsZero() || entry.Pinned() || entry.Snoozed(now) {
+				eligible = false
+				break
+			}
+			if entry.SettledAt.After(last) {
+				last = entry.SettledAt
+			}
+		}
+		if eligible && now.Sub(last) >= After {
+			due = append(due, Family{
+				Key:           root,
+				Name:          cmp.Or(st.Name(root), root),
+				LastSettledAt: last,
+				Members:       len(members),
+			})
 		}
 	}
 	slices.SortFunc(due, func(a, b Family) int {
 		return cmp.Or(a.LastSettledAt.Compare(b.LastSettledAt), cmp.Compare(a.Key, b.Key))
 	})
 	return due
-}
-
-// It follows parents as verbs does, since Delete acts on the root verbs finds.
-func rootOf(st *state.State, key string) string {
-	seen := map[string]bool{key: true}
-	for {
-		parent := st.Records[key].Parent
-		if _, ok := st.Records[parent]; !ok || seen[parent] {
-			return key
-		}
-		seen[parent] = true
-		key = parent
-	}
-}
-
-func name(st *state.State, key string) string {
-	if alias := st.Entries[key].Alias; alias != "" {
-		return alias
-	}
-	return cmp.Or(st.Records[key].Label(), key)
 }
 
 // Deleter deletes a family by its root's key, with delete's refusals.

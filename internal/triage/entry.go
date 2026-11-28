@@ -11,10 +11,9 @@ import (
 // The zero Entry is one nothing has been recorded for yet.
 type Entry struct {
 	Alias      string
-	LinkedPR   string
 	WakeAt     time.Time
 	UntilWoken bool
-	LastState  Status
+	LastStatus Status
 	StateSince time.Time
 	PinnedAt   time.Time
 	SettledAt  time.Time
@@ -36,13 +35,13 @@ type Entry struct {
 // brings.
 func (e *Entry) Observe(a Agent, now time.Time) {
 	at := stamp(now)
-	if e.LastState != a.Status {
+	if e.LastStatus != a.Status {
 		// Only becoming blocked or failing wakes a snooze, not PR trouble:
 		// an agent blocked when you snoozed it stays snoozed.
-		if e.LastState != "" && a.NeedsYou() {
+		if e.LastStatus != "" && a.NeedsYou() {
 			e.clearSnooze()
 		}
-		e.LastState = a.Status
+		e.LastStatus = a.Status
 		e.StateSince = at
 	}
 	if pr, ok := a.Headline(); ok && pr.Health != HealthUnknown && pr.Health != e.prHealthOrClean() {
@@ -52,7 +51,7 @@ func (e *Entry) Observe(a Agent, now time.Time) {
 		}
 		e.StateSince = at
 	}
-	if e.Woken(now) {
+	if e.SnoozeExpired(now) {
 		e.clearSnooze()
 	}
 	if !e.Acknowledged() {
@@ -115,14 +114,14 @@ func (e Entry) Pinned() bool {
 	return !e.PinnedAt.IsZero()
 }
 
-// Woken reports whether a timed snooze has run out.
-func (e Entry) Woken(now time.Time) bool {
+// SnoozeExpired reports whether a timed snooze has run out.
+func (e Entry) SnoozeExpired(now time.Time) bool {
 	return !e.WakeAt.IsZero() && !now.Before(e.WakeAt)
 }
 
 // Snoozed reports whether the agent is snoozed at now.
 func (e Entry) Snoozed(now time.Time) bool {
-	return e.UntilWoken || (!e.WakeAt.IsZero() && !e.Woken(now))
+	return e.UntilWoken || (!e.WakeAt.IsZero() && !e.SnoozeExpired(now))
 }
 
 // Acknowledged reports whether the agent's tab was seen since its state
@@ -155,10 +154,9 @@ func stamp(t time.Time) time.Time {
 
 type entryJSON struct {
 	Alias          string   `json:"alias,omitempty"`
-	PR             string   `json:"pr,omitempty"`
 	WakeAt         int64    `json:"wake_at,omitempty"`
 	UntilWoken     bool     `json:"until_woken,omitempty"`
-	LastState      Status   `json:"last_state,omitempty"`
+	LastStatus     Status   `json:"last_state,omitempty"`
 	StateSince     int64    `json:"state_since,omitempty"`
 	PinnedAt       int64    `json:"pinned_at,omitempty"`
 	SettledAt      int64    `json:"settled_at,omitempty"`
@@ -173,10 +171,9 @@ type entryJSON struct {
 func (e Entry) MarshalJSON() ([]byte, error) {
 	return json.Marshal(entryJSON{
 		Alias:          e.Alias,
-		PR:             e.LinkedPR,
 		WakeAt:         unixSeconds(e.WakeAt),
 		UntilWoken:     e.UntilWoken,
-		LastState:      e.LastState,
+		LastStatus:     e.LastStatus,
 		StateSince:     unixSeconds(e.StateSince),
 		PinnedAt:       unixSeconds(e.PinnedAt),
 		SettledAt:      unixSeconds(e.SettledAt),
@@ -196,10 +193,9 @@ func (e *Entry) UnmarshalJSON(data []byte) error {
 	}
 	*e = Entry{
 		Alias:          j.Alias,
-		LinkedPR:       j.PR,
 		WakeAt:         fromUnixSeconds(j.WakeAt),
 		UntilWoken:     j.UntilWoken,
-		LastState:      j.LastState,
+		LastStatus:     j.LastStatus,
 		StateSince:     fromUnixSeconds(j.StateSince),
 		PinnedAt:       fromUnixSeconds(j.PinnedAt),
 		SettledAt:      fromUnixSeconds(j.SettledAt),

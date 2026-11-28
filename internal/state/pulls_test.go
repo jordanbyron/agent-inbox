@@ -1,4 +1,4 @@
-package pulls_test
+package state_test
 
 import (
 	"strconv"
@@ -7,12 +7,12 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
-func TestMerge(t *testing.T) {
+func TestMergePullRequests(t *testing.T) {
+	now := time.Date(2026, 11, 23, 12, 0, 0, 0, time.UTC)
 	pr := func(n int, source state.Source) state.PullRequest {
 		return state.PullRequest{URL: "https://github.com/o/r/pull/" + strconv.Itoa(n), Number: n, Source: source}
 	}
@@ -86,12 +86,12 @@ func TestMerge(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			require.Equal(t, tt.want, pulls.Merge(tt.remembered, tt.found))
+			require.Equal(t, tt.want, state.MergePullRequests(tt.remembered, tt.found))
 		})
 	}
 }
 
-func TestEffective(t *testing.T) {
+func TestEffectivePullRequests(t *testing.T) {
 	branch := state.PullRequest{URL: "https://github.com/o/r/pull/856", Source: state.SourceBranch}
 	capture := state.PullRequest{URL: "https://github.com/o/r/pull/866", Source: state.SourceCapture}
 	linked := state.PullRequest{URL: "https://github.com/o/r/pull/1", Source: state.SourceLinked}
@@ -106,7 +106,95 @@ func TestEffective(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			require.Equal(t, tt.want, pulls.Effective(tt.prs))
+			require.Equal(t, tt.want, state.EffectivePullRequests(tt.prs))
+			st := &state.State{PullRequests: map[string][]state.PullRequest{"a1": tt.prs}}
+			require.Equal(t, tt.want, st.EffectivePullRequests("a1"))
 		})
 	}
+}
+
+func TestFamilyPullRequests(t *testing.T) {
+	rootBranch := state.PullRequest{URL: "https://github.com/o/r/pull/1", Number: 1, State: state.PRStateOpen, Health: triage.HealthClean, Source: state.SourceBranch}
+	rootLinked := state.PullRequest{URL: "https://github.com/o/r/pull/2", Number: 2, State: state.PRStateMerged, ResolvedAt: began, Source: state.SourceLinked}
+	childCapture := state.PullRequest{URL: "https://github.com/o/r/pull/3", Number: 3, Source: state.SourceCapture}
+
+	st := &state.State{
+		Records: map[string]state.Record{
+			"root":  {Name: "root", Began: began},
+			"child": {Name: "child", Parent: "root", Began: began.Add(time.Minute)},
+		},
+		PullRequests: map[string][]state.PullRequest{
+			"root":  {rootBranch, rootLinked},
+			"child": {childCapture},
+		},
+	}
+
+	require.Equal(t, []triage.PullRequest{
+		rootLinked.Triage(),
+		childCapture.Triage(),
+	}, st.FamilyPullRequests("child"))
+}
+
+func TestStateMergePullRequests(t *testing.T) {
+	st := &state.State{}
+	pr1 := state.PullRequest{URL: "https://github.com/o/r/pull/1", Number: 1, Source: state.SourceCapture}
+	pr2 := state.PullRequest{URL: "https://github.com/o/r/pull/1", Number: 1, State: state.PRStateOpen, Source: state.SourceBranch}
+
+	st.MergePullRequests("a1", nil)
+	require.NotContains(t, st.PullRequests, "a1")
+
+	st.MergePullRequests("a1", []state.PullRequest{pr1})
+	require.Equal(t, []state.PullRequest{pr1}, st.PullRequests["a1"])
+
+	st.MergePullRequests("a1", []state.PullRequest{pr2})
+	require.Equal(t, []state.PullRequest{pr2}, st.PullRequests["a1"])
+}
+
+func TestLinkAndLinkedPullRequest(t *testing.T) {
+	branch := state.PullRequest{
+		URL: "https://github.com/o/r/pull/1", Number: 1,
+		State: state.PRStateOpen, Health: triage.HealthFailing, Source: state.SourceBranch,
+	}
+	link7 := state.PullRequest{URL: "https://github.com/o/r/pull/7", Number: 7}
+	link8 := state.PullRequest{URL: "https://github.com/o/r/pull/8", Number: 8}
+
+	st := &state.State{
+		PullRequests: map[string][]state.PullRequest{"a1": {branch}},
+	}
+
+	_, ok := st.LinkedPullRequest("a1")
+	require.False(t, ok)
+
+	// Linking sets SourceLinked and keeps other PRs.
+	st.LinkPullRequest("a1", link7)
+	got, ok := st.LinkedPullRequest("a1")
+	require.True(t, ok)
+	wantLink7 := link7
+	wantLink7.Source = state.SourceLinked
+	require.Equal(t, wantLink7, got)
+	require.Equal(t, []state.PullRequest{branch, wantLink7}, st.PullRequests["a1"])
+
+	// Linking another replaces the previous linked PR.
+	st.LinkPullRequest("a1", link8)
+	got, ok = st.LinkedPullRequest("a1")
+	require.True(t, ok)
+	wantLink8 := link8
+	wantLink8.Source = state.SourceLinked
+	require.Equal(t, wantLink8, got)
+	require.Equal(t, []state.PullRequest{branch, wantLink8}, st.PullRequests["a1"])
+
+	// Linking an already-remembered branch PR preserves its gh fields.
+	st.LinkPullRequest("a1", state.PullRequest{URL: branch.URL, Number: 1})
+	got, ok = st.LinkedPullRequest("a1")
+	require.True(t, ok)
+	upgraded := branch
+	upgraded.Source = state.SourceLinked
+	require.Equal(t, upgraded, got)
+	require.Equal(t, []state.PullRequest{upgraded}, st.PullRequests["a1"])
+
+	// Clearing removes the linked PR and deletes the map key when empty.
+	st.LinkPullRequest("a1", state.PullRequest{})
+	_, ok = st.LinkedPullRequest("a1")
+	require.False(t, ok)
+	require.NotContains(t, st.PullRequests, "a1")
 }

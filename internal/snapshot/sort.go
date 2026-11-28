@@ -139,6 +139,18 @@ func rootKey(r Row, byKey map[string]Row) string {
 	return r.Key
 }
 
+// ChildKeys reports the keys of rows that appear as children under another row
+// in s, matching the families SortRows builds.
+func (s Section) ChildKeys() map[string]bool {
+	children := map[string]bool{}
+	for _, f := range familiesOf(s.Rows) {
+		for _, r := range f.members[1:] {
+			children[r.Key] = true
+		}
+	}
+	return children
+}
+
 // Family returns the family of the row with key, root first, as its section
 // lists it, and nil when no row has that key.
 func (s Snapshot) Family(key string) []Row {

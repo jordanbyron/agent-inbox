@@ -74,7 +74,7 @@ func TestWakeRestoresASettledAgent(t *testing.T) {
 
 	require.NoError(t, err)
 	require.True(t, restored)
-	require.Equal(t, []string{verbs.BlockLabel("a1")}, w.labels(t))
+	require.Equal(t, []string{rex.AgentLabel("a1")}, w.labels(t))
 }
 
 func TestTogglePin(t *testing.T) {
@@ -118,8 +118,10 @@ func TestLink(t *testing.T) {
 	_, url, err := w.inbox.Link(t.Context(), verbs.Target{Key: "a1"}, "o/r#7")
 	require.NoError(t, err)
 	require.Equal(t, "https://github.com/o/r/pull/7", url)
-	require.Equal(t, url, w.entry(t, "a1").LinkedPR)
 	linked := state.PullRequest{URL: url, Number: 7, Source: state.SourceLinked}
+	got, ok := w.state(t).LinkedPullRequest("a1")
+	require.True(t, ok)
+	require.Equal(t, linked, got)
 	require.Equal(t, []state.PullRequest{found, linked}, w.state(t).PullRequests["a1"])
 
 	_, url, err = w.inbox.Link(t.Context(), verbs.Target{Key: "a1"}, "https://github.com/o/r/pull/8")
@@ -129,7 +131,8 @@ func TestLink(t *testing.T) {
 	_, url, err = w.inbox.Link(t.Context(), verbs.Target{Key: "a1"}, "")
 	require.NoError(t, err)
 	require.Empty(t, url)
-	require.Empty(t, w.entry(t, "a1").LinkedPR)
+	_, ok = w.state(t).LinkedPullRequest("a1")
+	require.False(t, ok)
 	require.Equal(t, []state.PullRequest{found}, w.state(t).PullRequests["a1"])
 }
 
@@ -171,7 +174,7 @@ func TestSettleTakesTheParkedInboxWithTheTab(t *testing.T) {
 	require.NoError(t, err)
 	_, err = w.rex.AddBlock(w.session, window, rex.ParkedLabel)
 	require.NoError(t, err)
-	_, err = w.rex.AddBlock(w.session, window, verbs.BlockLabel("a1"))
+	_, err = w.rex.AddBlock(w.session, window, rex.AgentLabel("a1"))
 	require.NoError(t, err)
 
 	_, err = w.inbox.Settle(t.Context(), verbs.Target{Key: "a1"})
@@ -188,7 +191,7 @@ func TestSettleLeavesYourOtherPanesInTheWindow(t *testing.T) {
 	require.NoError(t, err)
 	_, err = w.rex.AddBlock(w.session, window, "shell")
 	require.NoError(t, err)
-	block, err := w.rex.AddBlock(w.session, window, verbs.BlockLabel("a1"))
+	block, err := w.rex.AddBlock(w.session, window, rex.AgentLabel("a1"))
 	require.NoError(t, err)
 
 	_, err = w.inbox.Settle(t.Context(), verbs.Target{Key: "a1"})

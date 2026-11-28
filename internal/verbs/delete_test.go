@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 	"github.com/jordanbyron/agent-inbox/internal/verbs"
@@ -87,7 +88,7 @@ func TestDeleteRefusesAWorktreeWithWorkInIt(t *testing.T) {
 
 			require.ErrorContains(t, err, "worktree "+kidPath+" "+c.want)
 			require.Equal(t, before, w.state(t))
-			require.Equal(t, []string{verbs.BlockLabel(root), verbs.BlockLabel(kid)}, w.labels(t))
+			require.Equal(t, []string{rex.AgentLabel(root), rex.AgentLabel(kid)}, w.labels(t))
 			require.DirExists(t, filepath.Join(repo, ".worktrees", "root"))
 			require.DirExists(t, kidPath)
 		})

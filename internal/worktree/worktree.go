@@ -149,6 +149,25 @@ func InRepo(ctx context.Context, git Git, dir string) bool {
 	return err == nil && out == "true"
 }
 
+// RepoRoot returns the main checkout of the repository holding dir, even
+// when dir is inside one of its worktrees.
+func RepoRoot(ctx context.Context, git Git, dir string) (string, error) {
+	repo, err := findRepo(ctx, git, dir)
+	if err != nil {
+		return "", err
+	}
+	return repo.root, nil
+}
+
+// DefaultBranches returns origin's default branch, or main and master when
+// origin has none.
+func DefaultBranches(ctx context.Context, git Git, dir string) []string {
+	if ref, err := git.Run(ctx, dir, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"); err == nil {
+		return []string{strings.TrimPrefix(ref, "origin/")}
+	}
+	return []string{"main", "master"}
+}
+
 type repository struct {
 	root   string
 	gitDir string

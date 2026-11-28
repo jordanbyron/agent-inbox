@@ -3,7 +3,6 @@ package verbs
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -61,7 +60,7 @@ func (in *Inbox) Wake(ctx context.Context, t Target) (a Agent, restored bool, er
 			return a, err == nil, err
 		}
 	}
-	a, err = in.edit(root(st, target), func(e *triage.Entry, prs []triage.PullRequest) {
+	a, err = in.edit(rootAgent(st, target), func(e *triage.Entry, prs []triage.PullRequest) {
 		e.Wake(triage.Agent{PullRequests: prs}, in.Now())
 	})
 	return a, false, err
@@ -91,35 +90,24 @@ func (in *Inbox) Link(ctx context.Context, t Target, input string) (a Agent, url
 	if err != nil {
 		return Agent{}, "", err
 	}
-	top := root(st, target)
-	var linked []state.PullRequest
+	top := rootAgent(st, target)
+	var pr state.PullRequest
 	if strings.TrimSpace(input) != "" {
 		dir := top.record.Dir
 		if !top.launched {
 			dir = top.row.Dir
 		}
-		pr, err := pulls.Link(ctx, in.GH, dir, input)
+		pr, err = pulls.Link(ctx, in.GH, dir, input)
 		if err != nil {
 			return Agent{}, "", fmt.Errorf("linking %s: %w", input, err)
 		}
-		linked = []state.PullRequest{pr}
 		url = pr.URL
 	}
 	err = in.Store.Update(func(st *state.State) error {
 		if err := stillThere(st, top); err != nil {
 			return err
 		}
-		e := st.Entries[top.key]
-		e.LinkedPR = url
-		st.Entries[top.key] = e
-		// Only one link is kept, so linking another replaces the last.
-		unlinked := slices.DeleteFunc(slices.Clone(st.PullRequests[top.key]), func(pr state.PullRequest) bool {
-			return pr.Source == state.SourceLinked
-		})
-		st.PullRequests[top.key] = pulls.Merge(unlinked, linked)
-		if len(st.PullRequests[top.key]) == 0 {
-			delete(st.PullRequests, top.key)
-		}
+		st.LinkPullRequest(top.key, pr)
 		a = describe(st, top)
 		return nil
 	})
@@ -134,8 +122,8 @@ func (in *Inbox) Settle(ctx context.Context, t Target) (Agent, error) {
 	if err != nil {
 		return Agent{}, err
 	}
-	top := root(st, target)
-	members := family(st, top)
+	top := rootAgent(st, target)
+	members := familyAgents(st, top)
 	if err := in.closeBlocks(ctx, members); err != nil {
 		return Agent{}, fmt.Errorf("settling %s: %w", top.key, err)
 	}
@@ -143,17 +131,16 @@ func (in *Inbox) Settle(ctx context.Context, t Target) (Agent, error) {
 	err = in.Store.Update(func(st *state.State) error {
 		a = describe(st, top)
 		if !top.launched {
-			delete(st.Entries, top.key)
-			delete(st.PullRequests, top.key)
+			st.Forget(top.key)
 			return nil
 		}
 		for _, m := range members {
 			if _, ok := st.Records[m.key]; !ok {
 				continue
 			}
-			e := st.Entries[m.key]
-			e.Settle(in.Now())
-			st.Entries[m.key] = e
+			st.EditEntry(m.key, func(e *triage.Entry) {
+				e.Settle(in.Now())
+			})
 		}
 		return nil
 	})
@@ -165,7 +152,7 @@ func (in *Inbox) editRoot(ctx context.Context, t Target, fn func(*triage.Entry, 
 	if err != nil {
 		return Agent{}, err
 	}
-	return in.edit(root(st, target), fn)
+	return in.edit(rootAgent(st, target), fn)
 }
 
 func (in *Inbox) edit(a agent, fn func(*triage.Entry, []triage.PullRequest)) (Agent, error) {
@@ -174,9 +161,10 @@ func (in *Inbox) edit(a agent, fn func(*triage.Entry, []triage.PullRequest)) (Ag
 		if err := stillThere(st, a); err != nil {
 			return err
 		}
-		e := st.Entries[a.key]
-		fn(&e, familyPullRequests(st, a))
-		st.Entries[a.key] = e
+		prs := st.FamilyPullRequests(a.key)
+		st.EditEntry(a.key, func(e *triage.Entry) {
+			fn(e, prs)
+		})
 		out = describe(st, a)
 		return nil
 	})
@@ -190,16 +178,4 @@ func stillThere(st *state.State, a agent) error {
 		return fmt.Errorf("agent %s was deleted meanwhile", a.key)
 	}
 	return nil
-}
-
-// familyPullRequests are the pull requests of every member of a's family,
-// since auto-settle weighs them together.
-func familyPullRequests(st *state.State, a agent) []triage.PullRequest {
-	var prs []triage.PullRequest
-	for _, m := range family(st, root(st, a)) {
-		for _, pr := range st.PullRequests[m.key] {
-			prs = append(prs, pr.Triage())
-		}
-	}
-	return prs
 }

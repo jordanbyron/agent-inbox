@@ -5,7 +5,6 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
@@ -77,7 +76,7 @@ func (f *finder) warn(ctx context.Context, msg string, args ...any) {
 func (fd finding) mergeInto(st *state.State) {
 	if fd.key != "" {
 		if len(fd.prs) > 0 {
-			st.PullRequests[fd.key] = pulls.Merge(st.PullRequests[fd.key], fd.prs)
+			st.MergePullRequests(fd.key, fd.prs)
 		}
 		if rec, ok := st.Records[fd.key]; ok && fd.title != "" {
 			rec.Title = fd.title
@@ -97,7 +96,7 @@ func (fd finding) mergeInto(st *state.State) {
 			}
 		}
 		if update != nil {
-			st.PullRequests[key] = pulls.Merge(prs, update)
+			st.MergePullRequests(key, update)
 		}
 	}
 }
@@ -117,22 +116,13 @@ func (j branchJob) run(ctx context.Context, f *finder) finding {
 		f.warn(ctx, "reading a worktree's branches", "agent", j.key, "err", err)
 		return finding{key: j.key}
 	}
-	skip := defaultBranches(ctx, f.git, j.worktree)
+	skip := worktree.DefaultBranches(ctx, f.git, j.worktree)
 	branches = slices.DeleteFunc(branches, func(b string) bool { return slices.Contains(skip, b) })
 	prs, err := pulls.FindByBranch(ctx, f.gh, j.worktree, branches)
 	if err != nil {
 		f.warn(ctx, "finding pull requests by branch", "agent", j.key, "err", err)
 	}
 	return finding{key: j.key, prs: prs}
-}
-
-// defaultBranches are the branches whose pull requests are never an
-// agent's own: origin's default, or main and master when origin has none.
-func defaultBranches(ctx context.Context, git worktree.Git, dir string) []string {
-	if ref, err := git.Run(ctx, dir, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"); err == nil {
-		return []string{strings.TrimPrefix(ref, "origin/")}
-	}
-	return []string{"main", "master"}
 }
 
 // captureJob reads the pull request links on an agent's screen.

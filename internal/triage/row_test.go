@@ -52,19 +52,19 @@ func TestSection(t *testing.T) {
 		{
 			name:  "an agent in error for days with nothing else needs you",
 			agent: triage.Agent{Status: triage.StatusError, HasBlock: true},
-			entry: triage.Entry{LastState: triage.StatusError, StateSince: now.Add(-72 * time.Hour)},
+			entry: triage.Entry{LastStatus: triage.StatusError, StateSince: now.Add(-72 * time.Hour)},
 			want:  triage.SectionNeedsYou,
 		},
 		{
 			name:  "a freshly finished agent is Active",
 			agent: triage.Agent{Status: triage.StatusDone, HasBlock: true},
-			entry: triage.Entry{LastState: triage.StatusDone, StateSince: now.Add(-time.Minute)},
+			entry: triage.Entry{LastStatus: triage.StatusDone, StateSince: now.Add(-time.Minute)},
 			want:  triage.SectionActive,
 		},
 		{
 			name:  "a finished agent quiet for a day is still Active",
 			agent: triage.Agent{Status: triage.StatusDone, HasBlock: true},
-			entry: triage.Entry{LastState: triage.StatusDone, StateSince: now.Add(-24 * time.Hour)},
+			entry: triage.Entry{LastStatus: triage.StatusDone, StateSince: now.Add(-24 * time.Hour)},
 			want:  triage.SectionActive,
 		},
 		{
@@ -80,7 +80,7 @@ func TestSection(t *testing.T) {
 		{
 			name:  "a blocked agent with no block is Settled, not Needs you",
 			agent: triage.Agent{Status: triage.StatusBlocked},
-			entry: triage.Entry{LastState: triage.StatusBlocked, StateSince: now.Add(-time.Minute)},
+			entry: triage.Entry{LastStatus: triage.StatusBlocked, StateSince: now.Add(-time.Minute)},
 			want:  triage.SectionSettled,
 		},
 		{
@@ -92,19 +92,19 @@ func TestSection(t *testing.T) {
 		{
 			name:  "a pin outranks Needs you",
 			agent: triage.Agent{Status: triage.StatusBlocked, HasBlock: true},
-			entry: triage.Entry{PinnedAt: now, LastState: triage.StatusBlocked},
+			entry: triage.Entry{PinnedAt: now, LastStatus: triage.StatusBlocked},
 			want:  triage.SectionPinned,
 		},
 		{
 			name:  "a pin outranks Settled",
 			agent: triage.Agent{Status: triage.StatusDone},
-			entry: triage.Entry{PinnedAt: now, SettledAt: now, LastState: triage.StatusDone},
+			entry: triage.Entry{PinnedAt: now, SettledAt: now, LastStatus: triage.StatusDone},
 			want:  triage.SectionPinned,
 		},
 		{
 			name:  "a snoozed agent is Snoozed",
 			agent: triage.Agent{Status: triage.StatusWorking, HasBlock: true},
-			entry: triage.Entry{WakeAt: now.Add(15 * time.Minute), LastState: triage.StatusWorking},
+			entry: triage.Entry{WakeAt: now.Add(15 * time.Minute), LastStatus: triage.StatusWorking},
 			want:  triage.SectionSnoozed,
 		},
 		{
@@ -123,32 +123,32 @@ func TestSection(t *testing.T) {
 		{
 			name:  "a snooze whose time has passed is Active",
 			agent: triage.Agent{Status: triage.StatusWorking, HasBlock: true},
-			entry: triage.Entry{WakeAt: now.Add(-time.Second), LastState: triage.StatusWorking},
+			entry: triage.Entry{WakeAt: now.Add(-time.Second), LastStatus: triage.StatusWorking},
 			want:  triage.SectionActive,
 		},
 		{
 			name:  "a snooze until woken holds for a month",
 			agent: triage.Agent{Status: triage.StatusWorking, HasBlock: true},
-			entry: triage.Entry{UntilWoken: true, LastState: triage.StatusWorking},
+			entry: triage.Entry{UntilWoken: true, LastStatus: triage.StatusWorking},
 			at:    now.Add(30 * 24 * time.Hour),
 			want:  triage.SectionSnoozed,
 		},
 		{
 			name:  "a snooze outranks a resolved pull request",
 			agent: triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{merged}},
-			entry: triage.Entry{WakeAt: now.Add(15 * time.Minute), LastState: triage.StatusDone, StateSince: now.Add(-time.Hour)},
+			entry: triage.Entry{WakeAt: now.Add(15 * time.Minute), LastStatus: triage.StatusDone, StateSince: now.Add(-time.Hour)},
 			want:  triage.SectionSnoozed,
 		},
 		{
 			name:  "an acknowledged blocked agent is Active",
 			agent: triage.Agent{Status: triage.StatusBlocked, HasBlock: true},
-			entry: triage.Entry{AcknowledgedAt: now, LastState: triage.StatusBlocked, StateSince: now.Add(-time.Minute)},
+			entry: triage.Entry{AcknowledgedAt: now, LastStatus: triage.StatusBlocked, StateSince: now.Add(-time.Minute)},
 			want:  triage.SectionActive,
 		},
 		{
 			name:  "a blocked agent with an open pull request needs you",
 			agent: triage.Agent{Status: triage.StatusBlocked, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{open}},
-			entry: triage.Entry{LastState: triage.StatusBlocked, StateSince: now.Add(-24 * time.Hour)},
+			entry: triage.Entry{LastStatus: triage.StatusBlocked, StateSince: now.Add(-24 * time.Hour)},
 			want:  triage.SectionNeedsYou,
 		},
 		{
@@ -169,7 +169,7 @@ func TestSection(t *testing.T) {
 		{
 			name:  "a restored blocked agent with a merged pull request needs you",
 			agent: triage.Agent{Status: triage.StatusBlocked, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{merged}},
-			entry: triage.Entry{LastState: triage.StatusBlocked, StateSince: now.Add(-time.Minute), RevivedAt: now, RevivedPRs: []string{merged.URL}},
+			entry: triage.Entry{LastStatus: triage.StatusBlocked, StateSince: now.Add(-time.Minute), RevivedAt: now, RevivedPRs: []string{merged.URL}},
 			want:  triage.SectionNeedsYou,
 		},
 	}
@@ -186,7 +186,7 @@ func TestSection(t *testing.T) {
 }
 
 func TestSectionPullRequestRule(t *testing.T) {
-	finished := triage.Entry{LastState: triage.StatusDone, StateSince: now.Add(-time.Minute)}
+	finished := triage.Entry{LastStatus: triage.StatusDone, StateSince: now.Add(-time.Minute)}
 	cases := []struct {
 		name           string
 		agent          triage.Agent
@@ -235,14 +235,14 @@ func TestSectionPullRequestRule(t *testing.T) {
 		{
 			name:           "failing checks are Active once the tab has been seen",
 			agent:          triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{withHealth(triage.HealthFailing)}},
-			entry:          triage.Entry{LastState: triage.StatusDone, StateSince: now.Add(-time.Minute), AcknowledgedAt: now.Add(-30 * time.Second)},
+			entry:          triage.Entry{LastStatus: triage.StatusDone, StateSince: now.Add(-time.Minute), AcknowledgedAt: now.Add(-30 * time.Second)},
 			wantPRNeedsYou: true,
 			want:           triage.SectionActive,
 		},
 		{
 			name:           "failing checks on an agent with no block are Settled",
 			agent:          triage.Agent{Status: triage.StatusDone, Began: began, PullRequests: []triage.PullRequest{withHealth(triage.HealthFailing)}},
-			entry:          triage.Entry{LastState: triage.StatusDone, StateSince: now.Add(-time.Minute), SettledAt: now.Add(-30 * time.Second)},
+			entry:          triage.Entry{LastStatus: triage.StatusDone, StateSince: now.Add(-time.Minute), SettledAt: now.Add(-30 * time.Second)},
 			wantPRNeedsYou: true,
 			want:           triage.SectionSettled,
 		},
@@ -272,7 +272,7 @@ func TestSectionPullRequestRule(t *testing.T) {
 }
 
 func TestSectionWorkingFold(t *testing.T) {
-	working := triage.Entry{LastState: triage.StatusWorking, StateSince: now.Add(-time.Minute)}
+	working := triage.Entry{LastStatus: triage.StatusWorking, StateSince: now.Add(-time.Minute)}
 	cases := []struct {
 		name        string
 		agent       triage.Agent
@@ -331,7 +331,7 @@ func TestSectionWorkingFold(t *testing.T) {
 }
 
 func TestUnread(t *testing.T) {
-	finished := triage.Entry{LastState: triage.StatusDone, StateSince: now.Add(-time.Minute)}
+	finished := triage.Entry{LastStatus: triage.StatusDone, StateSince: now.Add(-time.Minute)}
 	seenSince := finished
 	seenSince.LastVisitedAt = now.Add(-30 * time.Second)
 	seenBefore := finished
@@ -365,7 +365,7 @@ func TestUnread(t *testing.T) {
 }
 
 func TestShouldAutoSettle(t *testing.T) {
-	recent := triage.Entry{LastState: triage.StatusDone, StateSince: now.Add(-5 * time.Second)}
+	recent := triage.Entry{LastStatus: triage.StatusDone, StateSince: now.Add(-5 * time.Second)}
 	agent := func(status triage.Status, prs ...triage.PullRequest) triage.Agent {
 		return triage.Agent{Status: status, HasBlock: true, Began: began, PullRequests: prs}
 	}
@@ -384,7 +384,7 @@ func TestShouldAutoSettle(t *testing.T) {
 		{
 			name:  "a blocked agent whose pull request merged after its tab was seen",
 			agent: agent(triage.StatusBlocked, merged),
-			entry: triage.Entry{LastState: triage.StatusBlocked, StateSince: now.Add(-30 * time.Second), AcknowledgedAt: now.Add(-10 * time.Second)},
+			entry: triage.Entry{LastStatus: triage.StatusBlocked, StateSince: now.Add(-30 * time.Second), AcknowledgedAt: now.Add(-10 * time.Second)},
 			want:  true,
 		},
 		{name: "its own pull request settles it past an old one it mentioned", agent: agent(triage.StatusDone, old, merged), entry: recent, want: true},

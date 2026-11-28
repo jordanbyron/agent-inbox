@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -32,7 +31,7 @@ func newLsCommand() *cobra.Command {
 			if _, err := state.New(srv.dir).ReadSnapshot(&snap); err != nil {
 				return err
 			}
-			out, err := rowsJSON(snap)
+			out, err := snap.MarshalRowsJSON()
 			if err != nil {
 				return err
 			}
@@ -42,24 +41,4 @@ func newLsCommand() *cobra.Command {
 	}
 	cmd.Flags().BoolVar(&asJSON, "json", false, "print the rows as a JSON array")
 	return cmd
-}
-
-// rowsJSON is every row in list order, each with the section it is in.
-func rowsJSON(snap snapshot.Snapshot) ([]byte, error) {
-	rows := []map[string]any{}
-	for _, sec := range snap.Sections {
-		for _, row := range sec.Rows {
-			data, err := json.Marshal(row)
-			if err != nil {
-				return nil, fmt.Errorf("encoding row %s: %w", row.Key, err)
-			}
-			fields := map[string]any{}
-			if err := json.Unmarshal(data, &fields); err != nil {
-				return nil, fmt.Errorf("encoding row %s: %w", row.Key, err)
-			}
-			fields["section"] = sec.Name
-			rows = append(rows, fields)
-		}
-	}
-	return json.MarshalIndent(rows, "", "  ")
 }

@@ -7,9 +7,13 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 
 	"golang.org/x/sys/unix"
 )
+
+var legacyPRURL = regexp.MustCompile(`^https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/pull/(\d+)$`)
 
 // Store reads and writes the files in one server's state directory.
 type Store struct {
@@ -46,7 +50,42 @@ func (s *Store) Read() (*State, error) {
 	}
 	st := file.State
 	st.makeMaps()
+	migrateLegacyLinkedPRs(data, &st)
 	return &st, nil
+}
+
+// migrateLegacyLinkedPRs moves the old entries[key].pr string into
+// PullRequests as a SourceLinked pull request when not already present.
+func migrateLegacyLinkedPRs(data []byte, st *State) {
+	var legacy struct {
+		Entries map[string]struct {
+			PR string `json:"pr"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal(data, &legacy); err != nil {
+		return
+	}
+	for key, entry := range legacy.Entries {
+		pr, ok := parseLegacyPR(entry.PR)
+		if !ok {
+			continue
+		}
+		if cur, hasLinked := st.LinkedPullRequest(key); !hasLinked || cur.URL != pr.URL {
+			st.LinkPullRequest(key, pr)
+		}
+	}
+}
+
+func parseLegacyPR(raw string) (PullRequest, bool) {
+	m := legacyPRURL.FindStringSubmatch(raw)
+	if m == nil {
+		return PullRequest{}, false
+	}
+	n, err := strconv.Atoi(m[3])
+	if err != nil || n <= 0 {
+		return PullRequest{}, false
+	}
+	return PullRequest{URL: raw, Number: n, Source: SourceLinked}, true
 }
 
 // Update applies fn to the latest state and writes the result, holding

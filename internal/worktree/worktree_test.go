@@ -282,6 +282,82 @@ func TestInRepo(t *testing.T) {
 	require.False(t, worktree.InRepo(t.Context(), git, tempDir(t)))
 }
 
+func TestRepoRoot(t *testing.T) {
+	repo := newRepo(t)
+	commit(t, repo, "first")
+	sub := filepath.Join(repo, "sub")
+	require.NoError(t, os.Mkdir(sub, 0o755))
+	wt, err := worktree.Create(t.Context(), git, repo, "agent", defaults())
+	require.NoError(t, err)
+	wtSub := filepath.Join(wt.Path, "nested")
+	require.NoError(t, os.Mkdir(wtSub, 0o755))
+
+	cases := []struct {
+		name string
+		dir  string
+	}{
+		{name: "main repo", dir: repo},
+		{name: "subdirectory of main repo", dir: sub},
+		{name: "worktree", dir: wt.Path},
+		{name: "subdirectory of worktree", dir: wtSub},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := worktree.RepoRoot(t.Context(), git, c.dir)
+			require.NoError(t, err)
+			require.Equal(t, repo, got)
+		})
+	}
+
+	t.Run("outside a repository", func(t *testing.T) {
+		_, err := worktree.RepoRoot(t.Context(), git, tempDir(t))
+		require.Error(t, err)
+	})
+}
+
+func TestDefaultBranches(t *testing.T) {
+	cases := []struct {
+		name  string
+		setup func(t *testing.T) string
+		want  []string
+	}{
+		{
+			name:  "clone with origin/HEAD on main",
+			setup: cloneWithUnpushedCommit,
+			want:  []string{"main"},
+		},
+		{
+			name: "clone with origin/HEAD on a non-main branch",
+			setup: func(t *testing.T) string {
+				repo := cloneWithUnpushedCommit(t)
+				run(t, repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/develop")
+				return repo
+			},
+			want: []string{"develop"},
+		},
+		{
+			name:  "repo with no origin",
+			setup: newRepo,
+			want:  []string{"main", "master"},
+		},
+		{
+			name: "origin without HEAD ref",
+			setup: func(t *testing.T) string {
+				repo := cloneWithUnpushedCommit(t)
+				run(t, repo, "remote", "set-head", "origin", "-d")
+				return repo
+			},
+			want: []string{"main", "master"},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := c.setup(t)
+			require.Equal(t, c.want, worktree.DefaultBranches(t.Context(), git, dir))
+		})
+	}
+}
+
 func defaults() config.Worktree {
 	return config.Default().Worktree
 }

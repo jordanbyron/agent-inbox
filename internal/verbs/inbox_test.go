@@ -136,7 +136,7 @@ func (w *world) launch(t *testing.T, id string, rec state.Record, running bool) 
 	if !running {
 		return ""
 	}
-	return w.tab(t, rec.Name, verbs.BlockLabel(id))
+	return w.tab(t, rec.Name, rex.AgentLabel(id))
 }
 
 func (w *world) tab(t *testing.T, name, label string) string {
@@ -286,7 +286,7 @@ func TestATargetThatIsNotAnAgent(t *testing.T) {
 		{
 			name: "a label for a deleted agent",
 			target: func(w *world, t *testing.T) verbs.Target {
-				return verbs.Target{Block: w.tab(t, "old", verbs.BlockLabel("gone"))}
+				return verbs.Target{Block: w.tab(t, "old", rex.AgentLabel("gone"))}
 			},
 			want: "is not an agent",
 		},

@@ -87,7 +87,7 @@ func TestStartParksTheInboxOnTheLeftOfTheAgent(t *testing.T) {
 		Command:       []string{"/opt/agent-inbox"},
 		WidthFraction: verbs.ParkedWidth,
 	}, parked[0])
-	require.Equal(t, []string{verbs.BlockLabel(a.Key), rex.ParkedLabel}, w.labels(t))
+	require.Equal(t, []string{rex.AgentLabel(a.Key), rex.ParkedLabel}, w.labels(t))
 }
 
 func TestStartKeepsTheAgentWhenTheInboxCantPark(t *testing.T) {

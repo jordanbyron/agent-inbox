@@ -34,11 +34,7 @@ func RollUp(records []rex.StatusRecord) Rolled {
 	return Rolled{Status: r.status, WaitingOnWork: r.waitingOnWork, Kind: r.kind, Msg: r.msg, Title: r.title}
 }
 
-var (
-	FamilySection = familySection
-	FamilyAgent   = familyAgent
-	Label         = label
-)
+var Label = label
 
 // ShortenTimeouts bounds the watcher's gh, git and reap work by d for the
 // rest of the test.
