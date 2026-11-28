@@ -28,7 +28,6 @@ import (
 type watcher struct {
 	rex     Rex
 	store   *state.Store
-	dir     string
 	clock   Clock
 	cfg     config.Config
 	version string
@@ -73,7 +72,6 @@ func newWatcher(opts Options, store *state.Store) (*watcher, error) {
 	w := &watcher{
 		rex:     opts.Rex,
 		store:   store,
-		dir:     opts.StateDir,
 		clock:   opts.Clock,
 		cfg:     opts.Config,
 		version: opts.Version,
@@ -435,7 +433,7 @@ func (w *watcher) watchState() *fsnotify.Watcher {
 		w.log.Warn("watching the state directory; relying on the tick", "err", err)
 		return nil
 	}
-	if err := fs.Add(w.dir); err != nil {
+	if err := fs.Add(w.store.Dir()); err != nil {
 		_ = fs.Close()
 		w.log.Warn("watching the state directory; relying on the tick", "err", err)
 		return nil
