@@ -313,6 +313,19 @@ func TestRepoRoot(t *testing.T) {
 		_, err := worktree.RepoRoot(t.Context(), git, tempDir(t))
 		require.Error(t, err)
 	})
+
+	t.Run("separate git dir returns working tree root", func(t *testing.T) {
+		isolateGit(t)
+		wt := tempDir(t)
+		gitDir := filepath.Join(tempDir(t), "custom-git-dir")
+		run(t, wt, "init", "--quiet", "--initial-branch=main", "--separate-git-dir="+gitDir)
+		sub := filepath.Join(wt, "sub")
+		require.NoError(t, os.Mkdir(sub, 0o755))
+
+		got, err := worktree.RepoRoot(t.Context(), git, sub)
+		require.NoError(t, err)
+		require.Equal(t, wt, got)
+	})
 }
 
 func TestDefaultBranches(t *testing.T) {

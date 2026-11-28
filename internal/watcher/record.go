@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/state"
+	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
 // recorder brings the state file up to date with what Rex shows. It keeps
@@ -55,17 +56,12 @@ func (r *recorder) observe(st *state.State, agents []agent, found []finding, now
 		if !a.live() {
 			continue
 		}
-		entry := st.Entries[a.key]
-		entry.Observe(a.triage(entry, st.PullRequests[a.key]), now)
-		if a.seen && (!r.seen[a.key] || !entry.Acknowledged()) {
-			entry.Acknowledge(now)
-		}
-		st.Entries[a.key] = entry
-	}
-	for key, prs := range st.PullRequests {
-		if len(prs) == 0 {
-			delete(st.PullRequests, key)
-		}
+		st.EditEntry(a.key, func(entry *triage.Entry) {
+			entry.Observe(a.triage(*entry, st.EffectivePullRequests(a.key)), now)
+			if a.seen && (!r.seen[a.key] || !entry.Acknowledged()) {
+				entry.Acknowledge(now)
+			}
+		})
 	}
 	return obs
 }
@@ -105,7 +101,8 @@ func (r *recorder) forgetClosed(st *state.State, live, recheck map[string]bool, 
 			recheck[key] = true
 			continue
 		}
-		entry.Settle(now)
-		st.Entries[key] = entry
+		st.EditEntry(key, func(entry *triage.Entry) {
+			entry.Settle(now)
+		})
 	}
 }

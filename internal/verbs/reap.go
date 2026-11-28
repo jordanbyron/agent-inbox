@@ -24,12 +24,12 @@ func (in *Inbox) DeleteFamily(ctx context.Context, key string) error {
 	if err != nil {
 		return err
 	}
-	top := agent{key: key, launched: true, record: st.Records[key]}
+	top := rootAgent(st, agent{key: key, launched: true, record: st.Records[key]})
 	for _, m := range familyAgents(st, top) {
 		if _, running := all.placeOf(m); running {
 			return fmt.Errorf("not reaping %s: %s has a tab open", key, m.record.Label())
 		}
 	}
-	_, _, err = in.deleteFamily(ctx, st, &all, top)
+	_, _, err = in.deleteFamily(ctx, st, all, top)
 	return err
 }

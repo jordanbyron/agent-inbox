@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/state"
-	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
 // closing is an agent's block auto-settle closes, and why.
@@ -27,19 +26,20 @@ func toAutoSettle(agents []agent, st *state.State, now time.Time) []closing {
 	for _, fam := range families(agents, st) {
 		members := fam.members()
 		root := fam.root
+		// anyWorking catches a block whose root is blocked while a
+		// sub-agent record in the same block is still working; triage only
+		// sees the rolled-up blocked status.
 		if !root.launched || !root.live() || slices.ContainsFunc(members, agent.anyWorking) {
 			continue
 		}
-		rows := make([]triage.Row, len(members))
 		shown := false
 		var prs []state.PullRequest
-		for i, a := range members {
+		for _, a := range members {
 			prs = append(prs, st.EffectivePullRequests(a.key)...)
 			shown = shown || a.seen
-			entry := st.Entries[a.key]
-			rows[i] = triage.Row{Agent: a.triage(entry, st.PullRequests[a.key]), Entry: entry}
 		}
-		if !(triage.Family{Root: rows[0], Children: rows[1:]}).ShouldAutoSettle(now, shown) {
+		tf, _ := fam.triage(st)
+		if !tf.ShouldAutoSettle(now, shown) {
 			continue
 		}
 		reason := "its pull requests resolved: " + resolved(prs)

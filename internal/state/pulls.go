@@ -12,10 +12,10 @@ var sourceRank = map[Source]int{
 	SourceLinked:  3,
 }
 
-// MergePullRequests adds what was just found for one agent to what it
+// mergePullRequests adds what was just found for one agent to what it
 // remembers, new ones last. One found again keeps its resolved-at, and
 // linked outranks branch, which outranks capture, as its source.
-func MergePullRequests(remembered, found []PullRequest) []PullRequest {
+func mergePullRequests(remembered, found []PullRequest) []PullRequest {
 	merged := make([]PullRequest, 0, len(remembered)+len(found))
 	index := map[string]int{}
 	for _, pr := range slices.Concat(remembered, found) {
@@ -46,9 +46,10 @@ func combinePullRequest(old, found PullRequest) PullRequest {
 	return pr
 }
 
-// EffectivePullRequests returns the pull requests that speak for an agent:
-// the linked ones if it has any, or else all of them.
-func EffectivePullRequests(prs []PullRequest) []PullRequest {
+// EffectivePullRequests returns the pull requests that speak for key: the
+// linked ones if it has any, or else all of them.
+func (s *State) EffectivePullRequests(key string) []PullRequest {
+	prs := s.PullRequests[key]
 	var linked []PullRequest
 	for _, pr := range prs {
 		if pr.Source == SourceLinked {
@@ -59,11 +60,6 @@ func EffectivePullRequests(prs []PullRequest) []PullRequest {
 		return linked
 	}
 	return prs
-}
-
-// EffectivePullRequests returns the pull requests that speak for key.
-func (s *State) EffectivePullRequests(key string) []PullRequest {
-	return EffectivePullRequests(s.PullRequests[key])
 }
 
 // FamilyPullRequests returns the effective pull requests of every member of
@@ -81,15 +77,7 @@ func (s *State) FamilyPullRequests(key string) []triage.PullRequest {
 // MergePullRequests merges found into key's remembered pull requests and
 // deletes the map entry if none remain.
 func (s *State) MergePullRequests(key string, found []PullRequest) {
-	merged := MergePullRequests(s.PullRequests[key], found)
-	if len(merged) == 0 {
-		delete(s.PullRequests, key)
-		return
-	}
-	if s.PullRequests == nil {
-		s.PullRequests = map[string][]PullRequest{}
-	}
-	s.PullRequests[key] = merged
+	s.setPullRequests(key, mergePullRequests(s.PullRequests[key], found))
 }
 
 // LinkPullRequest replaces any hand-linked pull request for key with pr, or
@@ -103,15 +91,18 @@ func (s *State) LinkPullRequest(key string, pr PullRequest) {
 		pr.Source = SourceLinked
 		linked = []PullRequest{pr}
 	}
-	merged := MergePullRequests(unlinked, linked)
-	if len(merged) == 0 {
+	s.setPullRequests(key, mergePullRequests(unlinked, linked))
+}
+
+func (s *State) setPullRequests(key string, prs []PullRequest) {
+	if len(prs) == 0 {
 		delete(s.PullRequests, key)
 		return
 	}
 	if s.PullRequests == nil {
 		s.PullRequests = map[string][]PullRequest{}
 	}
-	s.PullRequests[key] = merged
+	s.PullRequests[key] = prs
 }
 
 // LinkedPullRequest returns the hand-linked pull request for key, if any.

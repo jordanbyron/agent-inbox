@@ -20,10 +20,14 @@ func (in *Inbox) Delete(ctx context.Context, t Target) (a Agent, members int, er
 	if err != nil {
 		return Agent{}, 0, err
 	}
-	return in.deleteFamily(ctx, st, nil, rootAgent(st, target))
+	all, err := in.places(ctx)
+	if err != nil {
+		return Agent{}, 0, err
+	}
+	return in.deleteFamily(ctx, st, all, rootAgent(st, target))
 }
 
-func (in *Inbox) deleteFamily(ctx context.Context, st *state.State, all *places, top agent) (Agent, int, error) {
+func (in *Inbox) deleteFamily(ctx context.Context, st *state.State, all places, top agent) (Agent, int, error) {
 	members := familyAgents(st, top)
 	a := describe(st, top)
 
@@ -43,14 +47,8 @@ func (in *Inbox) deleteFamily(ctx context.Context, st *state.State, all *places,
 		worktrees = append(worktrees, m)
 	}
 
-	var closeErr error
-	if all != nil {
-		closeErr = in.closeBlocksIn(ctx, *all, members)
-	} else {
-		closeErr = in.closeBlocks(ctx, members)
-	}
-	if closeErr != nil {
-		return Agent{}, 0, fmt.Errorf("deleting %s: %w", a.Name, closeErr)
+	if err := in.closeBlocksIn(ctx, all, members); err != nil {
+		return Agent{}, 0, fmt.Errorf("deleting %s: %w", a.Name, err)
 	}
 	for _, m := range worktrees {
 		if err := worktree.Remove(ctx, in.Git, m.record.Worktree, m.record.Branch); err != nil {

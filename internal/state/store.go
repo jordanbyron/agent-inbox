@@ -13,7 +13,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-var legacyPRURL = regexp.MustCompile(`^https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/pull/(\d+)$`)
+var legacyPRURL = regexp.MustCompile(`^https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/pull/(\d+)(?:[/?#]\S*)?$`)
 
 // Store reads and writes the files in one server's state directory.
 type Store struct {
@@ -45,18 +45,20 @@ func (s *Store) Read() (*State, error) {
 	if err := json.Unmarshal(data, &file); err != nil {
 		return nil, fmt.Errorf("reading %s: %w", path, err)
 	}
-	if file.Version != Version {
+	if file.Version != Version && file.Version != 1 {
 		return nil, fmt.Errorf("reading %s: it is format version %d and this agent-inbox reads %d", path, file.Version, Version)
 	}
 	st := file.State
 	st.makeMaps()
-	migrateLegacyLinkedPRs(data, &st)
+	if file.Version == 1 {
+		migrateV1LinkedPRs(data, &st)
+	}
 	return &st, nil
 }
 
-// migrateLegacyLinkedPRs moves the old entries[key].pr string into
-// PullRequests as a SourceLinked pull request when not already present.
-func migrateLegacyLinkedPRs(data []byte, st *State) {
+// migrateV1LinkedPRs moves v1's entries[key].pr string into PullRequests as
+// a SourceLinked pull request. In v1 entries[key].pr was authoritative.
+func migrateV1LinkedPRs(data []byte, st *State) {
 	var legacy struct {
 		Entries map[string]struct {
 			PR string `json:"pr"`
@@ -85,7 +87,8 @@ func parseLegacyPR(raw string) (PullRequest, bool) {
 	if err != nil || n <= 0 {
 		return PullRequest{}, false
 	}
-	return PullRequest{URL: raw, Number: n, Source: SourceLinked}, true
+	url := fmt.Sprintf("https://github.com/%s/%s/pull/%d", m[1], m[2], n)
+	return PullRequest{URL: url, Number: n, Source: SourceLinked}, true
 }
 
 // Update applies fn to the latest state and writes the result, holding

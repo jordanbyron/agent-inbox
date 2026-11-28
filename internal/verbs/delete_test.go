@@ -1,9 +1,11 @@
 package verbs_test
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -106,4 +108,58 @@ func TestDeleteAFoundAgent(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, w.labels(t))
 	require.Empty(t, w.state(t).Entries)
+}
+
+func TestCycleMemberActsOnItself(t *testing.T) {
+	w := newWorld(t)
+	w.launch(t, "a", state.Record{Name: "alpha", Parent: "b"}, true)
+	w.launch(t, "b", state.Record{Name: "beta", Parent: "a"}, true)
+
+	_, err := w.inbox.Settle(t.Context(), verbs.Target{Key: "a"})
+	require.NoError(t, err)
+	require.Equal(t, []string{rex.AgentLabel("b")}, w.labels(t))
+	require.False(t, w.entry(t, "a").SettledAt.IsZero())
+	require.True(t, w.entry(t, "b").SettledAt.IsZero())
+
+	a, members, err := w.inbox.Delete(t.Context(), verbs.Target{Key: "a"})
+	require.NoError(t, err)
+	require.Equal(t, "a", a.Key)
+	require.Equal(t, 1, members)
+	require.NotContains(t, w.state(t).Records, "a")
+	require.Contains(t, w.state(t).Records, "b")
+	require.Equal(t, []string{rex.AgentLabel("b")}, w.labels(t))
+}
+
+type countingRex struct {
+	verbs.Rex
+	sessions int
+}
+
+func (c *countingRex) Sessions(ctx context.Context) ([]rex.Session, error) {
+	c.sessions++
+	return c.Rex.Sessions(ctx)
+}
+
+func TestDeleteFamilyChecksRootAndScansRexOnce(t *testing.T) {
+	w := newWorld(t)
+	settledAt := w.inbox.Now().Add(-15 * 24 * time.Hour)
+	require.NoError(t, w.store.Update(func(st *state.State) error {
+		st.Records["root"] = state.Record{Harness: "claude", Name: "root", Dir: "/r", Began: settledAt}
+		st.Records["kid"] = state.Record{Harness: "claude", Name: "kid", Dir: "/r", Parent: "root", Began: settledAt.Add(time.Minute)}
+		st.Entries["root"] = triage.Entry{SettledAt: settledAt}
+		st.Entries["kid"] = triage.Entry{SettledAt: settledAt}
+		return nil
+	}))
+	counted := &countingRex{Rex: w.rex}
+	w.inbox.Rex = counted
+
+	// A non-root key is refused without touching Rex or state.
+	require.Error(t, w.inbox.DeleteFamily(t.Context(), "kid"))
+	require.Zero(t, counted.sessions)
+	require.Contains(t, w.state(t).Records, "root")
+
+	// Deleting the due root scans Rex sessions once, not twice.
+	require.NoError(t, w.inbox.DeleteFamily(t.Context(), "root"))
+	require.Equal(t, 1, counted.sessions)
+	require.Empty(t, w.state(t).Records)
 }

@@ -86,7 +86,9 @@ func TestMergePullRequests(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			require.Equal(t, tt.want, state.MergePullRequests(tt.remembered, tt.found))
+			st := &state.State{PullRequests: map[string][]state.PullRequest{"a1": tt.remembered}}
+			st.MergePullRequests("a1", tt.found)
+			require.Equal(t, tt.want, st.PullRequests["a1"])
 		})
 	}
 }
@@ -106,7 +108,6 @@ func TestEffectivePullRequests(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			require.Equal(t, tt.want, state.EffectivePullRequests(tt.prs))
 			st := &state.State{PullRequests: map[string][]state.PullRequest{"a1": tt.prs}}
 			require.Equal(t, tt.want, st.EffectivePullRequests("a1"))
 		})

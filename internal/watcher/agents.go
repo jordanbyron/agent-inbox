@@ -41,8 +41,9 @@ func (a agent) dir() string {
 	return ""
 }
 
-// triage is what the rules need to know about the agent. One whose block
-// has closed keeps the status it was last seen with.
+// triage is what the rules need to know about the agent. prs are the
+// agent's effective pull requests. One whose block has closed keeps the
+// status it was last seen with.
 func (a agent) triage(entry triage.Entry, prs []state.PullRequest) triage.Agent {
 	status := a.status.status
 	if !a.live() {
@@ -56,7 +57,7 @@ func (a agent) triage(entry triage.Entry, prs []state.PullRequest) triage.Agent 
 		HasBlock:      a.live(),
 		WaitingOnWork: a.live() && a.status.waitingOnWork,
 		Began:         a.record.Began,
-		PullRequests:  triagePulls(state.EffectivePullRequests(prs)),
+		PullRequests:  triagePulls(prs),
 	}
 }
 

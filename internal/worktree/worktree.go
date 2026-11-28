@@ -149,8 +149,8 @@ func InRepo(ctx context.Context, git Git, dir string) bool {
 	return err == nil && out == "true"
 }
 
-// RepoRoot returns the main checkout of the repository holding dir, even
-// when dir is inside one of its worktrees.
+// RepoRoot returns the main checkout of the repository holding dir when its
+// common git directory is named .git, or dir's working tree root otherwise.
 func RepoRoot(ctx context.Context, git Git, dir string) (string, error) {
 	repo, err := findRepo(ctx, git, dir)
 	if err != nil {

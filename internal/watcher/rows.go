@@ -16,14 +16,10 @@ func rows(agents []agent, st *state.State, now time.Time, foldWorking bool) map[
 	out := map[triage.Section][]snapshot.Row{}
 	for _, fam := range families(agents, st) {
 		members := fam.members()
-		triaged := make([]triage.Row, len(members))
+		tf, triaged := fam.triage(st)
+		section := tf.Section(now, foldWorking)
 		for i, a := range members {
-			entry := st.Entries[a.key]
-			triaged[i] = triage.Row{Agent: a.triage(entry, st.PullRequests[a.key]), Entry: entry}
-		}
-		section := triage.Family{Root: triaged[0], Children: triaged[1:]}.Section(now, foldWorking)
-		for i, a := range members {
-			row := snapshotRow(a, triaged[i], st)
+			row := snapshotRow(a, triaged[i], st.Name(a.key), st.EffectivePullRequests(a.key))
 			row.Closed = i > 0 && !a.live() && fam.root.live()
 			out[section] = append(out[section], row)
 		}
@@ -31,10 +27,10 @@ func rows(agents []agent, st *state.State, now time.Time, foldWorking bool) map[
 	return out
 }
 
-func snapshotRow(a agent, r triage.Row, st *state.State) snapshot.Row {
+func snapshotRow(a agent, r triage.Row, name string, prs []state.PullRequest) snapshot.Row {
 	row := snapshot.Row{
 		Key:           a.key,
-		Label:         label(st.Name(a.key), a.status.title, a.dir(), a.harness),
+		Label:         label(name, a.status.title, a.dir(), a.harness),
 		Alias:         r.Entry.Alias,
 		Harness:       a.harness,
 		Status:        r.Agent.Status,
@@ -49,7 +45,7 @@ func snapshotRow(a agent, r triage.Row, st *state.State) snapshot.Row {
 		StateSince:    r.Entry.StateSince,
 		Began:         a.record.Began,
 		WaitingOnWork: r.Agent.WaitingOnWork,
-		PullRequests:  headlineFirst(r.Agent, st.EffectivePullRequests(a.key)),
+		PullRequests:  headlineFirst(r.Agent, prs),
 		Launched:      a.launched,
 		Parent:        a.record.Parent,
 	}
