@@ -43,11 +43,11 @@ func TestFamiliesKeepsChildWhenRootAbsentFromAgents(t *testing.T) {
 }
 
 func TestAdopt(t *testing.T) {
-	real, err := filepath.EvalSymlinks(t.TempDir())
+	dir, err := filepath.EvalSymlinks(t.TempDir())
 	require.NoError(t, err)
-	require.NoError(t, os.Mkdir(filepath.Join(real, "sub"), 0o755))
+	require.NoError(t, os.Mkdir(filepath.Join(dir, "sub"), 0o755))
 	link := filepath.Join(t.TempDir(), "link")
-	require.NoError(t, os.Symlink(real, link))
+	require.NoError(t, os.Symlink(dir, link))
 
 	agent := watcher.Placed{Key: "a1", Launched: true, Window: "w1", Dir: "/r/app"}
 	closedAgent := watcher.Placed{Key: "a1", Launched: true, Dir: "/r/app"}
@@ -67,7 +67,7 @@ func TestAdopt(t *testing.T) {
 		{name: "beside two launched agents, on its own", placed: []watcher.Placed{agent, second, sub("w1", "/r/app")}, want: map[string]string{"sub": ""}},
 		{
 			name:   "under an agent started in a symlinked directory",
-			placed: []watcher.Placed{{Key: "a1", Launched: true, Window: "w1", Dir: link}, sub("w1", filepath.Join(real, "sub"))},
+			placed: []watcher.Placed{{Key: "a1", Launched: true, Window: "w1", Dir: link}, sub("w1", filepath.Join(dir, "sub"))},
 			want:   map[string]string{"sub": "a1"},
 		},
 		{name: "taken, it stays when it moves", before: map[string]string{"sub": "a1"}, placed: []watcher.Placed{agent, sub("w2", "/r/other")}, want: map[string]string{"sub": "a1"}},

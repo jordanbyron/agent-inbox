@@ -27,7 +27,7 @@ func (c *closer) CloseWindow(_ context.Context, sessionID, windowID string) erro
 
 func TestCloseAll(t *testing.T) {
 	pane := func(session, window, block, label string) rex.TabBlock {
-		return rex.TabBlock{Tab: rex.Tab{SessionID: session, WindowID: window}, BlockID: block, Label: label}
+		return rex.TabBlock{SessionID: session, WindowID: window, BlockID: block, Label: label}
 	}
 	w1, w2, otherW1 := rex.Tab{SessionID: "s", WindowID: "w1"}, rex.Tab{SessionID: "s", WindowID: "w2"}, rex.Tab{SessionID: "t", WindowID: "w1"}
 	agent := pane("s", "w1", "agent", "agent-inbox:a1")

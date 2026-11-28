@@ -67,7 +67,7 @@ type Placed struct {
 func Adopt(st *state.State, placed []Placed) {
 	agents := make([]agent, len(placed))
 	for i, p := range placed {
-		a := agent{identity: identity{key: p.Key, launched: p.Launched}, sessionID: "s"}
+		a := agent{key: p.Key, launched: p.Launched, sessionID: "s"}
 		if p.Launched {
 			a.record.Dir = p.Dir
 		}

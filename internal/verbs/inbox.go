@@ -208,7 +208,7 @@ func (in *Inbox) places(ctx context.Context) (places, error) {
 		for _, w := range view.Windows {
 			for _, b := range w.Blocks {
 				p := place{session: s.ID, window: w.ID, block: b.ID, label: b.Label}
-				all.all = append(all.all, rex.TabBlock{Tab: rex.Tab{SessionID: s.ID, WindowID: w.ID}, BlockID: b.ID, Label: b.Label})
+				all.all = append(all.all, rex.TabBlock{SessionID: s.ID, WindowID: w.ID, BlockID: b.ID, Label: b.Label})
 				all.byBlock[b.ID] = p
 				if b.Label != "" {
 					all.byLabel[b.Label] = p

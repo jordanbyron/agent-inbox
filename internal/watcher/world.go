@@ -87,7 +87,7 @@ func (w *world) block(sessionID, blockID string) *block {
 func (w *world) closeAll(ctx context.Context, c rex.Closer, blockIDs []string) (wholeTabs []rex.Tab, err error) {
 	var all []rex.TabBlock
 	for _, b := range w.blocks() {
-		all = append(all, rex.TabBlock{Tab: rex.Tab{SessionID: b.sessionID, WindowID: b.windowID}, BlockID: b.id, Label: b.label})
+		all = append(all, rex.TabBlock{SessionID: b.sessionID, WindowID: b.windowID, BlockID: b.id, Label: b.label})
 	}
 	wholeTabs, err = rex.CloseAll(ctx, c, all, blockIDs)
 	for _, tab := range wholeTabs {
