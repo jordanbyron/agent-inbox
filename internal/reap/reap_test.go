@@ -14,6 +14,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/rex/rextest"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 	"github.com/jordanbyron/agent-inbox/internal/verbs"
 	"github.com/jordanbyron/agent-inbox/internal/worktree"
 )
@@ -21,7 +22,7 @@ import (
 var now = time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
 
 func settledFor(d time.Duration) triage.Entry {
-	return triage.Entry{SettledAt: now.Add(-d)}
+	return triage.Entry{SettledAt: unixtime.At(now.Add(-d))}
 }
 
 func TestDue(t *testing.T) {
@@ -51,7 +52,7 @@ func TestDue(t *testing.T) {
 		{
 			name:    "pinned",
 			records: map[string]state.Record{"a1": {Name: "fix-login"}},
-			entries: map[string]triage.Entry{"a1": {SettledAt: old.SettledAt, PinnedAt: now.Add(-reap.After * 2)}},
+			entries: map[string]triage.Entry{"a1": {SettledAt: old.SettledAt, PinnedAt: unixtime.At(now.Add(-reap.After * 2))}},
 		},
 		{
 			name:    "snoozed",
@@ -82,7 +83,7 @@ func TestDue(t *testing.T) {
 			},
 			want: []reap.Family{
 				{Key: "b1", Name: "older", LastSettledAt: now.Add(-reap.After * 2), Members: 1},
-				{Key: "a1", Name: "login", LastSettledAt: old.SettledAt, Members: 2},
+				{Key: "a1", Name: "login", LastSettledAt: old.SettledAt.Time, Members: 2},
 			},
 		},
 	}

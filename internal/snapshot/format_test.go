@@ -13,6 +13,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
 func goldenSnapshot(t *testing.T) snapshot.Snapshot {
@@ -32,15 +33,15 @@ func goldenSnapshot(t *testing.T) snapshot.Snapshot {
 		RexBlock:      "b1",
 		Unread:        true,
 		Read:          true,
-		PinnedAt:      halfPast,
-		WakeAt:        halfPast.Add(time.Hour),
+		PinnedAt:      unixtime.At(halfPast),
+		WakeAt:        unixtime.At(halfPast.Add(time.Hour)),
 		UntilWoken:    true,
-		StateSince:    halfPast.Add(time.Minute),
-		Began:         halfPast.Add(-time.Hour),
+		StateSince:    unixtime.At(halfPast.Add(time.Minute)),
+		Began:         unixtime.At(halfPast.Add(-time.Hour)),
 		WaitingOnWork: true,
 		PullRequests: []state.PullRequest{{
 			URL: "https://github.com/acme/app/pull/7", Number: 7, Title: "t", State: state.PRStateMerged,
-			Health: triage.HealthClean, ResolvedAt: halfPast, Source: state.SourceBranch,
+			Health: triage.HealthClean, ResolvedAt: unixtime.At(halfPast), Source: state.SourceBranch,
 		}},
 		Launched: true,
 		Parent:   "root",

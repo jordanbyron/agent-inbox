@@ -47,7 +47,7 @@ func TestSnooze(t *testing.T) {
 	_, err := w.inbox.Snooze(t.Context(), verbs.Target{Key: "a1"}, verbs.Snooze{Until: until})
 
 	require.NoError(t, err)
-	require.Equal(t, until, w.entry(t, "a1").WakeAt)
+	require.Equal(t, until, w.entry(t, "a1").WakeAt.Time)
 	require.False(t, w.entry(t, "a1").UntilWoken)
 }
 
@@ -63,7 +63,7 @@ func TestWakeEndsASnooze(t *testing.T) {
 	require.False(t, restored)
 	e := w.entry(t, "a1")
 	require.False(t, e.Snoozed(began.Add(time.Hour)))
-	require.Equal(t, began.Add(time.Hour), e.RevivedAt)
+	require.Equal(t, began.Add(time.Hour), e.RevivedAt.Time)
 	require.Empty(t, w.rex.Started())
 }
 
@@ -85,7 +85,7 @@ func TestTogglePin(t *testing.T) {
 	_, pinned, err := w.inbox.TogglePin(t.Context(), verbs.Target{Key: "a1"})
 	require.NoError(t, err)
 	require.True(t, pinned)
-	require.Equal(t, began.Add(time.Hour), w.entry(t, "a1").PinnedAt)
+	require.Equal(t, began.Add(time.Hour), w.entry(t, "a1").PinnedAt.Time)
 
 	_, pinned, err = w.inbox.TogglePin(t.Context(), verbs.Target{Key: "a1"})
 	require.NoError(t, err)
@@ -163,7 +163,7 @@ func TestSettleClosesEveryMembersTab(t *testing.T) {
 	require.Len(t, w.rex.ClosedWindows(), 2)
 	st := w.state(t)
 	for _, key := range []string{"root", "kid", "done"} {
-		require.Equal(t, began.Add(time.Hour), st.Entries[key].SettledAt, key)
+		require.Equal(t, began.Add(time.Hour), st.Entries[key].SettledAt.Time, key)
 	}
 	require.False(t, st.Entries["root"].UntilWoken)
 }
@@ -238,7 +238,7 @@ func TestSettleTakesAnAdoptedSubAgentWithTheTab(t *testing.T) {
 			require.Equal(t, "a1", a.Key)
 			require.Equal(t, []string{window}, w.rex.ClosedWindows())
 			st := w.state(t)
-			require.Equal(t, began.Add(time.Hour), st.Entries["a1"].SettledAt)
+			require.Equal(t, began.Add(time.Hour), st.Entries["a1"].SettledAt.Time)
 			require.NotContains(t, st.Entries, sub)
 			require.Empty(t, st.Adopted)
 		})

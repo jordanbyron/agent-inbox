@@ -13,6 +13,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 	"github.com/jordanbyron/agent-inbox/internal/watcher"
 )
 
@@ -338,7 +339,7 @@ func TestAutoSettleWaitsToHearWhatEachAppShows(t *testing.T) {
 			}
 
 			h.edit(func(st *state.State) {
-				pr.State, pr.ResolvedAt = state.PRStateMerged, t0
+				pr.State, pr.ResolvedAt = state.PRStateMerged, unixtime.At(t0)
 				st.PullRequests["a1"] = []state.PullRequest{pr}
 			})
 			h.waitRow("a1", headline(state.PRStateMerged))
@@ -364,9 +365,9 @@ func restoredAgent(t *testing.T) (h *harness, app, work, editor, old string) {
 	h.edit(func(st *state.State) {
 		st.Records["a1"] = launched(work, "/r/app")
 		st.PullRequests["a1"] = []state.PullRequest{{
-			URL: prURL(912), Number: 912, State: state.PRStateMerged, ResolvedAt: t0, Source: state.SourceCapture,
+			URL: prURL(912), Number: 912, State: state.PRStateMerged, ResolvedAt: unixtime.At(t0), Source: state.SourceCapture,
 		}}
-		st.Entries["a1"] = triage.Entry{RevivedAt: t0, RevivedPRs: []string{prURL(912)}}
+		st.Entries["a1"] = triage.Entry{RevivedAt: unixtime.At(t0), RevivedPRs: []string{prURL(912)}}
 	})
 	h.start()
 	require.NoError(t, h.rex.Display(app, work, editor))
@@ -420,9 +421,9 @@ func TestAutoSettleHoldsForARestoredChild(t *testing.T) {
 		child.Parent = "a1"
 		st.Records["a2"] = child
 		st.PullRequests["a1"] = []state.PullRequest{{
-			URL: prURL(912), Number: 912, State: state.PRStateMerged, ResolvedAt: t0, Source: state.SourceCapture,
+			URL: prURL(912), Number: 912, State: state.PRStateMerged, ResolvedAt: unixtime.At(t0), Source: state.SourceCapture,
 		}}
-		st.Entries["a2"] = triage.Entry{RevivedAt: t0, RevivedPRs: []string{prURL(912)}}
+		st.Entries["a2"] = triage.Entry{RevivedAt: unixtime.At(t0), RevivedPRs: []string{prURL(912)}}
 	})
 	h.start()
 	require.NoError(t, h.rex.Display(app, work, editor))

@@ -41,15 +41,15 @@ func compareFamilies(section triage.Section, sort Sort, a, b family) int {
 	}
 	switch section {
 	case triage.SectionPinned:
-		return newestFirst(ra.PinnedAt, rb.PinnedAt)
+		return newestFirst(ra.PinnedAt.Time, rb.PinnedAt.Time)
 	case triage.SectionNeedsYou, triage.SectionSettled:
 		return newestFirst(a.stateSince(), b.stateSince())
 	case triage.SectionActive:
-		return cmp.Or(falseFirst(finished(ra), finished(rb)), newestFirst(ra.Began, rb.Began))
+		return cmp.Or(falseFirst(finished(ra), finished(rb)), newestFirst(ra.Began.Time, rb.Began.Time))
 	case triage.SectionWorking:
-		return newestFirst(ra.Began, rb.Began)
+		return newestFirst(ra.Began.Time, rb.Began.Time)
 	case triage.SectionSnoozed:
-		return cmp.Or(falseFirst(ra.UntilWoken, rb.UntilWoken), ra.WakeAt.Compare(rb.WakeAt))
+		return cmp.Or(falseFirst(ra.UntilWoken, rb.UntilWoken), ra.WakeAt.Compare(rb.WakeAt.Time))
 	default:
 		return 0
 	}
@@ -88,7 +88,7 @@ func (f family) stateSince() time.Time {
 	var latest time.Time
 	for _, m := range f.members {
 		if m.StateSince.After(latest) {
-			latest = m.StateSince
+			latest = m.StateSince.Time
 		}
 	}
 	return latest
@@ -113,7 +113,7 @@ func familiesOf(rows []Row) []family {
 	for _, key := range roots {
 		children := members[key]
 		slices.SortStableFunc(children, func(a, b Row) int {
-			return cmp.Or(launchedFirst(a, b), a.Began.Compare(b.Began), cmp.Compare(a.Key, b.Key))
+			return cmp.Or(launchedFirst(a, b), a.Began.Compare(b.Began.Time), cmp.Compare(a.Key, b.Key))
 		})
 		families = append(families, family{members: append([]Row{byKey[key]}, children...)})
 	}

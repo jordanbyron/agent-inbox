@@ -17,6 +17,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 	"github.com/jordanbyron/agent-inbox/internal/verbs"
 	"github.com/jordanbyron/agent-inbox/internal/worktree"
 )
@@ -151,7 +152,7 @@ func (w *world) launch(t *testing.T, id string, rec state.Record, running bool) 
 		rec.Dir = t.TempDir()
 	}
 	rec.RexSession = w.session
-	rec.Began = began
+	rec.Began = unixtime.At(began)
 	require.NoError(t, w.store.Update(func(st *state.State) error {
 		st.Records[id] = rec
 		return nil

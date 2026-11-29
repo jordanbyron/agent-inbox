@@ -13,6 +13,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
 var now = time.Date(2026, 11, 23, 12, 0, 0, 0, time.UTC)
@@ -107,12 +108,12 @@ func TestHealth(t *testing.T) {
 		{
 			name: "merged, with no health and when it merged",
 			node: `"state": "MERGED", "closedAt": "2026-09-28T14:00:00Z", "mergeable": "CONFLICTING"`,
-			want: state.PullRequest{State: state.PRStateMerged, ResolvedAt: merged},
+			want: state.PullRequest{State: state.PRStateMerged, ResolvedAt: unixtime.At(merged)},
 		},
 		{
 			name: "closed",
 			node: `"state": "CLOSED", "closedAt": "2026-09-28T14:00:00Z"`,
-			want: state.PullRequest{State: state.PRStateClosed, ResolvedAt: merged},
+			want: state.PullRequest{State: state.PRStateClosed, ResolvedAt: unixtime.At(merged)},
 		},
 		{
 			name: "open, with no rollup and no close time",

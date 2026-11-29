@@ -12,6 +12,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/golden"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
 // requireEveryField makes a field added to the type fail here until the
@@ -36,19 +37,19 @@ func TestStateFileGolden(t *testing.T) {
 		Branch:     "fix-the-spec",
 		Parent:     "a0",
 		RexSession: "work",
-		Began:      halfPast,
+		Began:      unixtime.At(halfPast),
 	}
 	entry := triage.Entry{
 		Alias:          "flaky",
-		WakeAt:         halfPast.Add(time.Hour),
+		WakeAt:         unixtime.At(halfPast.Add(time.Hour)),
 		UntilWoken:     true,
 		LastStatus:     triage.StatusDone,
-		StateSince:     halfPast.Add(2 * time.Minute),
-		PinnedAt:       halfPast.Add(3 * time.Minute),
-		SettledAt:      halfPast.Add(4 * time.Minute),
-		AcknowledgedAt: halfPast.Add(5 * time.Minute),
-		LastVisitedAt:  halfPast.Add(6 * time.Minute),
-		RevivedAt:      halfPast.Add(7 * time.Minute),
+		StateSince:     unixtime.At(halfPast.Add(2 * time.Minute)),
+		PinnedAt:       unixtime.At(halfPast.Add(3 * time.Minute)),
+		SettledAt:      unixtime.At(halfPast.Add(4 * time.Minute)),
+		AcknowledgedAt: unixtime.At(halfPast.Add(5 * time.Minute)),
+		LastVisitedAt:  unixtime.At(halfPast.Add(6 * time.Minute)),
+		RevivedAt:      unixtime.At(halfPast.Add(7 * time.Minute)),
 		RevivedPRs:     []string{"https://github.com/o/r/pull/7"},
 		PRHealth:       triage.HealthFailing,
 	}
@@ -58,7 +59,7 @@ func TestStateFileGolden(t *testing.T) {
 		Title:      "Retry the <upload>",
 		State:      state.PRStateMerged,
 		Health:     triage.HealthClean,
-		ResolvedAt: halfPast.Add(8 * time.Minute),
+		ResolvedAt: unixtime.At(halfPast.Add(8 * time.Minute)),
 		Source:     state.SourceCapture,
 	}
 	requireEveryField(t, record)

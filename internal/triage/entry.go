@@ -1,40 +1,40 @@
 package triage
 
 import (
-	"encoding/json"
-	"fmt"
 	"slices"
 	"time"
+
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
 // Entry is what the inbox remembers about one agent between observations.
 // The zero Entry is one nothing has been recorded for yet.
 type Entry struct {
-	Alias      string
-	WakeAt     time.Time
-	UntilWoken bool
-	LastStatus Status
-	StateSince time.Time
-	PinnedAt   time.Time
-	SettledAt  time.Time
+	Alias      string        `json:"alias,omitempty"`
+	WakeAt     unixtime.Time `json:"wake_at,omitzero"`
+	UntilWoken bool          `json:"until_woken,omitempty"`
+	LastStatus Status        `json:"last_state,omitempty"`
+	StateSince unixtime.Time `json:"state_since,omitzero"`
+	PinnedAt   unixtime.Time `json:"pinned_at,omitzero"`
+	SettledAt  unixtime.Time `json:"settled_at,omitzero"`
 	// AcknowledgedAt is when the agent's tab was last seen, and lapses when
 	// its state changes.
-	AcknowledgedAt time.Time
+	AcknowledgedAt unixtime.Time `json:"acknowledged_at,omitzero"`
 	// LastVisitedAt is when the agent's tab was last seen, and never lapses.
-	LastVisitedAt time.Time
-	RevivedAt     time.Time
+	LastVisitedAt unixtime.Time `json:"last_visited_at,omitzero"`
+	RevivedAt     unixtime.Time `json:"revived_at,omitzero"`
 	// RevivedPRs are the URLs of the pull requests that had resolved when
 	// the agent was last woken or restored.
-	RevivedPRs []string
+	RevivedPRs []string `json:"revived_prs,omitempty"`
 	// PRHealth is empty while nothing is wrong.
-	PRHealth Health
+	PRHealth Health `json:"pr_health,omitempty"`
 }
 
 // Observe records what the agent is doing now: a change of state or of
 // pull request trouble, and the end of any snooze that change or the clock
 // brings.
 func (e *Entry) Observe(a Agent, now time.Time) {
-	at := stamp(now)
+	at := unixtime.At(now)
 	if e.LastStatus != a.Status {
 		// Only becoming blocked or failing wakes a snooze, not PR trouble:
 		// an agent blocked when you snoozed it stays snoozed.
@@ -55,19 +55,19 @@ func (e *Entry) Observe(a Agent, now time.Time) {
 		e.clearSnooze()
 	}
 	if !e.Acknowledged() {
-		e.AcknowledgedAt = time.Time{}
+		e.AcknowledgedAt = unixtime.Time{}
 	}
 }
 
 // Snooze hides the agent until the given time.
 func (e *Entry) Snooze(until time.Time) {
-	e.WakeAt = stamp(until)
+	e.WakeAt = unixtime.At(until)
 	e.UntilWoken = false
 }
 
 // SnoozeUntilWoken hides the agent until it is woken or needs you.
 func (e *Entry) SnoozeUntilWoken() {
-	e.WakeAt = time.Time{}
+	e.WakeAt = unixtime.Time{}
 	e.UntilWoken = true
 }
 
@@ -75,8 +75,8 @@ func (e *Entry) SnoozeUntilWoken() {
 // request resolves that had not resolved by now.
 func (e *Entry) Wake(a Agent, now time.Time) {
 	e.clearSnooze()
-	e.SettledAt = time.Time{}
-	e.RevivedAt = stamp(now)
+	e.SettledAt = unixtime.Time{}
+	e.RevivedAt = unixtime.At(now)
 	e.RevivedPRs = nil
 	for _, pr := range a.PullRequests {
 		if pr.Resolved() && !slices.Contains(e.RevivedPRs, pr.URL) {
@@ -88,24 +88,24 @@ func (e *Entry) Wake(a Agent, now time.Time) {
 // Settle records when the agent was settled, ending any snooze and any
 // earlier wake. The section follows the block, which the caller closes.
 func (e *Entry) Settle(now time.Time) {
-	e.SettledAt = stamp(now)
+	e.SettledAt = unixtime.At(now)
 	e.clearSnooze()
-	e.RevivedAt = time.Time{}
+	e.RevivedAt = unixtime.Time{}
 	e.RevivedPRs = nil
 }
 
 // Acknowledge records that the agent's tab was seen.
 func (e *Entry) Acknowledge(now time.Time) {
-	e.AcknowledgedAt = stamp(now)
-	e.LastVisitedAt = stamp(now)
+	e.AcknowledgedAt = unixtime.At(now)
+	e.LastVisitedAt = unixtime.At(now)
 }
 
 // TogglePin pins the agent, or unpins it if it was pinned.
 func (e *Entry) TogglePin(now time.Time) {
 	if e.Pinned() {
-		e.PinnedAt = time.Time{}
+		e.PinnedAt = unixtime.Time{}
 	} else {
-		e.PinnedAt = stamp(now)
+		e.PinnedAt = unixtime.At(now)
 	}
 }
 
@@ -116,7 +116,7 @@ func (e Entry) Pinned() bool {
 
 // SnoozeExpired reports whether a timed snooze has run out.
 func (e Entry) SnoozeExpired(now time.Time) bool {
-	return !e.WakeAt.IsZero() && !now.Before(e.WakeAt)
+	return !e.WakeAt.IsZero() && !now.Before(e.WakeAt.Time)
 }
 
 // Snoozed reports whether the agent is snoozed at now.
@@ -130,8 +130,8 @@ func (e Entry) Acknowledged() bool {
 	return e.unchangedSince(e.AcknowledgedAt)
 }
 
-func (e Entry) unchangedSince(at time.Time) bool {
-	return !at.IsZero() && !e.StateSince.After(at)
+func (e Entry) unchangedSince(at unixtime.Time) bool {
+	return !at.IsZero() && !e.StateSince.After(at.Time)
 }
 
 func (e Entry) prHealthOrClean() Health {
@@ -142,82 +142,6 @@ func (e Entry) prHealthOrClean() Health {
 }
 
 func (e *Entry) clearSnooze() {
-	e.WakeAt = time.Time{}
+	e.WakeAt = unixtime.Time{}
 	e.UntilWoken = false
-}
-
-// stamp keeps whole seconds, as the JSON does, so a rule that compares two
-// stamps reads the same before and after a save.
-func stamp(t time.Time) time.Time {
-	return t.Truncate(time.Second)
-}
-
-type entryJSON struct {
-	Alias          string   `json:"alias,omitempty"`
-	WakeAt         int64    `json:"wake_at,omitempty"`
-	UntilWoken     bool     `json:"until_woken,omitempty"`
-	LastStatus     Status   `json:"last_state,omitempty"`
-	StateSince     int64    `json:"state_since,omitempty"`
-	PinnedAt       int64    `json:"pinned_at,omitempty"`
-	SettledAt      int64    `json:"settled_at,omitempty"`
-	AcknowledgedAt int64    `json:"acknowledged_at,omitempty"`
-	LastVisitedAt  int64    `json:"last_visited_at,omitempty"`
-	RevivedAt      int64    `json:"revived_at,omitempty"`
-	RevivedPRs     []string `json:"revived_prs,omitempty"`
-	PRHealth       Health   `json:"pr_health,omitempty"`
-}
-
-// MarshalJSON writes the entry with its times as Unix seconds.
-func (e Entry) MarshalJSON() ([]byte, error) {
-	return json.Marshal(entryJSON{
-		Alias:          e.Alias,
-		WakeAt:         unixSeconds(e.WakeAt),
-		UntilWoken:     e.UntilWoken,
-		LastStatus:     e.LastStatus,
-		StateSince:     unixSeconds(e.StateSince),
-		PinnedAt:       unixSeconds(e.PinnedAt),
-		SettledAt:      unixSeconds(e.SettledAt),
-		AcknowledgedAt: unixSeconds(e.AcknowledgedAt),
-		LastVisitedAt:  unixSeconds(e.LastVisitedAt),
-		RevivedAt:      unixSeconds(e.RevivedAt),
-		RevivedPRs:     e.RevivedPRs,
-		PRHealth:       e.PRHealth,
-	})
-}
-
-// UnmarshalJSON reads an entry written by MarshalJSON.
-func (e *Entry) UnmarshalJSON(data []byte) error {
-	var j entryJSON
-	if err := json.Unmarshal(data, &j); err != nil {
-		return fmt.Errorf("reading triage entry: %w", err)
-	}
-	*e = Entry{
-		Alias:          j.Alias,
-		WakeAt:         fromUnixSeconds(j.WakeAt),
-		UntilWoken:     j.UntilWoken,
-		LastStatus:     j.LastStatus,
-		StateSince:     fromUnixSeconds(j.StateSince),
-		PinnedAt:       fromUnixSeconds(j.PinnedAt),
-		SettledAt:      fromUnixSeconds(j.SettledAt),
-		AcknowledgedAt: fromUnixSeconds(j.AcknowledgedAt),
-		LastVisitedAt:  fromUnixSeconds(j.LastVisitedAt),
-		RevivedAt:      fromUnixSeconds(j.RevivedAt),
-		RevivedPRs:     j.RevivedPRs,
-		PRHealth:       j.PRHealth,
-	}
-	return nil
-}
-
-func unixSeconds(t time.Time) int64 {
-	if t.IsZero() {
-		return 0
-	}
-	return t.Unix()
-}
-
-func fromUnixSeconds(s int64) time.Time {
-	if s == 0 {
-		return time.Time{}
-	}
-	return time.Unix(s, 0)
 }

@@ -56,7 +56,7 @@ func (a agent) triage(entry triage.Entry, prs []state.PullRequest) triage.Agent 
 		Status:        status,
 		HasBlock:      a.live(),
 		WaitingOnWork: a.live() && a.status.waitingOnWork,
-		Began:         a.record.Began,
+		Began:         a.record.Began.Time,
 		PullRequests:  triagePulls(prs),
 	}
 }

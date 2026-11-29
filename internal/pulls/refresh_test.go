@@ -11,6 +11,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
 func openNode(n int, health string) string {
@@ -18,7 +19,7 @@ func openNode(n int, health string) string {
 }
 
 func TestDue(t *testing.T) {
-	merged := state.PullRequest{URL: "https://github.com/o/r/pull/1", State: state.PRStateMerged, ResolvedAt: now.Add(-time.Hour)}
+	merged := state.PullRequest{URL: "https://github.com/o/r/pull/1", State: state.PRStateMerged, ResolvedAt: unixtime.At(now.Add(-time.Hour))}
 	mergedNoDate := state.PullRequest{URL: "https://github.com/o/r/pull/2", State: state.PRStateMerged}
 	open := state.PullRequest{URL: "https://github.com/o/r/pull/3", State: state.PRStateOpen}
 	unknown := state.PullRequest{URL: "https://github.com/o/r/pull/4"}
@@ -106,7 +107,7 @@ func TestRefreshAsksOncePerRepository(t *testing.T) {
 		{URL: "https://github.com/b/y/pull/3", Number: 3, State: state.PRStateDraft, Health: triage.HealthClean, Source: state.SourceCapture},
 		{
 			URL: "https://github.com/a/x/pull/2", Number: 2, State: state.PRStateClosed,
-			ResolvedAt: time.Date(2026, 11, 23, 11, 0, 0, 0, time.UTC), Source: state.SourceBranch,
+			ResolvedAt: unixtime.At(time.Date(2026, 11, 23, 11, 0, 0, 0, time.UTC)), Source: state.SourceBranch,
 		},
 	}, got)
 	require.Equal(t, state.PRStateUnknown, prs[0].State, "the pull requests passed in are left as they were")
@@ -128,7 +129,7 @@ func TestRefreshKeepsWhatGHCouldNotDescribe(t *testing.T) {
 	require.Equal(t, triage.HealthChangesRequested, got[0].Health)
 	require.Equal(t, "Revoke CLI OAuth tokens on logout", got[0].Title)
 	require.Equal(t, state.PRStateMerged, got[1].State)
-	require.Equal(t, time.Date(2026, 11, 23, 18, 24, 26, 0, time.UTC), got[1].ResolvedAt)
+	require.Equal(t, time.Date(2026, 11, 23, 18, 24, 26, 0, time.UTC), got[1].ResolvedAt.Time)
 	require.Equal(t, unknown, got[2])
 }
 
