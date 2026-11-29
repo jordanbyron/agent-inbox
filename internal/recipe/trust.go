@@ -61,12 +61,7 @@ func untrustAgyWorktree(path, wt string) error {
 	if err != nil || !ok {
 		return err
 	}
-	kept := make([]string, 0, len(workspaces))
-	for _, dir := range workspaces {
-		if !sameDir(dir, wt) {
-			kept = append(kept, dir)
-		}
-	}
+	kept := slices.DeleteFunc(slices.Clone(workspaces), func(dir string) bool { return sameDir(dir, wt) })
 	if len(kept) == len(workspaces) {
 		return nil
 	}
