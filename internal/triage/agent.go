@@ -2,7 +2,11 @@
 // Everything here is pure: the caller observes the agent and passes the time.
 package triage
 
-import "time"
+import (
+	"cmp"
+	"slices"
+	"time"
+)
 
 // Status is an agent's state in OSC 7501's words, plus starting.
 type Status string
@@ -118,12 +122,8 @@ func (a Agent) Headline() (PullRequest, bool) {
 			return 3
 		}
 	}
-	var best PullRequest
-	found := false
-	for _, pr := range a.PullRequests {
-		if !found || rank(pr) < rank(best) {
-			best, found = pr, true
-		}
+	if len(a.PullRequests) == 0 {
+		return PullRequest{}, false
 	}
-	return best, found
+	return slices.MinFunc(a.PullRequests, func(x, y PullRequest) int { return cmp.Compare(rank(x), rank(y)) }), true
 }
