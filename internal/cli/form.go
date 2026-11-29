@@ -131,7 +131,7 @@ func recentDirs(ctx context.Context, git worktree.Git, st *state.State) []string
 		return nil
 	}
 	records := slices.Collect(maps.Values(st.Records))
-	slices.SortFunc(records, func(a, b state.Record) int { return b.Began.Compare(a.Began) })
+	slices.SortFunc(records, func(a, b state.Record) int { return b.Began.Compare(a.Began.Time) })
 	var dirs []string
 	for _, r := range records {
 		dir := r.Dir

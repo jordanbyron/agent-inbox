@@ -8,6 +8,7 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
 func TestRoot(t *testing.T) {
@@ -52,14 +53,14 @@ func TestFamilyAndFamilies(t *testing.T) {
 	t0 := began
 	st := &state.State{
 		Records: map[string]state.Record{
-			"r2":    {Name: "r2", Began: t0},
-			"r1":    {Name: "r1", Began: t0},
-			"cLate": {Name: "cLate", Parent: "r1", Began: t0.Add(2 * time.Minute)},
-			"cTieB": {Name: "cTieB", Parent: "r1", Began: t0.Add(time.Minute)},
-			"cTieA": {Name: "cTieA", Parent: "r1", Began: t0.Add(time.Minute)},
-			"grand": {Name: "grand", Parent: "cTieA", Began: t0.Add(3 * time.Minute)},
-			"loopA": {Name: "loopA", Parent: "loopB", Began: t0},
-			"loopB": {Name: "loopB", Parent: "loopA", Began: t0},
+			"r2":    {Name: "r2", Began: unixtime.At(t0)},
+			"r1":    {Name: "r1", Began: unixtime.At(t0)},
+			"cLate": {Name: "cLate", Parent: "r1", Began: unixtime.At(t0.Add(2 * time.Minute))},
+			"cTieB": {Name: "cTieB", Parent: "r1", Began: unixtime.At(t0.Add(time.Minute))},
+			"cTieA": {Name: "cTieA", Parent: "r1", Began: unixtime.At(t0.Add(time.Minute))},
+			"grand": {Name: "grand", Parent: "cTieA", Began: unixtime.At(t0.Add(3 * time.Minute))},
+			"loopA": {Name: "loopA", Parent: "loopB", Began: unixtime.At(t0)},
+			"loopB": {Name: "loopB", Parent: "loopA", Began: unixtime.At(t0)},
 		},
 		Adopted: map[string]string{"block:sub": "r1"},
 	}
@@ -141,10 +142,10 @@ func TestEditEntry(t *testing.T) {
 		e.Alias = "flaky"
 		e.TogglePin(began)
 	})
-	require.Equal(t, triage.Entry{Alias: "flaky", PinnedAt: began}, st.Entries["a1"])
+	require.Equal(t, triage.Entry{Alias: "flaky", PinnedAt: unixtime.At(began)}, st.Entries["a1"])
 
 	st.EditEntry("a1", func(e *triage.Entry) {
 		e.Alias = "renamed"
 	})
-	require.Equal(t, triage.Entry{Alias: "renamed", PinnedAt: began}, st.Entries["a1"])
+	require.Equal(t, triage.Entry{Alias: "renamed", PinnedAt: unixtime.At(began)}, st.Entries["a1"])
 }

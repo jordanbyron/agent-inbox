@@ -12,6 +12,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 	"github.com/jordanbyron/agent-inbox/internal/verbs"
 )
 
@@ -149,10 +150,10 @@ func TestDeleteFamilyChecksRootAndScansRexOnce(t *testing.T) {
 	w := newWorld(t)
 	settledAt := w.inbox.Now().Add(-15 * 24 * time.Hour)
 	require.NoError(t, w.store.Update(func(st *state.State) error {
-		st.Records["root"] = state.Record{Harness: "claude", Name: "root", Dir: "/r", Began: settledAt}
-		st.Records["kid"] = state.Record{Harness: "claude", Name: "kid", Dir: "/r", Parent: "root", Began: settledAt.Add(time.Minute)}
-		st.Entries["root"] = triage.Entry{SettledAt: settledAt}
-		st.Entries["kid"] = triage.Entry{SettledAt: settledAt}
+		st.Records["root"] = state.Record{Harness: "claude", Name: "root", Dir: "/r", Began: unixtime.At(settledAt)}
+		st.Records["kid"] = state.Record{Harness: "claude", Name: "kid", Dir: "/r", Parent: "root", Began: unixtime.At(settledAt.Add(time.Minute))}
+		st.Entries["root"] = triage.Entry{SettledAt: unixtime.At(settledAt)}
+		st.Entries["kid"] = triage.Entry{SettledAt: unixtime.At(settledAt)}
 		return nil
 	}))
 	counted := &countingRex{Rex: w.rex}

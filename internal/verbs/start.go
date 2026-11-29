@@ -13,6 +13,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/recipe"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/state"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 	"github.com/jordanbyron/agent-inbox/internal/worktree"
 )
 
@@ -67,7 +68,7 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 		Dir:        dir,
 		Parent:     parent,
 		RexSession: sessionID,
-		Began:      in.Now(),
+		Began:      unixtime.At(in.Now()),
 	}
 	if rec.Name == "" {
 		rec.Name = worktree.NameFromPrompt(req.Prompt)

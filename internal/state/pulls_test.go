@@ -9,6 +9,7 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
 func TestMergePullRequests(t *testing.T) {
@@ -21,7 +22,7 @@ func TestMergePullRequests(t *testing.T) {
 		return p
 	}
 	resolved := func(p state.PullRequest, at time.Time) state.PullRequest {
-		p.State, p.ResolvedAt = state.PRStateMerged, at
+		p.State, p.ResolvedAt = state.PRStateMerged, unixtime.At(at)
 		return p
 	}
 	tests := []struct {
@@ -116,14 +117,14 @@ func TestEffectivePullRequests(t *testing.T) {
 
 func TestFamilyPullRequests(t *testing.T) {
 	rootBranch := state.PullRequest{URL: "https://github.com/o/r/pull/1", Number: 1, State: state.PRStateOpen, Health: triage.HealthClean, Source: state.SourceBranch}
-	rootLinked := state.PullRequest{URL: "https://github.com/o/r/pull/2", Number: 2, State: state.PRStateMerged, ResolvedAt: began, Source: state.SourceLinked}
+	rootLinked := state.PullRequest{URL: "https://github.com/o/r/pull/2", Number: 2, State: state.PRStateMerged, ResolvedAt: unixtime.At(began), Source: state.SourceLinked}
 	childCapture := state.PullRequest{URL: "https://github.com/o/r/pull/3", Number: 3, Source: state.SourceCapture}
 	adoptedCapture := state.PullRequest{URL: "https://github.com/o/r/pull/4", Number: 4, Source: state.SourceCapture}
 
 	st := &state.State{
 		Records: map[string]state.Record{
-			"root":  {Name: "root", Began: began},
-			"child": {Name: "child", Parent: "root", Began: began.Add(time.Minute)},
+			"root":  {Name: "root", Began: unixtime.At(began)},
+			"child": {Name: "child", Parent: "root", Began: unixtime.At(began.Add(time.Minute))},
 		},
 		PullRequests: map[string][]state.PullRequest{
 			"root":      {rootBranch, rootLinked},

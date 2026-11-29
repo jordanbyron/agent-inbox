@@ -367,9 +367,9 @@ func (m Model) pullRequestBadge(row snapshot.Row, section triage.Section) string
 
 func spokeAt(row snapshot.Row) time.Time {
 	if row.StateSince.IsZero() {
-		return row.Began
+		return row.Began.Time
 	}
-	return row.StateSince
+	return row.StateSince.Time
 }
 
 // Claude is the default; any other harness names itself.

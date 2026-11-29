@@ -79,7 +79,7 @@ func (in *Inbox) resume(ctx context.Context, a agent) (Agent, rex.Started, error
 	}
 	sessionID := rec.SessionID
 	if sessionID == "" {
-		found, ok, err := r.FindSessionID(ctx, recipe.SessionQuery{Home: in.Home, Dir: rec.Dir, Began: rec.Began})
+		found, ok, err := r.FindSessionID(ctx, recipe.SessionQuery{Home: in.Home, Dir: rec.Dir, Began: rec.Began.Time})
 		if err != nil {
 			return Agent{}, rex.Started{}, fmt.Errorf("restoring %s: %w", rec.Label(), err)
 		}

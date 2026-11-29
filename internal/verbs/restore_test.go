@@ -12,6 +12,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/rex/rextest"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 	"github.com/jordanbyron/agent-inbox/internal/verbs"
 )
 
@@ -19,9 +20,9 @@ func TestRestoreResumesInTheSameLabelAndDirectory(t *testing.T) {
 	w := newWorld(t)
 	dir := t.TempDir()
 	w.launch(t, "a1", state.Record{Name: "fix-login", SessionID: "s-1", Dir: dir}, false)
-	merged := state.PullRequest{URL: "https://github.com/o/r/pull/1", State: state.PRStateMerged, ResolvedAt: began}
+	merged := state.PullRequest{URL: "https://github.com/o/r/pull/1", State: state.PRStateMerged, ResolvedAt: unixtime.At(began)}
 	require.NoError(t, w.store.Update(func(st *state.State) error {
-		st.Entries["a1"] = triage.Entry{SettledAt: began}
+		st.Entries["a1"] = triage.Entry{SettledAt: unixtime.At(began)}
 		st.PullRequests["a1"] = []state.PullRequest{merged}
 		return nil
 	}))
@@ -139,7 +140,7 @@ func TestOpenRestoresASettledAgentFirst(t *testing.T) {
 	w := newWorld(t)
 	w.launch(t, "a1", state.Record{SessionID: "s-1"}, false)
 	require.NoError(t, w.store.Update(func(st *state.State) error {
-		st.Entries["a1"] = triage.Entry{SettledAt: began}
+		st.Entries["a1"] = triage.Entry{SettledAt: unixtime.At(began)}
 		return nil
 	}))
 
@@ -200,7 +201,7 @@ func TestListActions(t *testing.T) {
 	linked, ok := w.state(t).LinkedPullRequest("a1")
 	require.True(t, ok)
 	require.Equal(t, "https://github.com/o/r/pull/3", linked.URL)
-	require.Equal(t, later, e.WakeAt)
+	require.Equal(t, later, e.WakeAt.Time)
 
 	require.NoError(t, actions.SnoozeUntilWoken("a1"))
 	require.True(t, w.entry(t, "a1").UntilWoken)
@@ -237,7 +238,7 @@ func TestReviveRemembersTheFamilysResolvedPullRequests(t *testing.T) {
 			w.launch(t, "a1", state.Record{SessionID: "s-1"}, c.rootRunning)
 			w.launch(t, "a2", state.Record{SessionID: "s-2", Parent: "a1"}, false)
 			merged := func(n string) state.PullRequest {
-				return state.PullRequest{URL: "https://github.com/o/r/pull/" + n, State: state.PRStateMerged, ResolvedAt: began}
+				return state.PullRequest{URL: "https://github.com/o/r/pull/" + n, State: state.PRStateMerged, ResolvedAt: unixtime.At(began)}
 			}
 			require.NoError(t, w.store.Update(func(st *state.State) error {
 				st.PullRequests["a1"] = []state.PullRequest{merged("1")}
@@ -270,13 +271,13 @@ func TestReviveUsesEffectivePullRequestsWhenLinked(t *testing.T) {
 			branch := state.PullRequest{
 				URL:        "https://github.com/o/r/pull/1",
 				State:      state.PRStateMerged,
-				ResolvedAt: began,
+				ResolvedAt: unixtime.At(began),
 				Source:     state.SourceBranch,
 			}
 			linked := state.PullRequest{
 				URL:        "https://github.com/o/r/pull/2",
 				State:      state.PRStateMerged,
-				ResolvedAt: began,
+				ResolvedAt: unixtime.At(began),
 				Source:     state.SourceLinked,
 			}
 			require.NoError(t, w.store.Update(func(st *state.State) error {

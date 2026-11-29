@@ -12,6 +12,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/rex/rextest"
 	"github.com/jordanbyron/agent-inbox/internal/state"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 	"github.com/jordanbyron/agent-inbox/internal/verbs"
 )
 
@@ -57,7 +58,7 @@ func TestStartInAWorktree(t *testing.T) {
 		Worktree:   path,
 		Branch:     "fix-login-page",
 		RexSession: w.session,
-		Began:      began.Add(time.Hour),
+		Began:      unixtime.At(began.Add(time.Hour)),
 	}, rec)
 	require.Len(t, rec.SessionID, 36)
 	require.Equal(t, "fix-login-page", git(t, path, "branch", "--show-current"))

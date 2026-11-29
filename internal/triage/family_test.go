@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
 func TestFamilySection(t *testing.T) {
@@ -16,11 +17,11 @@ func TestFamilySection(t *testing.T) {
 	settledRow := triage.Row{Agent: triage.Agent{Status: triage.StatusDone}}
 	snoozedRow := triage.Row{
 		Agent: triage.Agent{Status: triage.StatusWorking, HasBlock: true},
-		Entry: triage.Entry{WakeAt: now.Add(time.Hour)},
+		Entry: triage.Entry{WakeAt: unixtime.At(now.Add(time.Hour))},
 	}
 	pinnedRow := triage.Row{
 		Agent: triage.Agent{Status: triage.StatusWorking, HasBlock: true},
-		Entry: triage.Entry{PinnedAt: now},
+		Entry: triage.Entry{PinnedAt: unixtime.At(now)},
 	}
 	failing := []triage.PullRequest{{URL: "https://github.com/o/r/pull/7", Known: true, Health: triage.HealthFailing}}
 	failingChildRow := triage.Row{Agent: triage.Agent{Status: triage.StatusIdle, HasBlock: true, Began: began, PullRequests: failing}}
@@ -247,7 +248,7 @@ func TestFamilyShouldAutoSettle(t *testing.T) {
 				Root: rootRow(rootResolved),
 				Children: []triage.Row{{
 					Agent: triage.Agent{Status: triage.StatusIdle, HasBlock: true, Began: began.Add(time.Hour)},
-					Entry: triage.Entry{RevivedAt: now, RevivedPRs: []string{rootResolved.URL}},
+					Entry: triage.Entry{RevivedAt: unixtime.At(now), RevivedPRs: []string{rootResolved.URL}},
 				}},
 			},
 		},
@@ -262,7 +263,7 @@ func TestFamilyShouldAutoSettle(t *testing.T) {
 						Began:        began.Add(time.Hour),
 						PullRequests: []triage.PullRequest{resolved("2", now)},
 					},
-					Entry: triage.Entry{RevivedAt: now.Add(-time.Minute), RevivedPRs: []string{rootResolved.URL}},
+					Entry: triage.Entry{RevivedAt: unixtime.At(now.Add(-time.Minute)), RevivedPRs: []string{rootResolved.URL}},
 				}},
 			},
 			want: true,

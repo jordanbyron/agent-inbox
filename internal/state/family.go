@@ -101,7 +101,7 @@ func (s *State) sortDescendants(keys []string) {
 			}
 			return 1
 		}
-		if c := s.Records[a].Began.Compare(s.Records[b].Began); c != 0 {
+		if c := s.Records[a].Began.Compare(s.Records[b].Began.Time); c != 0 {
 			return c
 		}
 		return cmp.Compare(a, b)

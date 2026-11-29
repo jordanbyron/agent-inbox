@@ -1,0 +1,45 @@
+[
+  {
+    "key": "a1",
+    "label": "fix \u003cthe\u003e \u0026 spec",
+    "alias": "flaky",
+    "harness": "codex",
+    "status": "blocked",
+    "kind": "permission",
+    "detail": "Bash: make test",
+    "dir": "/srv/app",
+    "rex_session": "s1",
+    "rex_window": "w1",
+    "rex_block": "b1",
+    "unread": true,
+    "read": true,
+    "pinned_at": 1790000000,
+    "wake_at": 1790003600,
+    "until_woken": true,
+    "state_since": 1790000060,
+    "began": 1789996400,
+    "waiting_on_work": true,
+    "pull_requests": [
+      {
+        "url": "https://github.com/acme/app/pull/7",
+        "number": 7,
+        "title": "t",
+        "state": "MERGED",
+        "health": "CLEAN",
+        "resolved_at": 1790000000,
+        "source": "branch"
+      }
+    ],
+    "launched": true,
+    "parent": "root",
+    "closed": true,
+    "section": "needs_you"
+  },
+  {
+    "key": "b2",
+    "label": "b2",
+    "harness": "claude",
+    "status": "starting",
+    "section": "active"
+  }
+]

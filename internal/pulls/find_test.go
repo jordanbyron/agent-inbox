@@ -11,6 +11,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
 func TestFindByBranch(t *testing.T) {
@@ -40,7 +41,7 @@ func TestFindByBranch(t *testing.T) {
 		}
 	}
 	merged := pr(15145, "chore(deps): Bump github.com/charmbracelet/x/ansi from 0.11.9 to 0.11.10", state.PRStateMerged, triage.HealthUnknown)
-	merged.ResolvedAt = time.Date(2026, 11, 23, 18, 24, 26, 0, time.UTC)
+	merged.ResolvedAt = unixtime.At(time.Date(2026, 11, 23, 18, 24, 26, 0, time.UTC))
 	require.Equal(t, []state.PullRequest{
 		pr(15100, "Revoke CLI OAuth tokens on logout", state.PRStateOpen, triage.HealthChangesRequested),
 		pr(13788, "fix: preserve percent-encoded path in DisplayURL", state.PRStateOpen, triage.HealthFailing),

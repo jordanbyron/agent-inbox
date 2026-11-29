@@ -11,6 +11,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
 var (
@@ -30,7 +31,7 @@ const (
 // launched is a launched agent's record, begun an hour before t0, with no
 // worktree.
 func launched(session, dir string) state.Record {
-	return state.Record{Harness: "claude", Name: "fix-login", Dir: dir, RexSession: session, Began: t0.Add(-time.Hour)}
+	return state.Record{Harness: "claude", Name: "fix-login", Dir: dir, RexSession: session, Began: unixtime.At(t0.Add(-time.Hour))}
 }
 
 // inWorktree is launched for an agent working in its own worktree at dir.
@@ -241,7 +242,7 @@ func TestFamilyWithBlockedChild(t *testing.T) {
 	h.edit(func(st *state.State) {
 		st.Records["a1"] = launched(work, "/r/app")
 		child := launched(work, "/r/app-child")
-		child.Name, child.Parent, child.Began = "write-tests", "a1", t0.Add(-30*time.Minute)
+		child.Name, child.Parent, child.Began = "write-tests", "a1", unixtime.At(t0.Add(-30*time.Minute))
 		st.Records["a2"] = child
 	})
 	h.start()

@@ -43,7 +43,7 @@ func Due(st *state.State, now time.Time) []Family {
 				break
 			}
 			if entry.SettledAt.After(last) {
-				last = entry.SettledAt
+				last = entry.SettledAt.Time
 			}
 		}
 		if eligible && now.Sub(last) >= After {

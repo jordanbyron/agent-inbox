@@ -14,6 +14,7 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
 // Runner runs gh with args in dir and returns what it printed to stdout.
@@ -171,7 +172,7 @@ func (n prNode) pullRequest(source state.Source) state.PullRequest {
 		}
 	case state.PRStateMerged, state.PRStateClosed:
 		if n.ClosedAt != nil {
-			pr.ResolvedAt = *n.ClosedAt
+			pr.ResolvedAt = unixtime.At(*n.ClosedAt)
 		}
 	}
 	return pr

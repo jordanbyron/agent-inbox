@@ -14,6 +14,7 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
 var began = time.Unix(1_790_000_000, 0)
@@ -30,7 +31,7 @@ func fullState() *state.State {
 				Worktree:   "/src/app/.worktrees/fix-the-flaky-spec",
 				Branch:     "fix-the-flaky-spec",
 				RexSession: "work",
-				Began:      began,
+				Began:      unixtime.At(began),
 			},
 			"a2": {
 				Harness:    "codex",
@@ -38,16 +39,16 @@ func fullState() *state.State {
 				Dir:        "/src/app",
 				Parent:     "a1",
 				RexSession: "work",
-				Began:      began.Add(time.Minute),
+				Began:      unixtime.At(began.Add(time.Minute)),
 			},
 		},
 		Entries: map[string]triage.Entry{
 			"a1": {
 				Alias:      "flaky",
-				WakeAt:     began.Add(time.Hour),
+				WakeAt:     unixtime.At(began.Add(time.Hour)),
 				LastStatus: triage.StatusDone,
-				StateSince: began.Add(10 * time.Minute),
-				RevivedAt:  began.Add(20 * time.Minute),
+				StateSince: unixtime.At(began.Add(10 * time.Minute)),
+				RevivedAt:  unixtime.At(began.Add(20 * time.Minute)),
 				RevivedPRs: []string{"https://github.com/o/r/pull/7"},
 				PRHealth:   triage.HealthFailing,
 			},
@@ -68,7 +69,7 @@ func fullState() *state.State {
 					Title:      "Retry the upload",
 					State:      state.PRStateMerged,
 					Health:     triage.HealthClean,
-					ResolvedAt: began.Add(5 * time.Minute),
+					ResolvedAt: unixtime.At(began.Add(5 * time.Minute)),
 					Source:     state.SourceCapture,
 				},
 			},
@@ -98,9 +99,9 @@ func TestRoundTrip(t *testing.T) {
 func TestFileFormat(t *testing.T) {
 	dir := t.TempDir()
 	st := &state.State{
-		Records: map[string]state.Record{"a1": {Harness: "claude", Name: "n", Dir: "/d", RexSession: "work", Began: began}},
+		Records: map[string]state.Record{"a1": {Harness: "claude", Name: "n", Dir: "/d", RexSession: "work", Began: unixtime.At(began)}},
 		PullRequests: map[string][]state.PullRequest{
-			"a1": {{URL: "https://github.com/o/r/pull/7", Number: 7, State: state.PRStateMerged, ResolvedAt: began, Source: state.SourceLinked}},
+			"a1": {{URL: "https://github.com/o/r/pull/7", Number: 7, State: state.PRStateMerged, ResolvedAt: unixtime.At(began), Source: state.SourceLinked}},
 		},
 	}
 	require.NoError(t, state.New(dir).Update(replaceWith(st)))
@@ -128,7 +129,7 @@ func TestPullRequestTriage(t *testing.T) {
 		},
 		{
 			name: "one gh has looked at is known, with its health and resolution",
-			pr:   state.PullRequest{URL: "u", State: state.PRStateMerged, Health: triage.HealthClean, ResolvedAt: began},
+			pr:   state.PullRequest{URL: "u", State: state.PRStateMerged, Health: triage.HealthClean, ResolvedAt: unixtime.At(began)},
 			want: triage.PullRequest{URL: "u", Known: true, Health: triage.HealthClean, ResolvedAt: began},
 		},
 	}

@@ -64,7 +64,7 @@ func (f Family) rolledUp() Row {
 				agent.PullRequests = append(agent.PullRequests, pr)
 			}
 		}
-		if c.Entry.RevivedAt.After(entry.RevivedAt) {
+		if c.Entry.RevivedAt.After(entry.RevivedAt.Time) {
 			entry.RevivedAt = c.Entry.RevivedAt
 		}
 		entry.RevivedPRs = append(entry.RevivedPRs, c.Entry.RevivedPRs...)

@@ -10,6 +10,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
 var now = time.Unix(1_789_600_000, 0)
@@ -37,30 +38,30 @@ func TestSortRows(t *testing.T) {
 		{
 			name:    "pinned rows lead with the latest pin",
 			section: triage.SectionPinned,
-			rows:    []snapshot.Row{{Key: "a", PinnedAt: at(-30)}, {Key: "b", PinnedAt: at(-10)}, {Key: "c", PinnedAt: at(-20)}},
+			rows:    []snapshot.Row{{Key: "a", PinnedAt: unixtime.At(at(-30))}, {Key: "b", PinnedAt: unixtime.At(at(-10))}, {Key: "c", PinnedAt: unixtime.At(at(-20))}},
 			want:    []string{"b", "c", "a"},
 		},
 		{
 			name:    "needs you leads with the latest change",
 			section: triage.SectionNeedsYou,
-			rows:    []snapshot.Row{{Key: "a", StateSince: at(-30)}, {Key: "b", StateSince: at(-10)}},
+			rows:    []snapshot.Row{{Key: "a", StateSince: unixtime.At(at(-30))}, {Key: "b", StateSince: unixtime.At(at(-10))}},
 			want:    []string{"b", "a"},
 		},
 		{
 			name:    "active puts finished agents last, then the newest first",
 			section: triage.SectionActive,
 			rows: []snapshot.Row{
-				{Key: "done-new", Status: triage.StatusDone, Began: at(-10)},
-				{Key: "working-old", Status: triage.StatusWorking, Began: at(-50)},
-				{Key: "idle-old", Status: triage.StatusIdle, Began: at(-40)},
-				{Key: "blocked-new", Status: triage.StatusBlocked, Began: at(-5)},
+				{Key: "done-new", Status: triage.StatusDone, Began: unixtime.At(at(-10))},
+				{Key: "working-old", Status: triage.StatusWorking, Began: unixtime.At(at(-50))},
+				{Key: "idle-old", Status: triage.StatusIdle, Began: unixtime.At(at(-40))},
+				{Key: "blocked-new", Status: triage.StatusBlocked, Began: unixtime.At(at(-5))},
 			},
 			want: []string{"blocked-new", "working-old", "done-new", "idle-old"},
 		},
 		{
 			name:    "working leads with the newest",
 			section: triage.SectionWorking,
-			rows:    []snapshot.Row{{Key: "a", Began: at(-30)}, {Key: "b", Began: at(-10)}},
+			rows:    []snapshot.Row{{Key: "a", Began: unixtime.At(at(-30))}, {Key: "b", Began: unixtime.At(at(-10))}},
 			want:    []string{"b", "a"},
 		},
 		{
@@ -68,15 +69,15 @@ func TestSortRows(t *testing.T) {
 			section: triage.SectionSnoozed,
 			rows: []snapshot.Row{
 				{Key: "woken", UntilWoken: true},
-				{Key: "later", WakeAt: at(3600)},
-				{Key: "soon", WakeAt: at(60)},
+				{Key: "later", WakeAt: unixtime.At(at(3600))},
+				{Key: "soon", WakeAt: unixtime.At(at(60))},
 			},
 			want: []string{"soon", "later", "woken"},
 		},
 		{
 			name:    "settled leads with the latest change",
 			section: triage.SectionSettled,
-			rows:    []snapshot.Row{{Key: "a", StateSince: at(-300)}, {Key: "b", StateSince: at(-100)}},
+			rows:    []snapshot.Row{{Key: "a", StateSince: unixtime.At(at(-300))}, {Key: "b", StateSince: unixtime.At(at(-100))}},
 			want:    []string{"b", "a"},
 		},
 		{
@@ -84,8 +85,8 @@ func TestSortRows(t *testing.T) {
 			section: triage.SectionActive,
 			sort:    snapshot.SortActivity,
 			rows: []snapshot.Row{
-				{Key: "working", Status: triage.StatusWorking, StateSince: at(-50), Began: at(-5)},
-				{Key: "done", Status: triage.StatusDone, StateSince: at(-10), Began: at(-90)},
+				{Key: "working", Status: triage.StatusWorking, StateSince: unixtime.At(at(-50)), Began: unixtime.At(at(-5))},
+				{Key: "done", Status: triage.StatusDone, StateSince: unixtime.At(at(-10)), Began: unixtime.At(at(-90))},
 			},
 			want: []string{"done", "working"},
 		},
@@ -93,24 +94,24 @@ func TestSortRows(t *testing.T) {
 			name:    "the activity sort leaves Snoozed in wake order",
 			section: triage.SectionSnoozed,
 			sort:    snapshot.SortActivity,
-			rows:    []snapshot.Row{{Key: "later", WakeAt: at(3600), StateSince: at(-1)}, {Key: "soon", WakeAt: at(60), StateSince: at(-99)}},
+			rows:    []snapshot.Row{{Key: "later", WakeAt: unixtime.At(at(3600)), StateSince: unixtime.At(at(-1))}, {Key: "soon", WakeAt: unixtime.At(at(60)), StateSince: unixtime.At(at(-99))}},
 			want:    []string{"soon", "later"},
 		},
 		{
 			name:    "ties fall back to the key, so the order never flickers",
 			section: triage.SectionWorking,
-			rows:    []snapshot.Row{{Key: "b", Began: at(-1)}, {Key: "a", Began: at(-1)}},
+			rows:    []snapshot.Row{{Key: "b", Began: unixtime.At(at(-1))}, {Key: "a", Began: unixtime.At(at(-1))}},
 			want:    []string{"a", "b"},
 		},
 		{
 			name:    "children follow their root, oldest first, however deep",
 			section: triage.SectionWorking,
 			rows: []snapshot.Row{
-				{Key: "grandchild", Parent: "child", Began: at(-20)},
-				{Key: "other", Began: at(-5)},
-				{Key: "child", Parent: "root", Began: at(-30)},
-				{Key: "root", Began: at(-40)},
-				{Key: "second", Parent: "root", Began: at(-25)},
+				{Key: "grandchild", Parent: "child", Began: unixtime.At(at(-20))},
+				{Key: "other", Began: unixtime.At(at(-5))},
+				{Key: "child", Parent: "root", Began: unixtime.At(at(-30))},
+				{Key: "root", Began: unixtime.At(at(-40))},
+				{Key: "second", Parent: "root", Began: unixtime.At(at(-25))},
 			},
 			want: []string{"other", "root", "child", "second", "grandchild"},
 		},
@@ -119,8 +120,8 @@ func TestSortRows(t *testing.T) {
 			section: triage.SectionWorking,
 			rows: []snapshot.Row{
 				{Key: "block:sub", Parent: "child"},
-				{Key: "child", Parent: "root", Launched: true, Began: at(-30)},
-				{Key: "root", Launched: true, Began: at(-40)},
+				{Key: "child", Parent: "root", Launched: true, Began: unixtime.At(at(-30))},
+				{Key: "root", Launched: true, Began: unixtime.At(at(-40))},
 			},
 			want: []string{"root", "child", "block:sub"},
 		},
@@ -128,22 +129,22 @@ func TestSortRows(t *testing.T) {
 			name:    "a family ranks by its latest change, so a child just blocked lifts it",
 			section: triage.SectionNeedsYou,
 			rows: []snapshot.Row{
-				{Key: "alone", StateSince: at(-20)},
-				{Key: "root", StateSince: at(-90)},
-				{Key: "child", Parent: "root", StateSince: at(-1)},
+				{Key: "alone", StateSince: unixtime.At(at(-20))},
+				{Key: "root", StateSince: unixtime.At(at(-90))},
+				{Key: "child", Parent: "root", StateSince: unixtime.At(at(-1))},
 			},
 			want: []string{"root", "child", "alone"},
 		},
 		{
 			name:    "a child whose parent is listed elsewhere heads its own family",
 			section: triage.SectionWorking,
-			rows:    []snapshot.Row{{Key: "orphan", Parent: "gone", Began: at(-10)}, {Key: "a", Began: at(-20)}},
+			rows:    []snapshot.Row{{Key: "orphan", Parent: "gone", Began: unixtime.At(at(-10))}, {Key: "a", Began: unixtime.At(at(-20))}},
 			want:    []string{"orphan", "a"},
 		},
 		{
 			name:    "a loop of parents does not hang",
 			section: triage.SectionWorking,
-			rows:    []snapshot.Row{{Key: "a", Parent: "b", Began: at(-10)}, {Key: "b", Parent: "a", Began: at(-20)}},
+			rows:    []snapshot.Row{{Key: "a", Parent: "b", Began: unixtime.At(at(-10))}, {Key: "b", Parent: "a", Began: unixtime.At(at(-20))}},
 			want:    []string{"a", "b"},
 		},
 	}
@@ -162,7 +163,7 @@ func TestNewListsEverySectionInOrder(t *testing.T) {
 	snap := snapshot.New("v1", map[triage.Section][]snapshot.Row{
 		triage.SectionSettled: {{Key: "s"}},
 		triage.SectionPinned:  {{Key: "p"}},
-		triage.SectionSnoozed: {{Key: "late", WakeAt: at(90)}, {Key: "early", WakeAt: at(30)}},
+		triage.SectionSnoozed: {{Key: "late", WakeAt: unixtime.At(at(90))}, {Key: "early", WakeAt: unixtime.At(at(30))}},
 	}, snapshot.SortDefault)
 
 	var names []triage.Section
@@ -182,12 +183,12 @@ func TestNewListsEverySectionInOrder(t *testing.T) {
 func TestFilter(t *testing.T) {
 	snap := snapshot.New("v1", map[triage.Section][]snapshot.Row{
 		triage.SectionActive: {
-			{Key: "login", Label: "Fix the Login loop", Dir: "/srv/app", Began: at(-10)},
-			{Key: "docs", Label: "docs", Dir: "/srv/site", Detail: "Reading README.md", Began: at(-20), PullRequests: []state.PullRequest{
+			{Key: "login", Label: "Fix the Login loop", Dir: "/srv/app", Began: unixtime.At(at(-10))},
+			{Key: "docs", Label: "docs", Dir: "/srv/site", Detail: "Reading README.md", Began: unixtime.At(at(-20)), PullRequests: []state.PullRequest{
 				{URL: "https://github.com/acme/site/pull/885", Number: 885, Title: "Rewrite the install guide"},
 			}},
-			{Key: "root", Label: "billing", Dir: "/srv/billing", Began: at(-30)},
-			{Key: "child", Label: "queue names", Dir: "/srv/billing/q", Parent: "root", Began: at(-25)},
+			{Key: "root", Label: "billing", Dir: "/srv/billing", Began: unixtime.At(at(-30))},
+			{Key: "child", Label: "queue names", Dir: "/srv/billing/q", Parent: "root", Began: unixtime.At(at(-25))},
 		},
 		triage.SectionSettled: {{Key: "old", Label: "old login work", Dir: "/srv/app"}},
 	}, snapshot.SortDefault)
@@ -219,10 +220,10 @@ func TestFilter(t *testing.T) {
 func TestFamily(t *testing.T) {
 	snap := snapshot.New("v1", map[triage.Section][]snapshot.Row{
 		triage.SectionActive: {
-			{Key: "root", Began: at(-30)},
-			{Key: "grandchild", Parent: "child", Began: at(-10)},
-			{Key: "child", Parent: "root", Began: at(-20)},
-			{Key: "alone", Began: at(-40)},
+			{Key: "root", Began: unixtime.At(at(-30))},
+			{Key: "grandchild", Parent: "child", Began: unixtime.At(at(-10))},
+			{Key: "child", Parent: "root", Began: unixtime.At(at(-20))},
+			{Key: "alone", Began: unixtime.At(at(-40))},
 		},
 	}, snapshot.SortDefault)
 
@@ -246,41 +247,41 @@ func TestSectionChildKeys(t *testing.T) {
 		{
 			name: "children and grandchildren under a root",
 			rows: []snapshot.Row{
-				{Key: "root", Began: at(-30)},
-				{Key: "child", Parent: "root", Began: at(-20)},
-				{Key: "grandchild", Parent: "child", Began: at(-10)},
-				{Key: "alone", Began: at(-5)},
+				{Key: "root", Began: unixtime.At(at(-30))},
+				{Key: "child", Parent: "root", Began: unixtime.At(at(-20))},
+				{Key: "grandchild", Parent: "child", Began: unixtime.At(at(-10))},
+				{Key: "alone", Began: unixtime.At(at(-5))},
 			},
 			want: map[string]bool{"child": true, "grandchild": true},
 		},
 		{
 			name: "grandchild whose root is absent still nests under its present parent",
 			rows: []snapshot.Row{
-				{Key: "child", Parent: "missing-root", Began: at(-20)},
-				{Key: "grandchild", Parent: "child", Began: at(-10)},
+				{Key: "child", Parent: "missing-root", Began: unixtime.At(at(-20))},
+				{Key: "grandchild", Parent: "child", Began: unixtime.At(at(-10))},
 			},
 			want: map[string]bool{"grandchild": true},
 		},
 		{
 			name: "grandchild with missing intermediate parent heads its own family",
 			rows: []snapshot.Row{
-				{Key: "root", Began: at(-30)},
-				{Key: "grandchild", Parent: "missing-child", Began: at(-10)},
+				{Key: "root", Began: unixtime.At(at(-30))},
+				{Key: "grandchild", Parent: "missing-child", Began: unixtime.At(at(-10))},
 			},
 			want: map[string]bool{},
 		},
 		{
 			name: "mutual parent cycle leaves neither row as a child",
 			rows: []snapshot.Row{
-				{Key: "a", Parent: "b", Began: at(-20)},
-				{Key: "b", Parent: "a", Began: at(-10)},
+				{Key: "a", Parent: "b", Began: unixtime.At(at(-20))},
+				{Key: "b", Parent: "a", Began: unixtime.At(at(-10))},
 			},
 			want: map[string]bool{},
 		},
 		{
 			name: "self cycle is not a child",
 			rows: []snapshot.Row{
-				{Key: "a", Parent: "a", Began: at(-10)},
+				{Key: "a", Parent: "a", Began: unixtime.At(at(-10))},
 			},
 			want: map[string]bool{},
 		},
@@ -318,11 +319,11 @@ func TestRowJSON(t *testing.T) {
 		RexBlock:      "b1",
 		Unread:        true,
 		Read:          true,
-		PinnedAt:      at(1),
-		WakeAt:        at(2),
+		PinnedAt:      unixtime.At(at(1)),
+		WakeAt:        unixtime.At(at(2)),
 		UntilWoken:    true,
-		StateSince:    at(3),
-		Began:         at(4),
+		StateSince:    unixtime.At(at(3)),
+		Began:         unixtime.At(at(4)),
 		WaitingOnWork: true,
 		PullRequests:  []state.PullRequest{{URL: "https://github.com/acme/app/pull/7", Number: 7, Source: state.SourceBranch}},
 		Launched:      true,
@@ -372,7 +373,7 @@ func TestRowJSONLeavesOutWhatIsUnset(t *testing.T) {
 func TestRowJSONRejectsAMalformedRow(t *testing.T) {
 	var row snapshot.Row
 	err := json.Unmarshal([]byte(`{"began": "yesterday"}`), &row)
-	require.ErrorContains(t, err, "reading snapshot row")
+	require.ErrorContains(t, err, `reading "yesterday" as Unix seconds`)
 }
 
 func TestSnapshotJSON(t *testing.T) {
@@ -402,10 +403,10 @@ func TestMarshalRowsJSON(t *testing.T) {
 	t.Run("rows preserve list order and carry their section", func(t *testing.T) {
 		snap := snapshot.New("v1", map[triage.Section][]snapshot.Row{
 			triage.SectionNeedsYou: {
-				{Key: "b1", Label: "auth", Harness: "claude", Status: triage.StatusBlocked, Kind: snapshot.KindPermission, StateSince: at(3)},
+				{Key: "b1", Label: "auth", Harness: "claude", Status: triage.StatusBlocked, Kind: snapshot.KindPermission, StateSince: unixtime.At(at(3))},
 			},
 			triage.SectionWorking: {
-				{Key: "w1", Label: "tests", Harness: "codex", Status: triage.StatusWorking, Began: at(4), Launched: true},
+				{Key: "w1", Label: "tests", Harness: "codex", Status: triage.StatusWorking, Began: unixtime.At(at(4)), Launched: true},
 			},
 		}, snapshot.SortDefault)
 
