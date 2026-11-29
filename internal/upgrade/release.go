@@ -1,6 +1,7 @@
 package upgrade
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -22,13 +23,8 @@ type GitHub struct {
 
 // Latest is the tag of the newest release.
 func (g GitHub) Latest(ctx context.Context) (string, error) {
-	url, client := g.URL, g.Client
-	if url == "" {
-		url = latestReleaseURL
-	}
-	if client == nil {
-		client = http.DefaultClient
-	}
+	url := cmp.Or(g.URL, latestReleaseURL)
+	client := cmp.Or(g.Client, http.DefaultClient)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return "", fmt.Errorf("asking for the latest release: %w", err)
