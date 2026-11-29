@@ -14,6 +14,7 @@ import (
 	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
@@ -687,7 +688,7 @@ func (m Model) render() string {
 			line = body[m.top+i].text
 		}
 		if m.stale() {
-			line = theme.Dim(stripStyles(line))
+			line = theme.Dim(ansi.Strip(line))
 		}
 		lines = append(lines, theme.Pad(line, m.width))
 	}
