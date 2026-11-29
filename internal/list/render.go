@@ -422,16 +422,12 @@ func overlay(lines, box []string, screenWidth int) []string {
 		if y >= len(out) {
 			break
 		}
-		under := stripStyles(out[y])
+		under := ansi.Strip(out[y])
 		before := theme.Pad(ansi.Truncate(under, left, ""), left)
 		after := ansi.TruncateLeft(under, left+boxWidth, "")
 		out[y] = theme.Pad(theme.Dim(before)+theme.Pad(line, boxWidth)+theme.Dim(after), screenWidth)
 	}
 	return out
-}
-
-func stripStyles(s string) string {
-	return ansi.Strip(s)
 }
 
 // pillRoom is the fewest rows the list keeps for agents before it gives
