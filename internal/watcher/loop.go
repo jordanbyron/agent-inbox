@@ -31,6 +31,7 @@ type watcher struct {
 	clock   Clock
 	cfg     config.Config
 	version string
+	home    string
 	log     *slog.Logger
 	finder  *finder
 
@@ -75,13 +76,13 @@ func newWatcher(opts Options, store *state.Store) (*watcher, error) {
 		clock:   opts.Clock,
 		cfg:     opts.Config,
 		version: opts.Version,
+		home:    opts.Home,
 		log:     opts.Log,
 		finder: &finder{
 			rex:       opts.Rex,
 			gh:        opts.GH,
 			git:       opts.Git,
 			refresher: pulls.NewRefresher(opts.GH),
-			home:      opts.Home,
 			log:       opts.Log,
 		},
 		world:      newWorld(),

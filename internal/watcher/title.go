@@ -32,7 +32,7 @@ func (w *watcher) titleJob(a agent) (titleJob, bool) {
 	return titleJob{
 		key:       a.key,
 		titles:    r.Titles,
-		query:     recipe.TitleQuery{Home: w.finder.home, SessionID: a.record.SessionID},
+		query:     recipe.TitleQuery{Home: w.home, SessionID: a.record.SessionID},
 		had:       a.record.Title,
 		shown:     a.record.Label(),
 		sessionID: a.sessionID,
