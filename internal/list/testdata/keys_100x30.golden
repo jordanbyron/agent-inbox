@@ -1,4 +1,4 @@
- ▌ agent-inbox v1.4.0   ★ 1  ● 7  ✻ 2  ◌ 1  z 2  ◦ 3                                                
+ ▌ agent-inbox   ★ 1  ● 7  ✻ 2  ◌ 1  z 2  ◦ 3                                                       
                                                                                                     
  ▎ PINNED ─────────────────────────┌ Help · v1.4.0 ────────────┐──────────────────────────────── 1  
  ▶ ✓ release notes for v2          │  j/k    move              │ #912 open · changes requested  app 
@@ -27,4 +27,4 @@
    ◌ deploy preview                └───────────────────────────┘        waiting · codex · 10m  site 
        ↳ Waiting on 2 background shells                                                             
  ● ✓ 🚀 launch checklist for the mobile beta              done · 2m · #230 open · conflicts  mobile 
- ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  a alias  o PR  x settle  ⇥ section  za f…
+ ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  o PR  x settle  za fold  / filter  q quit

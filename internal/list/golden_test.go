@@ -209,11 +209,14 @@ func TestCheatSheetToggles(t *testing.T) {
 	require.Equal(t, closed, s.press("?").frame())
 }
 
-func TestHeaderShowsVersionOnlyWhenWide(t *testing.T) {
-	wide := openScreen(t, fixture(t), 100, 30, list.Config{Version: "v1.4.0"})
-	require.Contains(t, wide.header(), "agent-inbox v1.4.0")
-	narrow := openScreen(t, fixture(t), 50, 30, list.Config{Version: "v1.4.0"})
-	require.NotContains(t, narrow.header(), "v1.4.0")
+func TestFooterShowsVersionWhenItFits(t *testing.T) {
+	footer := func(width int) string {
+		lines := openScreen(t, fixture(t), width, 30, list.Config{Version: "v1.4.0"}).lines()
+		return lines[len(lines)-1]
+	}
+	require.True(t, strings.HasSuffix(footer(120), "v1.4.0 "))
+	require.NotContains(t, footer(100), "v1.4.0")
+	require.NotContains(t, footer(50), "v1.4.0")
 }
 
 func TestGoldenModal(t *testing.T) {

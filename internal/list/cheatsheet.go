@@ -41,7 +41,7 @@ var sheet = []sheetEntry{
 const sheetKeyWidth = 7
 
 // cheatSheet lists every key, sized to the pane, with the version in its
-// title for a pane too narrow for the header to show it.
+// title for a pane too narrow for the footer to show it.
 type cheatSheet struct {
 	version string
 	modal   bool

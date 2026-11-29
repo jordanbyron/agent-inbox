@@ -24,9 +24,6 @@ var liveSections = []triage.Section{
 
 func (m Model) header(snap snapshot.Snapshot) string {
 	brand := " " + theme.Cyan.Bold(true).Render("▌ agent-inbox")
-	if m.version != "" && m.width >= compactBelow {
-		brand += " " + theme.Dim(m.version)
-	}
 	right := m.headerRight(m.width - theme.Width(brand) - 3)
 	room := m.width - theme.Width(brand) - theme.Width(right) - 3
 	chips := m.chips(snap, false)
@@ -143,6 +140,10 @@ func (m Model) footer() string {
 			hints = append(hints, theme.KeyName(b.footerKey)+" "+theme.Dim(b.footerHelp))
 		}
 		text = " " + strings.Join(hints, "  ")
+	}
+	// The version takes the right end only when nothing else gives way for it.
+	if version := theme.Dim(m.version) + " "; m.version != "" && theme.Width(text)+2+theme.Width(version) <= m.width {
+		return theme.Pad(text, m.width-theme.Width(version)) + version
 	}
 	return theme.Pad(text, m.width)
 }

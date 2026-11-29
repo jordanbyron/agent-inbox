@@ -1,4 +1,4 @@
- ▌ agent-inbox v1.4.0 ┌ Help · v1.4.0 ──────────────────────────────────────┐                       
+ ▌ agent-inbox   ★ 1  ┌ Help · v1.4.0 ──────────────────────────────────────┐                       
                       │  j/k    move               x      settle            │                       
  ▎ PINNED ────────────│  gg/G   top / bottom       ^x     delete            │─────────────────── 1  
  ▶ ✓ release notes for│  ^d/^u  half page          o      open PR           │changes requested  app 
@@ -13,4 +13,4 @@
          ↳ Which queue│                                                     │                       
    ◦   audit the old c│  ?  close                                           │losed · 1h  cron-audit 
    ⠋   port the retry └─────────────────────────────────────────────────────┘ing · 1m  retry-worker 
- ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  a alias  o PR  x settle  ⇥ section  za f…
+ ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  o PR  x settle  za fold  / filter  q quit
