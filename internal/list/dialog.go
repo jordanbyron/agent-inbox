@@ -168,7 +168,7 @@ func (d *prompt) view(screenWidth, _ int) []string {
 	lines := []string{
 		promptQuestions[d.kind], "",
 		"  " + d.input.View(), "",
-		"  " + theme.KeyName("⏎") + " " + theme.Dim("save") + " · " + theme.KeyName("esc") + " " + theme.Dim("cancel"),
+		"  " + theme.Hint("⏎", "save") + " · " + theme.Hint("esc", "cancel"),
 	}
 	return box(promptTitles[d.kind], lines, outer)
 }
@@ -252,7 +252,7 @@ func (d picker) lines() []string {
 		lines = append(lines, "  "+theme.KeyName(strconv.Itoa(i+1))+"  "+label)
 	}
 	return append(lines, "",
-		"  "+hint(pickKeys[d.verb], string(d.verb)+" "+prName(d.prs[0]))+" · "+theme.KeyName("esc")+" "+theme.Dim("cancel"))
+		"  "+hint(pickKeys[d.verb], string(d.verb)+" "+prName(d.prs[0]))+" · "+theme.Hint("esc", "cancel"))
 }
 
 func (d picker) press(m *Model, msg tea.KeyPressMsg) tea.Cmd {
