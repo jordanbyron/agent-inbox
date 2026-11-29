@@ -1,4 +1,4 @@
- ▌ agent-inbox   ★ 1  ● 7  ✻ 2  ◌ 1  z 2  ◦ 3                                                       
+ ▌ agent-inbox v0.2.0   ★ 1  ● 7  ✻ 2  ◌ 1  z 2  ◦ 3                                                
                                                                                                     
  ▎ PINNED ────────────────────────────────────────────────────────────────────────────────────── 1  
  ▶ ✓ release notes for v2                           done · 15m · #912 open · changes requested  app 
@@ -27,4 +27,4 @@
                                ╭────────────────────────────────────╮                               
                                │ ↑ Upgrading agent-inbox to v0.3.0… │                               
                                ╰────────────────────────────────────╯                               
- j/k move  ⏎ show  n new  t pin  s snooze  u wake  a alias  o PR  x settle  ⇥ section  za fold  / f…
+ ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  a alias  o PR  x settle  ⇥ section  za f…

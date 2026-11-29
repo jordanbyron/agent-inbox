@@ -1,0 +1,30 @@
+ ▌ agent-inbox                
+                              
+ ▎┌ Help · v1.4.0 ─────────┐  
+ ▶│  j/k    move         … │e…
+  │  gg/G   top / bottom … │  
+ ▎│  ^d/^u  half page    … │  
+ ●│  ^f/^b  page         … │s 
+  │  ⇥/⇧⇥   section      … │t 
+ ●│  ⏎/l    show         … │  
+  │  n      new agent    … │… 
+  │  t      pin          … │  
+ ●│  s      snooze       … │  
+ ●│  u      wake         … │  
+  │  a      alias        … │  
+ ▎│  x      settle       … │  
+  │  ^x     delete       … │  
+  │  o      open PR      … │… 
+  │  y      copy PR      … │  
+ ●│  P      link PR      … │s 
+  │  za     fold         … │1 
+  │  zo/zc  open / close … │u…
+  │  /      filter       … │  
+ ▎│  esc    clear filter … │  
+  │  q      quit         … │  
+  │                        │  
+ ▎│  ?  close              │  
+  └────────────────────────┘  
+                              
+ ▎ SETTLED ─────────────── 3  
+ ? help  j/k move  ⏎ show  n …

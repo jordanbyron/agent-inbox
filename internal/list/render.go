@@ -24,6 +24,9 @@ var liveSections = []triage.Section{
 
 func (m Model) header(snap snapshot.Snapshot) string {
 	brand := " " + theme.Cyan.Bold(true).Render("▌ agent-inbox")
+	if m.version != "" && m.width >= compactBelow {
+		brand += " " + theme.Dim(m.version)
+	}
 	right := m.headerRight(m.width - theme.Width(brand) - 3)
 	room := m.width - theme.Width(brand) - theme.Width(right) - 3
 	chips := m.chips(snap, false)
@@ -131,6 +134,8 @@ func (m Model) footer() string {
 		if m.modal {
 			hints = append(hints, theme.KeyName("esc")+" "+theme.Dim("close"))
 		}
+		// The cheat sheet leads, where a narrow pane won't cut it off.
+		hints = append(hints, theme.KeyName("?")+" "+theme.Dim("help"))
 		for _, b := range bindings {
 			if b.footerKey == "" || (m.modal && b.action == actionQuit) {
 				continue

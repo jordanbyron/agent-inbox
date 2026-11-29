@@ -1,0 +1,16 @@
+ ▌ agent-inbox v1.4.0 ┌ Help · v1.4.0 ──────────────────────────────────────┐                       
+                      │  j/k    move               x      settle            │                       
+ ▎ PINNED ────────────│  gg/G   top / bottom       ^x     delete            │─────────────────── 1  
+ ▶ ✓ release notes for│  ^d/^u  half page          o      open PR           │changes requested  app 
+       ↳ Drafted notes│  ^f/^b  page               y      copy PR           │                       
+                      │  ⇥/⇧⇥   section            P      link PR           │                       
+ ▎ NEEDS YOU ─────────│  ⏎/l    show               za     fold              │─────────────────── 7  
+ ● ? fix the login red│  n      new agent          zo/zc  open / close fold │1 open · ✗ checks  app 
+       ↳ Bash: rm -rf │  t      pin                /      filter            │                       
+   ✓ migrate billing t│  s      snooze             esc    clear filter      │m · #77 draft  billing 
+       ↳ Split the wor│  u      wake               q      quit              │                       
+ ● ?   queue names    │  a      alias                                       │odex · 5m  queue-names 
+         ↳ Which queue│                                                     │                       
+   ◦   audit the old c│  ?  close                                           │losed · 1h  cron-audit 
+   ⠋   port the retry └─────────────────────────────────────────────────────┘ing · 1m  retry-worker 
+ ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  a alias  o PR  x settle  ⇥ section  za f…

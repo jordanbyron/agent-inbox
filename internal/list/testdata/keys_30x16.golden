@@ -1,0 +1,16 @@
+ ▌┌ Help · v1.4.0 ─────────┐  
+  │  j/k    move         … │  
+ ▎│  gg/G   top / bottom … │  
+ ▶│  ^d/^u  half page    … │e…
+  │  ^f/^b  page         … │  
+ ▎│  ⇥/⇧⇥   section      … │  
+ ●│  ⏎/l    show         … │s 
+  │  n      new agent    … │t 
+ ●│  t      pin          … │  
+  │  s      snooze       … │… 
+  │  u      wake         … │  
+ ●│  a      alias        … │  
+ ●│  x      settle       … │  
+  │                        │  
+ ▎│  ?  close              │  
+ ?└────────────────────────┘ …

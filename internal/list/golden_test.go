@@ -1,6 +1,7 @@
 package list_test
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -62,6 +63,7 @@ func openScreen(t *testing.T, snap snapshot.Snapshot, width, height int, c list.
 		Home:    "/home/dev",
 		Modal:   c.Modal,
 		Tab:     c.Tab,
+		Version: c.Version,
 	})
 	s.send(tea.WindowSizeMsg{Width: width, Height: height})
 	return s
@@ -188,6 +190,30 @@ func TestGoldenFrames(t *testing.T) {
 			golden.Require(t, tc.name, s.frame())
 		})
 	}
+}
+
+func TestGoldenCheatSheet(t *testing.T) {
+	for _, size := range [][2]int{{100, 30}, {50, 30}, {30, 30}, {100, 16}, {30, 16}} {
+		name := "keys_" + strconv.Itoa(size[0]) + "x" + strconv.Itoa(size[1])
+		t.Run(name, func(t *testing.T) {
+			s := openScreen(t, fixture(t), size[0], size[1], list.Config{Version: "v1.4.0"})
+			golden.Require(t, name, s.press("?").frame())
+		})
+	}
+}
+
+func TestCheatSheetToggles(t *testing.T) {
+	s := openScreen(t, fixture(t), 50, 30, list.Config{Version: "v1.4.0"})
+	closed := s.frame()
+	require.Contains(t, s.press("?").frame(), "Help · v1.4.0")
+	require.Equal(t, closed, s.press("?").frame())
+}
+
+func TestHeaderShowsVersionOnlyWhenWide(t *testing.T) {
+	wide := openScreen(t, fixture(t), 100, 30, list.Config{Version: "v1.4.0"})
+	require.Contains(t, wide.header(), "agent-inbox v1.4.0")
+	narrow := openScreen(t, fixture(t), 50, 30, list.Config{Version: "v1.4.0"})
+	require.NotContains(t, narrow.header(), "v1.4.0")
 }
 
 func TestGoldenModal(t *testing.T) {
