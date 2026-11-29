@@ -3,6 +3,10 @@
 The list's keys. A chord such as `gg` or `za` is two keys pressed within a
 second.
 
+The mouse works too: a click on a row shows that agent, or opens the fold,
+as `Enter` would, and the wheel moves the cursor. Hold Shift (Option in some
+macOS terminals) to select text instead.
+
 | Key | Action |
 |---|---|
 | `j` `k` | move down / up |
