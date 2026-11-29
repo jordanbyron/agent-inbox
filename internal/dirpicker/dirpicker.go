@@ -4,6 +4,7 @@ package dirpicker
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -303,12 +304,7 @@ func (p Picker) tabTarget() int {
 	if p.fragment() == "" {
 		return -1
 	}
-	for i, r := range rows {
-		if !r.recent {
-			return i
-		}
-	}
-	return -1
+	return slices.IndexFunc(rows, func(r row) bool { return !r.recent })
 }
 
 // Completes reports whether Tab would complete the text rather than move
