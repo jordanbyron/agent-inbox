@@ -231,22 +231,22 @@ func TestSnooze(t *testing.T) {
 	require.Equal(t, triage.Entry{WakeAt: unixtime.At(now.Add(time.Hour))}, entry)
 }
 
-func TestWakeEndsASnoozeAndASettleAndRemembersWhatHadResolved(t *testing.T) {
+func TestReviveEndsASnoozeAndASettleAndRemembersWhatHadResolved(t *testing.T) {
 	agent := triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{merged, open, old}}
 	var entry triage.Entry
 	entry.Snooze(now.Add(time.Hour))
 	entry.Settle(now)
 
-	entry.Wake(agent, now.Add(time.Second))
+	entry.Revive(agent, now.Add(time.Second))
 
 	require.Equal(t, triage.Entry{RevivedAt: unixtime.At(now.Add(time.Second)), RevivedPRs: []string{merged.URL, old.URL}}, entry)
 }
 
-func TestSettleEndsASnoozeAndAWake(t *testing.T) {
+func TestSettleEndsASnoozeAndARevival(t *testing.T) {
 	agent := triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{merged}}
 	var entry triage.Entry
 	entry.Snooze(now.Add(time.Hour))
-	entry.Wake(agent, now)
+	entry.Revive(agent, now)
 
 	entry.Settle(now.Add(time.Second))
 
@@ -274,14 +274,14 @@ func TestTogglePin(t *testing.T) {
 	require.False(t, entry.Pinned())
 }
 
-func TestAPinHoldsThroughASnoozeAndAWake(t *testing.T) {
+func TestAPinHoldsThroughASnoozeAndARevival(t *testing.T) {
 	row := triage.Row{Agent: triage.Agent{Status: triage.StatusWorking, HasBlock: true}}
 	row.Entry.TogglePin(now)
 
 	row.Entry.Snooze(now.Add(time.Hour))
 	require.Equal(t, triage.SectionSnoozed, row.Section(now, false))
 
-	row.Entry.Wake(row.Agent, now)
+	row.Entry.Revive(row.Agent, now)
 	require.Equal(t, triage.SectionPinned, row.Section(now, false))
 }
 

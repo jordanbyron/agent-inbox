@@ -441,7 +441,7 @@ func TestARestoreHoldsUntilANewPullRequestResolves(t *testing.T) {
 	agent := triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{merged, second}}
 	var entry triage.Entry
 	entry.Settle(now)
-	entry.Wake(agent, now.Add(time.Minute))
+	entry.Revive(agent, now.Add(time.Minute))
 
 	agent.Status = triage.StatusWorking
 	entry.Observe(agent, now.Add(2*time.Minute))
