@@ -1,6 +1,7 @@
 package watcher
 
 import (
+	"cmp"
 	"path/filepath"
 	"slices"
 	"time"
@@ -59,10 +60,8 @@ func snapshotRow(a agent, r triage.Row, name string, prs []state.PullRequest) sn
 // or launch name), else the title its status reports, else its directory's
 // name. The harness's name is the last resort, so no row is blank.
 func label(name, title, dir, harness string) string {
-	for _, l := range []string{name, title} {
-		if l != "" {
-			return l
-		}
+	if l := cmp.Or(name, title); l != "" {
+		return l
 	}
 	if dir != "" {
 		return filepath.Base(dir)
