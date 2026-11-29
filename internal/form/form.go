@@ -231,7 +231,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // refresh catches up on what follows from the Directory and Harness fields.
 // It runs here rather than when drawing, since it reads the filesystem.
 func (m *Model) refresh() {
-	if dir := m.directory(); dir != m.repoFor {
+	if dir := m.dir.Dir(); dir != m.repoFor {
 		was := m.inRepo
 		m.repoFor = dir
 		m.inRepo = m.opts.InRepo(dir)
@@ -244,11 +244,11 @@ func (m *Model) refresh() {
 	}
 	if _, open := m.menuQuery(); open {
 		r := m.recipe()
-		key := r.Name + "\x00" + m.directory()
+		key := r.Name + "\x00" + m.dir.Dir()
 		if key != m.commandsFor {
 			m.commandsFor = key
 			m.commands = slash.List(slash.Where{
-				Dirs: r.Commands, Project: m.directory(), Home: m.opts.Home, Plugins: r.App == "claude-code",
+				Dirs: r.Commands, Project: m.dir.Dir(), Home: m.opts.Home, Plugins: r.App == "claude-code",
 			})
 		}
 	}
@@ -309,10 +309,6 @@ func (m *Model) chooseHarness() {
 	}
 }
 
-func (m Model) directory() string {
-	return m.dir.Dir()
-}
-
 func isDir(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && info.IsDir()
@@ -337,7 +333,7 @@ func (m *Model) submit(showTab bool) tea.Cmd {
 		Prompt:      strings.TrimSpace(m.prompt.Expand(m.mention)),
 		Harness:     m.recipe().Name,
 		Name:        strings.TrimSpace(m.name.String()),
-		Dir:         m.directory(),
+		Dir:         m.dir.Dir(),
 		Session:     m.choices[fieldSession].value(),
 		Model:       m.choices[fieldModel].value(),
 		Effort:      m.choices[fieldEffort].value(),
