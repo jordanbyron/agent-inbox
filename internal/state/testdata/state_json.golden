@@ -1,0 +1,63 @@
+{
+  "version": 2,
+  "records": {
+    "a1": {
+      "harness": "claude",
+      "session_id": "0b6c7f9e",
+      "name": "fix \u003cthe\u003e \u0026 spec",
+      "title": "Fix the flaky billing spec",
+      "dir": "/src/app",
+      "worktree": "/src/app/.worktrees/fix-the-spec",
+      "branch": "fix-the-spec",
+      "parent": "a0",
+      "rex_session": "work",
+      "began": 1790000000
+    },
+    "a2": {
+      "harness": "codex",
+      "name": "n",
+      "dir": "/d",
+      "rex_session": "work"
+    }
+  },
+  "entries": {
+    "a1": {
+      "alias": "flaky",
+      "wake_at": 1790003600,
+      "until_woken": true,
+      "last_state": "done",
+      "state_since": 1790000120,
+      "pinned_at": 1790000180,
+      "settled_at": 1790000240,
+      "acknowledged_at": 1790000300,
+      "last_visited_at": 1790000360,
+      "revived_at": 1790000420,
+      "revived_prs": [
+        "https://github.com/o/r/pull/7"
+      ],
+      "pr_health": "FAILING"
+    },
+    "a2": {}
+  },
+  "pull_requests": {
+    "a1": [
+      {
+        "url": "https://github.com/o/r/pull/7",
+        "number": 7,
+        "title": "Retry the \u003cupload\u003e",
+        "state": "MERGED",
+        "health": "CLEAN",
+        "resolved_at": 1790000480,
+        "source": "capture"
+      },
+      {
+        "url": "https://github.com/o/r/pull/8",
+        "source": "branch"
+      }
+    ]
+  },
+  "adopted": {
+    "block:review": "a1"
+  },
+  "last_dir": "/src"
+}
