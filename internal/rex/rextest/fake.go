@@ -267,10 +267,7 @@ func (f *Fake) SetDir(sessionID, blockID, dir string) error {
 func (f *Fake) GoAway() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	for _, st := range f.streams {
-		st.end(rex.ErrStreamEnded)
-	}
-	f.streams = nil
+	f.endStreams()
 }
 
 // Shutdown stops the server: every open stream ends as GoAway ends it, and
@@ -279,6 +276,11 @@ func (f *Fake) Shutdown() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.down = true
+	f.endStreams()
+}
+
+// endStreams ends every open stream; the caller holds f.mu.
+func (f *Fake) endStreams() {
 	for _, st := range f.streams {
 		st.end(rex.ErrStreamEnded)
 	}
