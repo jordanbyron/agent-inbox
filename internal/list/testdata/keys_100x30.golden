@@ -1,0 +1,30 @@
+ ▌ agent-inbox   ★ 1  ● 7  ✻ 2  ◌ 1  z 2  ◦ 3                                                       
+                                                                                                    
+ ▎ PINNED ─────────────────────────┌ Help · v1.4.0 ────────────┐──────────────────────────────── 1  
+ ▶ ✓ release notes for v2          │  j/k    move              │ #912 open · changes requested  app 
+       ↳ Drafted notes for 14 merge│  gg/G   top / bottom      │                                    
+                                   │  ^d/^u  half page         │                                    
+ ▎ NEEDS YOU ──────────────────────│  ^f/^b  page              │──────────────────────────────── 7  
+ ● ? fix the login redirect loop   │  ⇥/⇧⇥   section           │n · 12s · #901 open · ✗ checks  app 
+       ↳ Bash: rm -rf node_modules │  ⏎/l    show              │                                    
+   ✓ migrate billing to the new que│  n      new agent         │    done · 50m · #77 draft  billing 
+       ↳ Split the work across thre│  t      pin               │                                    
+ ● ?   queue names                 │  s      snooze            │ question · codex · 5m  queue-names 
+         ↳ Which queue should invoi│  u      wake              │                                    
+   ◦   audit the old cron jobs     │  a      alias             │            closed · 1h  cron-audit 
+   ⠋   port the retry worker       │  x      settle            │         working · 1m  retry-worker 
+         ↳ Running go test ./worker│  ^x     delete            │                                    
+ ● ✗ nightly import                │  o      open PR           │             failed · agy · 1h  etl 
+       ↳ exit status 1: connection │  y      copy PR           │                                    
+ ● ? sync the team calendar        │  P      link PR           │     needs you: auth · 2h  calendar 
+       ↳ Sign in to Google to conti│  za     fold              │                                    
+                                   │  zo/zc  open / close fold │                                    
+ ▎ ACTIVE ─────────────────────────│  /      filter            │──────────────────────────────── 6  
+   · claude                        │  esc    clear filter      │             starting · 5s  scratch 
+       ↳ ~/scratch                 │  q      quit              │                                    
+   ⠋ Explain why the flaky spec in │                           │ on C…  working · 50s  claude-inbox 
+       ↳ Reading spec/poller_spec.r│  ?  close                 │                                    
+   ◌ deploy preview                └───────────────────────────┘        waiting · codex · 10m  site 
+       ↳ Waiting on 2 background shells                                                             
+ ● ✓ 🚀 launch checklist for the mobile beta              done · 2m · #230 open · conflicts  mobile 
+ ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  o PR  x settle  za fold  / filter  q quit

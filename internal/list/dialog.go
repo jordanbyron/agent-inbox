@@ -17,7 +17,7 @@ const dialogWidth = 44
 
 // A dialog claims every key until press clears m.dialog.
 type dialog interface {
-	view(screenWidth int) []string
+	view(screenWidth, screenHeight int) []string
 	press(m *Model, msg tea.KeyPressMsg) tea.Cmd
 }
 
@@ -61,7 +61,7 @@ type snoozeMenu struct {
 	key string
 }
 
-func (d snoozeMenu) view(screenWidth int) []string {
+func (d snoozeMenu) view(screenWidth, _ int) []string {
 	var lines []string
 	for _, c := range snoozeChoices {
 		lines = append(lines, "  "+theme.KeyName(c.key)+"  "+c.label)
@@ -107,7 +107,7 @@ type confirmDelete struct {
 	family bool
 }
 
-func (d confirmDelete) view(screenWidth int) []string {
+func (d confirmDelete) view(screenWidth, _ int) []string {
 	outer := boxWidth(screenWidth, dialogWidth)
 	lines := []string{"  Delete " + theme.Truncate(d.label, outer-4-theme.Width("  Delete ?")) + "?"}
 	if d.family {
@@ -163,7 +163,7 @@ func newPrompt(kind promptKind, key, value string) *prompt {
 	return &prompt{kind: kind, key: key, input: newInput(value, promptInputWidth)}
 }
 
-func (d *prompt) view(screenWidth int) []string {
+func (d *prompt) view(screenWidth, _ int) []string {
 	outer := boxWidth(screenWidth, dialogWidth)
 	lines := []string{
 		promptQuestions[d.kind], "",
@@ -223,7 +223,7 @@ func newPicker(verb pickVerb, prs []state.PullRequest) picker {
 	return picker{verb: verb, prs: prs[:min(len(prs), 9)]}
 }
 
-func (d picker) view(screenWidth int) []string {
+func (d picker) view(screenWidth, _ int) []string {
 	lines := d.lines()
 	fit := dialogWidth
 	for _, line := range lines {

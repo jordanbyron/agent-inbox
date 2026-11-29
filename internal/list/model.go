@@ -328,6 +328,8 @@ func (m *Model) perform(a action) tea.Cmd {
 		return m.openForm()
 	case actionFilter:
 		m.filtering = true
+	case actionKeys:
+		m.dialog = cheatSheet{version: m.version, modal: m.modal}
 	case actionEscape:
 		if m.modal && m.filter.Value() == "" {
 			return tea.Quit
@@ -692,7 +694,7 @@ func (m Model) render() string {
 	lines = append(lines, m.pill()...)
 	lines = append(lines, m.footer())
 	if m.dialog != nil {
-		lines = overlay(lines, m.dialog.view(m.width), m.width)
+		lines = overlay(lines, m.dialog.view(m.width, len(lines)), m.width)
 	}
 	return strings.Join(lines, "\n")
 }

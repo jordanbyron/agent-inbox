@@ -131,6 +131,8 @@ func (m Model) footer() string {
 		if m.modal {
 			hints = append(hints, theme.KeyName("esc")+" "+theme.Dim("close"))
 		}
+		// The cheat sheet leads, where a narrow pane won't cut it off.
+		hints = append(hints, theme.KeyName("?")+" "+theme.Dim("help"))
 		for _, b := range bindings {
 			if b.footerKey == "" || (m.modal && b.action == actionQuit) {
 				continue
@@ -138,6 +140,10 @@ func (m Model) footer() string {
 			hints = append(hints, theme.KeyName(b.footerKey)+" "+theme.Dim(b.footerHelp))
 		}
 		text = " " + strings.Join(hints, "  ")
+	}
+	// The version takes the right end only when nothing else gives way for it.
+	if version := theme.Dim(m.version) + " "; m.version != "" && theme.Width(text)+2+theme.Width(version) <= m.width {
+		return theme.Pad(text, m.width-theme.Width(version)) + version
 	}
 	return theme.Pad(text, m.width)
 }

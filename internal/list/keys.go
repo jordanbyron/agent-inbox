@@ -38,6 +38,7 @@ const (
 	actionEscape
 	actionRelaunch
 	actionUpgrade
+	actionKeys
 	actionQuit
 )
 
@@ -64,13 +65,13 @@ var bindings = []binding{
 	{keys: []string{"t"}, action: actionTogglePin, footerKey: "t", footerHelp: "pin"},
 	{keys: []string{"s"}, action: actionSnooze, footerKey: "s", footerHelp: "snooze"},
 	{keys: []string{"u"}, action: actionWake, footerKey: "u", footerHelp: "wake"},
-	{keys: []string{"a"}, action: actionAlias, footerKey: "a", footerHelp: "alias"},
+	{keys: []string{"a"}, action: actionAlias},
 	{keys: []string{"o"}, action: actionOpenPullRequest, footerKey: "o", footerHelp: "PR"},
 	{keys: []string{"y"}, action: actionCopyPullRequest},
 	{keys: []string{"P"}, action: actionLinkPullRequest},
 	{keys: []string{"x"}, action: actionSettle, footerKey: "x", footerHelp: "settle"},
 	{keys: []string{"ctrl+x"}, action: actionDelete},
-	{keys: []string{"tab"}, action: actionNextSection, footerKey: "⇥", footerHelp: "section"},
+	{keys: []string{"tab"}, action: actionNextSection},
 	{keys: []string{"shift+tab"}, action: actionPrevSection},
 	{keys: []string{"z a"}, action: actionFoldToggle, footerKey: "za", footerHelp: "fold"},
 	{keys: []string{"z o"}, action: actionFoldOpen},
@@ -79,6 +80,7 @@ var bindings = []binding{
 	{keys: []string{"esc"}, action: actionEscape},
 	{keys: []string{"R"}, action: actionRelaunch},
 	{keys: []string{"U"}, action: actionUpgrade},
+	{keys: []string{"?"}, action: actionKeys},
 	{keys: []string{"q", "ctrl+c"}, action: actionQuit, footerKey: "q", footerHelp: "quit"},
 }
 
