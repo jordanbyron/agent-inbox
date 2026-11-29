@@ -4,7 +4,7 @@ package triage
 
 import "time"
 
-// Status is an agent's state in OSC 7501's words, plus starting.
+// Status is what an agent reports, in OSC 7501's words, plus starting.
 type Status string
 
 // The statuses an agent reports. Starting means it has reported none yet.

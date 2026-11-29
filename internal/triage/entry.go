@@ -13,7 +13,11 @@ type Entry struct {
 	Alias      string        `json:"alias,omitempty"`
 	WakeAt     unixtime.Time `json:"wake_at,omitzero"`
 	UntilWoken bool          `json:"until_woken,omitempty"`
-	LastStatus Status        `json:"last_state,omitempty"`
+	// LastStatus keeps the key last_state from before status and state were
+	// told apart; renaming it would take a new format version.
+	LastStatus Status `json:"last_state,omitempty"`
+	// StateSince is when the status or the headline pull request's health
+	// last changed. Both make up the agent's state.
 	StateSince unixtime.Time `json:"state_since,omitzero"`
 	PinnedAt   unixtime.Time `json:"pinned_at,omitzero"`
 	SettledAt  unixtime.Time `json:"settled_at,omitzero"`
