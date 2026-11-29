@@ -19,15 +19,10 @@ type world struct {
 	apps map[string][]string
 	// showing is the tab each app last displayed. An app with none yet
 	// shows nothing as far as the watcher knows.
-	showing map[string]tab
+	showing map[string]rex.Tab
 	// heard holds the apps that have displayed a tab since this picture
 	// was scanned. Until every app has, what they show is a guess.
 	heard map[string]bool
-}
-
-type tab struct {
-	sessionID string
-	windowID  string
 }
 
 type session struct {
@@ -50,7 +45,7 @@ type block struct {
 }
 
 func newWorld() *world {
-	return &world{sessions: map[string]*session{}, apps: map[string][]string{}, showing: map[string]tab{}, heard: map[string]bool{}}
+	return &world{sessions: map[string]*session{}, apps: map[string][]string{}, showing: map[string]rex.Tab{}, heard: map[string]bool{}}
 }
 
 // setView replaces what is known of a session's windows with view. A block
@@ -121,12 +116,12 @@ func (w *world) removeWindow(sessionID, windowID string) {
 		return
 	}
 	maps.DeleteFunc(s.blocks, func(_ string, b *block) bool { return b.windowID == windowID })
-	maps.DeleteFunc(w.showing, func(_ string, t tab) bool { return t == tab{sessionID, windowID} })
+	maps.DeleteFunc(w.showing, func(_ string, t rex.Tab) bool { return t == rex.Tab{SessionID: sessionID, WindowID: windowID} })
 }
 
 func (w *world) removeSession(sessionID string) {
 	delete(w.sessions, sessionID)
-	maps.DeleteFunc(w.showing, func(_ string, t tab) bool { return t.sessionID == sessionID })
+	maps.DeleteFunc(w.showing, func(_ string, t rex.Tab) bool { return t.SessionID == sessionID })
 }
 
 func (w *world) setApps(apps []rex.App) {
@@ -134,7 +129,7 @@ func (w *world) setApps(apps []rex.App) {
 	for _, app := range apps {
 		w.apps[app.ClientID] = app.SessionIDs
 	}
-	maps.DeleteFunc(w.showing, func(clientID string, _ tab) bool { return !w.isApp(clientID) })
+	maps.DeleteFunc(w.showing, func(clientID string, _ rex.Tab) bool { return !w.isApp(clientID) })
 	maps.DeleteFunc(w.heard, func(clientID string, _ bool) bool { return !w.isApp(clientID) })
 }
 
@@ -148,13 +143,13 @@ func (w *world) keepShowing(before *world) {
 	}
 }
 
-func (w *world) hasWindow(t tab) bool {
-	s := w.sessions[t.sessionID]
+func (w *world) hasWindow(t rex.Tab) bool {
+	s := w.sessions[t.SessionID]
 	if s == nil {
 		return false
 	}
 	for _, b := range s.blocks {
-		if b.windowID == t.windowID {
+		if b.windowID == t.WindowID {
 			return true
 		}
 	}
@@ -168,7 +163,7 @@ func (w *world) sized(sessionID, blockID, clientID string) bool {
 	if b == nil {
 		return false
 	}
-	w.showing[clientID] = tab{sessionID: sessionID, windowID: b.windowID}
+	w.showing[clientID] = rex.Tab{SessionID: sessionID, WindowID: b.windowID}
 	w.heard[clientID] = true
 	return true
 }
@@ -200,7 +195,7 @@ func (w *world) isApp(clientID string) bool {
 // changes don't move the server's active window.
 func (w *world) shown(sessionID, windowID string) bool {
 	for _, t := range w.showing {
-		if t.sessionID == sessionID && t.windowID == windowID {
+		if t.SessionID == sessionID && t.WindowID == windowID {
 			return true
 		}
 	}

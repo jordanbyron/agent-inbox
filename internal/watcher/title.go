@@ -21,7 +21,7 @@ type titleJob struct {
 
 // titleJob is the job for a, and false for an agent whose harness gives
 // no titles or whose tab is closed.
-func (w *watcher) titleJob(a agent) (titleJob, bool) {
+func (w *watcher) titleJob(a sighting) (titleJob, bool) {
 	if !a.live() || !a.launched || a.record.SessionID == "" {
 		return titleJob{}, false
 	}

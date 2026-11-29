@@ -20,7 +20,7 @@ type settling struct {
 // toAutoSettle returns every family whose work has landed. Only a launched
 // root can settle its family: a found agent has no start time, so none of
 // its pull requests can be known to be its own.
-func toAutoSettle(agents []agent, st *state.State, now time.Time) []settling {
+func toAutoSettle(agents []sighting, st *state.State, now time.Time) []settling {
 	var out []settling
 	for _, fam := range families(agents, st) {
 		members := fam.members()
@@ -28,7 +28,7 @@ func toAutoSettle(agents []agent, st *state.State, now time.Time) []settling {
 		// anyWorking catches a block whose root is blocked while a
 		// sub-agent record in the same block is still working; triage only
 		// sees the rolled-up blocked status.
-		if !root.launched || !root.live() || slices.ContainsFunc(members, agent.anyWorking) {
+		if !root.launched || !root.live() || slices.ContainsFunc(members, sighting.anyWorking) {
 			continue
 		}
 		shown := false

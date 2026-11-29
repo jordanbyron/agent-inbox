@@ -37,7 +37,7 @@ type watcher struct {
 
 	world  *world
 	st     *state.State
-	agents []agent
+	agents []sighting
 	rec    recorder
 	// statuses are the live agents' statuses at the last observation, to
 	// tell when one finishes a turn.
@@ -305,7 +305,7 @@ func (w *watcher) recordAndAct(ctx context.Context, now time.Time) {
 // reports whether it could.
 func (w *watcher) record(ctx context.Context, now time.Time) bool {
 	found := w.found
-	var agents []agent
+	var agents []sighting
 	var obs observation
 	err := w.update(func(st *state.State) {
 		agents = collectAgents(w.world, st, w.cfg.Recipes)
@@ -373,7 +373,7 @@ func (w *watcher) queueTurnEnds() {
 
 // findJob looks in a launched agent's worktree, which knows its branches
 // exactly, and on any other agent's screen.
-func findJob(a agent) job {
+func findJob(a sighting) job {
 	if a.launched && a.record.Worktree != "" {
 		return branchJob{key: a.key, worktree: a.record.Worktree}
 	}

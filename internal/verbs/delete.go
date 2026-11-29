@@ -27,11 +27,11 @@ func (in *Inbox) Delete(ctx context.Context, t Target) (a Agent, members int, er
 	return in.deleteFamily(ctx, st, all, rootAgent(st, target))
 }
 
-func (in *Inbox) deleteFamily(ctx context.Context, st *state.State, all places, top agent) (Agent, int, error) {
+func (in *Inbox) deleteFamily(ctx context.Context, st *state.State, all places, top resolved) (Agent, int, error) {
 	members := familyAgents(st, top)
 	a := describe(st, top)
 
-	var worktrees []agent
+	var worktrees []resolved
 	for _, m := range members {
 		if m.record.Worktree == "" {
 			continue

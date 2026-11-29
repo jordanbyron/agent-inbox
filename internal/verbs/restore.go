@@ -45,7 +45,7 @@ func (in *Inbox) Open(ctx context.Context, t Target) (Agent, error) {
 		return Agent{}, err
 	}
 	if p, running := all.placeOf(target); running {
-		return describe(st, target), in.Rex.Show(ctx, p.session, p.block)
+		return describe(st, target), in.Rex.Show(ctx, p.SessionID, p.BlockID)
 	}
 	if !target.launched {
 		return Agent{}, fmt.Errorf("%s has no block to show", target.key)
@@ -57,14 +57,14 @@ func (in *Inbox) Open(ctx context.Context, t Target) (Agent, error) {
 	return a, in.Rex.Show(ctx, started.SessionID, started.BlockID)
 }
 
-func (in *Inbox) restore(ctx context.Context, a agent) (Agent, error) {
+func (in *Inbox) restore(ctx context.Context, a resolved) (Agent, error) {
 	out, _, err := in.resume(ctx, a)
 	return out, err
 }
 
 // resume never starts the agent anywhere but its own directory: a harness
 // resumed elsewhere would find no conversation, or the wrong one.
-func (in *Inbox) resume(ctx context.Context, a agent) (Agent, rex.Started, error) {
+func (in *Inbox) resume(ctx context.Context, a resolved) (Agent, rex.Started, error) {
 	rec := a.record
 	r, ok := in.Config.Recipes.Named(rec.Harness)
 	if !ok {

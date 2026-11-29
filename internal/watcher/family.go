@@ -10,13 +10,13 @@ import (
 
 // family is a root agent and every agent it started, however deep.
 type family struct {
-	root agent
+	root sighting
 	// children preserve the order of the agents slice (key order).
-	children []agent
+	children []sighting
 }
 
-func (f family) members() []agent {
-	return append([]agent{f.root}, f.children...)
+func (f family) members() []sighting {
+	return append([]sighting{f.root}, f.children...)
 }
 
 // triage builds the triage.Family and per-member triage.Row slice for f.
@@ -32,13 +32,13 @@ func (f family) triage(st *state.State) (triage.Family, []triage.Row) {
 
 // families groups agents under their roots in st. An agent whose root is
 // missing from agents heads its own family rather than disappearing.
-func families(agents []agent, st *state.State) []family {
-	byKey := map[string]agent{}
+func families(agents []sighting, st *state.State) []family {
+	byKey := map[string]sighting{}
 	for _, a := range agents {
 		byKey[a.key] = a
 	}
 	var order []string
-	children := map[string][]agent{}
+	children := map[string][]sighting{}
 	for _, a := range agents {
 		root := st.Root(a.key)
 		if _, ok := byKey[root]; !ok {
@@ -64,7 +64,7 @@ func families(agents []agent, st *state.State) []family {
 // on its own, so moving it into a tab later doesn't hand it over, and it
 // goes back to being on its own when the agent that took it closes, rather
 // than follow it into Settled or pass to whichever agent is left.
-func adopt(st *state.State, agents []agent) {
+func adopt(st *state.State, agents []sighting) {
 	live := map[string]bool{}
 	for _, a := range agents {
 		if a.live() {

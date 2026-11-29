@@ -39,9 +39,9 @@ var Label = label
 // FamilyKeys runs families on agents with the given keys and returns each
 // resulting family's member keys, root first.
 func FamilyKeys(keys []string, st *state.State) [][]string {
-	agents := make([]agent, len(keys))
+	agents := make([]sighting, len(keys))
 	for i, k := range keys {
-		agents[i] = agent{key: k}
+		agents[i] = sighting{key: k}
 	}
 	var out [][]string
 	for _, f := range families(agents, st) {
@@ -65,9 +65,9 @@ type Placed struct {
 
 // Adopt runs adopt on st with the agents placed.
 func Adopt(st *state.State, placed []Placed) {
-	agents := make([]agent, len(placed))
+	agents := make([]sighting, len(placed))
 	for i, p := range placed {
-		a := agent{key: p.Key, launched: p.Launched, sessionID: "s"}
+		a := sighting{key: p.Key, launched: p.Launched, sessionID: "s"}
 		if p.Launched {
 			a.record.Dir = p.Dir
 		}
