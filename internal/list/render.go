@@ -129,15 +129,15 @@ func (m Model) footer() string {
 		var hints []string
 		// A modal says how to close it first, where a narrow layer won't cut it off.
 		if m.modal {
-			hints = append(hints, theme.KeyName("esc")+" "+theme.Dim("close"))
+			hints = append(hints, theme.Hint("esc", "close"))
 		}
 		// The cheat sheet leads, where a narrow pane won't cut it off.
-		hints = append(hints, theme.KeyName("?")+" "+theme.Dim("help"))
+		hints = append(hints, theme.Hint("?", "help"))
 		for _, b := range bindings {
 			if b.footerKey == "" || (m.modal && b.action == actionQuit) {
 				continue
 			}
-			hints = append(hints, theme.KeyName(b.footerKey)+" "+theme.Dim(b.footerHelp))
+			hints = append(hints, theme.Hint(b.footerKey, b.footerHelp))
 		}
 		text = " " + strings.Join(hints, "  ")
 	}
