@@ -20,20 +20,20 @@ func TestObserve(t *testing.T) {
 		want   triage.Entry
 	}{
 		{
-			name:  "a first sighting records the state and when it began",
+			name:  "a first sighting records the status and when it began",
 			agent: triage.Agent{Status: triage.StatusWorking},
 			at:    now,
 			want:  triage.Entry{LastStatus: triage.StatusWorking, StateSince: unixtime.At(now)},
 		},
 		{
-			name:   "the same state leaves state since alone",
+			name:   "the same status leaves state since alone",
 			before: triage.Entry{LastStatus: triage.StatusWorking, StateSince: unixtime.At(now)},
 			agent:  triage.Agent{Status: triage.StatusWorking},
 			at:     now.Add(100 * time.Second),
 			want:   triage.Entry{LastStatus: triage.StatusWorking, StateSince: unixtime.At(now)},
 		},
 		{
-			name:   "a new state moves state since",
+			name:   "a new status moves state since",
 			before: triage.Entry{LastStatus: triage.StatusWorking, StateSince: unixtime.At(now)},
 			agent:  triage.Agent{Status: triage.StatusDone},
 			at:     now.Add(200 * time.Second),

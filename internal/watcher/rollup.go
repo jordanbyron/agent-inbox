@@ -16,7 +16,7 @@ type rolled struct {
 }
 
 // rollUp sums a block's status records into one row's status. Rex does no
-// roll-up of child records, so this is the only place a sub-agent's state
+// roll-up of child records, so this is the only place a sub-agent's status
 // reaches its row. A block with no records yet is starting.
 //
 // The root record gives the kind, msg and title, except when a child is
@@ -26,12 +26,12 @@ func rollUp(records []rex.StatusRecord) rolled {
 	root, hasRoot := rootRecord(records)
 	r := rolled{status: triage.StatusStarting, kind: root.Kind, msg: root.Msg, title: root.Title}
 	if hasRoot {
-		r.status = stateOf(root)
+		r.status = statusOf(root)
 	}
 
 	var needsYou *rex.StatusRecord
 	for i, rec := range records {
-		switch stateOf(rec) {
+		switch statusOf(rec) {
 		case triage.StatusWorking:
 			r.anyWorking = true
 		case triage.StatusBlocked, triage.StatusError:
@@ -43,7 +43,7 @@ func rollUp(records []rex.StatusRecord) rolled {
 
 	switch {
 	case needsYou != nil:
-		r.status = stateOf(*needsYou)
+		r.status = statusOf(*needsYou)
 		if needsYou.ID != "" {
 			r.kind, r.msg = needsYou.Kind, needsYou.Msg
 		}
@@ -55,8 +55,8 @@ func rollUp(records []rex.StatusRecord) rolled {
 }
 
 func outranks(rec, other rex.StatusRecord) bool {
-	if stateOf(rec) != stateOf(other) {
-		return stateOf(rec) == triage.StatusError
+	if statusOf(rec) != statusOf(other) {
+		return statusOf(rec) == triage.StatusError
 	}
 	return rec.ID == ""
 }
@@ -70,9 +70,9 @@ func rootRecord(records []rex.StatusRecord) (rex.StatusRecord, bool) {
 	return rex.StatusRecord{}, false
 }
 
-// stateOf reads a record's state. OSC 7501 has only the five words; a state
+// statusOf reads a record's status. OSC 7501 has only the five words; a status
 // this build doesn't know reads as idle, which asks nothing of you.
-func stateOf(rec rex.StatusRecord) triage.Status {
+func statusOf(rec rex.StatusRecord) triage.Status {
 	switch s := triage.Status(rec.State); s {
 	case triage.StatusIdle, triage.StatusWorking, triage.StatusDone, triage.StatusBlocked, triage.StatusError:
 		return s

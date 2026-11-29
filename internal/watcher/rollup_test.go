@@ -27,7 +27,7 @@ func TestRollUp(t *testing.T) {
 			want: watcher.Rolled{Status: triage.StatusStarting},
 		},
 		{
-			name:    "the root alone gives the state, msg and title",
+			name:    "the root alone gives the status, msg and title",
 			records: []rex.StatusRecord{root("idle")},
 			want:    watcher.Rolled{Status: triage.StatusIdle, Msg: "root says", Title: "Fix login"},
 		},
@@ -83,7 +83,7 @@ func TestRollUp(t *testing.T) {
 			want:    watcher.Rolled{Status: triage.StatusStarting},
 		},
 		{
-			name:    "a state this build doesn't know reads as idle",
+			name:    "a status this build doesn't know reads as idle",
 			records: []rex.StatusRecord{root("thinking")},
 			want:    watcher.Rolled{Status: triage.StatusIdle, Msg: "root says", Title: "Fix login"},
 		},
