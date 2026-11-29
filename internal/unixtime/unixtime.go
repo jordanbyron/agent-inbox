@@ -8,9 +8,15 @@ import (
 	"time"
 )
 
-// Time is a time kept to the second. It writes as Unix seconds, the zero
-// Time as 0, so a field tagged omitzero leaves it out.
+// Time is a time kept to the second. It writes as Unix seconds, and a
+// field tagged omitzero leaves it out when IsZero reports true.
 type Time struct{ time.Time }
+
+// IsZero reports whether t writes as 0. The Unix epoch does too, and reads
+// back as the zero Time, so it counts as zero to match.
+func (t Time) IsZero() bool {
+	return t.Time.IsZero() || t.Unix() == 0
+}
 
 // At returns t to the second, so a rule that compares two Times reads the
 // same before and after a save.

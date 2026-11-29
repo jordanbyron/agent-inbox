@@ -47,25 +47,41 @@ func goldenSnapshot(t *testing.T) snapshot.Snapshot {
 		Parent:   "root",
 		Closed:   true,
 	}
-	row := reflect.ValueOf(full)
-	for i := range row.NumField() {
-		require.False(t, row.Field(i).IsZero(), "Row.%s is unset, so the golden files miss it", row.Type().Field(i).Name)
-	}
 	snap := snapshot.New("v1.2.3", map[triage.Section][]snapshot.Row{
 		triage.SectionNeedsYou: {full},
 		triage.SectionActive:   {{Key: "b2", Label: "b2", Harness: "claude", Status: triage.StatusStarting}},
 	}, snapshot.SortDefault)
 	snap.Latest = "v1.3.0"
+	requireEveryField(t, full)
+	requireEveryField(t, snap)
+	requireEveryField(t, snap.Sections[0])
 	return snap
+}
+
+// requireEveryField makes a field added to the type fail here until the
+// golden files cover it.
+func requireEveryField(t *testing.T, v any) {
+	t.Helper()
+	val := reflect.ValueOf(v)
+	for i := range val.NumField() {
+		require.False(t, val.Field(i).IsZero(), "%s.%s is unset", val.Type().Name(), val.Type().Field(i).Name)
+	}
 }
 
 func TestSnapshotFileGolden(t *testing.T) {
 	dir := t.TempDir()
-	require.NoError(t, state.New(dir).WriteSnapshot(goldenSnapshot(t), time.Unix(1_790_000_000, 0)))
+	store := state.New(dir)
+	snap := goldenSnapshot(t)
+	require.NoError(t, store.WriteSnapshot(snap, time.Unix(1_790_000_000, 0)))
 
 	data, err := os.ReadFile(filepath.Join(dir, "snapshot.json"))
 	require.NoError(t, err)
 	golden.Require(t, "snapshot_json", string(data))
+
+	var back snapshot.Snapshot
+	_, err = store.ReadSnapshot(&back)
+	require.NoError(t, err)
+	require.Equal(t, snap, back)
 }
 
 func TestRowsJSONGolden(t *testing.T) {

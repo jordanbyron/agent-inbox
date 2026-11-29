@@ -77,9 +77,15 @@ func TestStateFileGolden(t *testing.T) {
 		Adopted:      map[string]string{"block:review": "a1"},
 		LastDir:      "/src",
 	}
-	require.NoError(t, state.New(dir).Update(replaceWith(st)))
+	requireEveryField(t, *st)
+	store := state.New(dir)
+	require.NoError(t, store.Update(replaceWith(st)))
 
 	data, err := os.ReadFile(filepath.Join(dir, "state.json"))
 	require.NoError(t, err)
 	golden.Require(t, "state_json", string(data))
+
+	back, err := store.Read()
+	require.NoError(t, err)
+	require.Equal(t, st, back)
 }
