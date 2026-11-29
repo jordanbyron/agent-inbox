@@ -71,9 +71,9 @@ func (e *Entry) SnoozeUntilWoken() {
 	e.UntilWoken = true
 }
 
-// Wake ends a snooze and a settle, and holds off auto-settle until a pull
+// Revive ends a snooze and a settle, and holds off auto-settle until a pull
 // request resolves that had not resolved by now.
-func (e *Entry) Wake(a Agent, now time.Time) {
+func (e *Entry) Revive(a Agent, now time.Time) {
 	e.clearSnooze()
 	e.SettledAt = unixtime.Time{}
 	e.RevivedAt = unixtime.At(now)
@@ -86,7 +86,7 @@ func (e *Entry) Wake(a Agent, now time.Time) {
 }
 
 // Settle records when the agent was settled, ending any snooze and any
-// earlier wake. The section follows the block, which the caller closes.
+// earlier revival. The section follows the block, which the caller closes.
 func (e *Entry) Settle(now time.Time) {
 	e.SettledAt = unixtime.At(now)
 	e.clearSnooze()

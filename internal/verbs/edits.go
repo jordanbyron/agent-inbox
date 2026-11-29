@@ -61,7 +61,7 @@ func (in *Inbox) Wake(ctx context.Context, t Target) (a Agent, restored bool, er
 		}
 	}
 	a, err = in.edit(rootAgent(st, target), func(e *triage.Entry, prs []triage.PullRequest) {
-		e.Wake(triage.Agent{PullRequests: prs}, in.Now())
+		e.Revive(triage.Agent{PullRequests: prs}, in.Now())
 	})
 	return a, false, err
 }

@@ -207,7 +207,7 @@ func TestSweepKeepsAFamilyThatChangedSinceItLooked(t *testing.T) {
 				startTab(t, in, "a1")
 				require.NoError(t, in.Store.Update(func(st *state.State) error {
 					e := st.Entries["a1"]
-					e.Wake(triage.Agent{}, now)
+					e.Revive(triage.Agent{}, now)
 					st.Entries["a1"] = e
 					return nil
 				}))

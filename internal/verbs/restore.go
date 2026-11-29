@@ -115,7 +115,7 @@ func (in *Inbox) resume(ctx context.Context, a agent) (Agent, rex.Started, error
 		rec.RexSession = started.SessionID
 		st.Records[a.key] = rec
 		st.EditEntry(a.key, func(e *triage.Entry) {
-			e.Wake(triage.Agent{PullRequests: st.FamilyPullRequests(a.key)}, in.Now())
+			e.Revive(triage.Agent{PullRequests: st.FamilyPullRequests(a.key)}, in.Now())
 		})
 		out = describe(st, a)
 		return nil
