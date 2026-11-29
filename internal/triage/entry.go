@@ -34,7 +34,7 @@ type Entry struct {
 	PRHealth Health `json:"pr_health,omitempty"`
 }
 
-// Observe records what the agent is doing now: a change of state or of
+// Observe records what the agent is doing now: a change of status or of
 // pull request trouble, and the end of any snooze that change or the clock
 // brings.
 func (e *Entry) Observe(a Agent, now time.Time) {
