@@ -155,7 +155,7 @@ func tick() tea.Cmd {
 	return tea.Tick(reloadEvery, func(time.Time) tea.Msg { return tickMsg{} })
 }
 
-// Update handles a key, a resize, a reload or a tick.
+// Update handles a key, a click, a resize, a reload or a tick.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
@@ -180,6 +180,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.spinner, cmd = m.spinner.Update(msg)
 	case tea.KeyPressMsg:
 		cmd = m.press(msg)
+	case tea.MouseClickMsg:
+		cmd = m.click(msg.Mouse())
+	case tea.MouseWheelMsg:
+		m.wheel(msg.Mouse())
 	case doneMsg:
 		cmd = m.finish(msg)
 	case formMsg:
@@ -672,6 +676,7 @@ func (m *Model) scroll() {
 func (m Model) View() tea.View {
 	v := tea.NewView(m.render())
 	v.AltScreen = true
+	v.MouseMode = tea.MouseModeCellMotion
 	return v
 }
 
