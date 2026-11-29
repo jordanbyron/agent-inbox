@@ -152,7 +152,7 @@ func (in *Inbox) editRoot(ctx context.Context, t Target, fn func(*triage.Entry, 
 	return in.edit(rootAgent(st, target), fn)
 }
 
-func (in *Inbox) edit(a agent, fn func(*triage.Entry, []triage.PullRequest)) (Agent, error) {
+func (in *Inbox) edit(a resolved, fn func(*triage.Entry, []triage.PullRequest)) (Agent, error) {
 	var out Agent
 	err := in.Store.Update(func(st *state.State) error {
 		if err := stillThere(st, a); err != nil {
@@ -170,7 +170,7 @@ func (in *Inbox) edit(a agent, fn func(*triage.Entry, []triage.PullRequest)) (Ag
 
 // stillThere catches a delete that landed between reading the state and
 // writing it back, which would otherwise leave an entry with no record.
-func stillThere(st *state.State, a agent) error {
+func stillThere(st *state.State, a resolved) error {
 	if _, ok := st.Records[a.key]; a.launched && !ok {
 		return fmt.Errorf("agent %s was deleted meanwhile", a.key)
 	}

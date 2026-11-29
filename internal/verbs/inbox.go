@@ -78,38 +78,33 @@ type Agent struct {
 	Launched bool
 }
 
-type agent struct {
+// resolved is what a Target resolved to.
+type resolved struct {
 	key      string
 	launched bool
 	record   state.Record
 	row      snapshot.Row
 }
 
-type place struct {
-	session string
-	block   string
-	label   string
-}
-
 type places struct {
-	byBlock map[string]place
-	byLabel map[string]place
+	byBlock map[string]rex.TabBlock
+	byLabel map[string]rex.TabBlock
 	all     []rex.TabBlock
 }
 
-func (in *Inbox) target(ctx context.Context, t Target) (*state.State, agent, error) {
+func (in *Inbox) target(ctx context.Context, t Target) (*state.State, resolved, error) {
 	st, err := in.Store.Read()
 	if err != nil {
-		return nil, agent{}, err
+		return nil, resolved{}, err
 	}
 	a, err := in.resolve(ctx, st, t)
 	return st, a, err
 }
 
-func (in *Inbox) resolve(ctx context.Context, st *state.State, t Target) (agent, error) {
+func (in *Inbox) resolve(ctx context.Context, st *state.State, t Target) (resolved, error) {
 	switch {
 	case t.Key != "" && t.Block != "":
-		return agent{}, errors.New("give an agent or a block, not both")
+		return resolved{}, errors.New("give an agent or a block, not both")
 	case t.Key != "":
 		return in.byKey(st, t.Key)
 	case t.Block != "":
@@ -117,45 +112,45 @@ func (in *Inbox) resolve(ctx context.Context, st *state.State, t Target) (agent,
 	}
 	pane, ok := rex.PaneFromEnv(in.Getenv)
 	if !ok {
-		return agent{}, errors.New("no agent given: name one, pass --block, or run this from an agent's Rex block")
+		return resolved{}, errors.New("no agent given: name one, pass --block, or run this from an agent's Rex block")
 	}
 	return in.byBlock(ctx, st, pane.BlockID)
 }
 
-func (in *Inbox) byKey(st *state.State, key string) (agent, error) {
+func (in *Inbox) byKey(st *state.State, key string) (resolved, error) {
 	if rec, ok := st.Records[key]; ok {
-		return agent{key: key, launched: true, record: rec}, nil
+		return resolved{key: key, launched: true, record: rec}, nil
 	}
 	snap, err := in.snapshot()
 	if err != nil {
-		return agent{}, err
+		return resolved{}, err
 	}
 	if row, ok := snap.Find(key); ok && !row.Launched {
-		return agent{key: key, row: row}, nil
+		return resolved{key: key, row: row}, nil
 	}
-	return agent{}, fmt.Errorf("no agent %q", key)
+	return resolved{}, fmt.Errorf("no agent %q", key)
 }
 
-func (in *Inbox) byBlock(ctx context.Context, st *state.State, blockID string) (agent, error) {
+func (in *Inbox) byBlock(ctx context.Context, st *state.State, blockID string) (resolved, error) {
 	all, err := in.places(ctx)
 	if err != nil {
-		return agent{}, err
+		return resolved{}, err
 	}
 	if p, ok := all.byBlock[blockID]; ok {
-		if id, ok := rex.ParseAgentLabel(p.label); ok {
+		if id, ok := rex.ParseAgentLabel(p.Label); ok {
 			if rec, ok := st.Records[id]; ok {
-				return agent{key: id, launched: true, record: rec}, nil
+				return resolved{key: id, launched: true, record: rec}, nil
 			}
 		}
 	}
 	snap, err := in.snapshot()
 	if err != nil {
-		return agent{}, err
+		return resolved{}, err
 	}
 	if row, ok := snap.Find(blockID); ok && !row.Launched {
-		return agent{key: blockID, row: row}, nil
+		return resolved{key: blockID, row: row}, nil
 	}
-	return agent{}, fmt.Errorf("block %s is not an agent", blockID)
+	return resolved{}, fmt.Errorf("block %s is not an agent", blockID)
 }
 
 func (in *Inbox) snapshot() (snapshot.Snapshot, error) {
@@ -169,7 +164,7 @@ func (in *Inbox) snapshot() (snapshot.Snapshot, error) {
 	return snap, nil
 }
 
-func rootAgent(st *state.State, a agent) agent {
+func rootAgent(st *state.State, a resolved) resolved {
 	key := st.Root(a.key)
 	if key == a.key {
 		return a
@@ -177,21 +172,21 @@ func rootAgent(st *state.State, a agent) agent {
 	return memberAgent(st, key)
 }
 
-func familyAgents(st *state.State, top agent) []agent {
+func familyAgents(st *state.State, top resolved) []resolved {
 	keys := st.Family(top.key)
-	members := make([]agent, len(keys))
+	members := make([]resolved, len(keys))
 	for i, key := range keys {
 		members[i] = memberAgent(st, key)
 	}
 	return members
 }
 
-func memberAgent(st *state.State, key string) agent {
+func memberAgent(st *state.State, key string) resolved {
 	record, launched := st.Records[key]
-	return agent{key: key, launched: launched, record: record}
+	return resolved{key: key, launched: launched, record: record}
 }
 
-func describe(st *state.State, a agent) Agent {
+func describe(st *state.State, a resolved) Agent {
 	return Agent{Key: a.key, Name: cmp.Or(st.Name(a.key), a.row.Label), Launched: a.launched}
 }
 
@@ -202,7 +197,7 @@ func (in *Inbox) places(ctx context.Context) (places, error) {
 	if err != nil {
 		return places{}, fmt.Errorf("listing Rex sessions: %w", err)
 	}
-	all := places{byBlock: map[string]place{}, byLabel: map[string]place{}}
+	all := places{byBlock: map[string]rex.TabBlock{}, byLabel: map[string]rex.TabBlock{}}
 	for _, s := range sessions {
 		view, err := in.Rex.View(ctx, s.ID)
 		// A session can go between listing it and asking for its view.
@@ -214,8 +209,8 @@ func (in *Inbox) places(ctx context.Context) (places, error) {
 		}
 		for _, w := range view.Windows {
 			for _, b := range w.Blocks {
-				p := place{session: s.ID, block: b.ID, label: b.Label}
-				all.all = append(all.all, rex.TabBlock{SessionID: s.ID, WindowID: w.ID, BlockID: b.ID, Label: b.Label})
+				p := rex.TabBlock{SessionID: s.ID, WindowID: w.ID, BlockID: b.ID, Label: b.Label}
+				all.all = append(all.all, p)
 				all.byBlock[b.ID] = p
 				if b.Label != "" {
 					all.byLabel[b.Label] = p
@@ -226,7 +221,7 @@ func (in *Inbox) places(ctx context.Context) (places, error) {
 	return all, nil
 }
 
-func (p places) placeOf(a agent) (place, bool) {
+func (p places) placeOf(a resolved) (rex.TabBlock, bool) {
 	if a.launched {
 		found, ok := p.byLabel[rex.AgentLabel(a.key)]
 		return found, ok
@@ -235,7 +230,7 @@ func (p places) placeOf(a agent) (place, bool) {
 	return found, ok
 }
 
-func (in *Inbox) closeBlocks(ctx context.Context, members []agent) error {
+func (in *Inbox) closeBlocks(ctx context.Context, members []resolved) error {
 	all, err := in.places(ctx)
 	if err != nil {
 		return err
@@ -243,11 +238,11 @@ func (in *Inbox) closeBlocks(ctx context.Context, members []agent) error {
 	return in.closeBlocksIn(ctx, all, members)
 }
 
-func (in *Inbox) closeBlocksIn(ctx context.Context, all places, members []agent) error {
+func (in *Inbox) closeBlocksIn(ctx context.Context, all places, members []resolved) error {
 	var blocks []string
 	for _, m := range members {
 		if p, ok := all.placeOf(m); ok {
-			blocks = append(blocks, p.block)
+			blocks = append(blocks, p.BlockID)
 		}
 	}
 	if _, err := rex.CloseAll(ctx, in.Rex, all.all, blocks); err != nil {

@@ -30,7 +30,7 @@ type observation struct {
 // observe records the agents in st: each live agent's state, an
 // acknowledgment for each one you are looking at, the pull requests found
 // since last time, and what became of the agents whose block closed.
-func (r *recorder) observe(st *state.State, agents []agent, found []finding, now time.Time) observation {
+func (r *recorder) observe(st *state.State, agents []sighting, found []finding, now time.Time) observation {
 	obs := observation{live: map[string]bool{}, seen: map[string]bool{}, recheck: map[string]bool{}}
 	for _, a := range agents {
 		if a.live() {

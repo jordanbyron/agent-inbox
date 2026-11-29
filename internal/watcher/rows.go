@@ -12,7 +12,7 @@ import (
 
 // rows builds the snapshot's rows from the agents and the state, by
 // section. A family's members all go in the family's section, root first.
-func rows(agents []agent, st *state.State, now time.Time, foldWorking bool) map[triage.Section][]snapshot.Row {
+func rows(agents []sighting, st *state.State, now time.Time, foldWorking bool) map[triage.Section][]snapshot.Row {
 	out := map[triage.Section][]snapshot.Row{}
 	for _, fam := range families(agents, st) {
 		members := fam.members()
@@ -28,7 +28,7 @@ func rows(agents []agent, st *state.State, now time.Time, foldWorking bool) map[
 	return out
 }
 
-func snapshotRow(a agent, r triage.Row, name string, prs []state.PullRequest) snapshot.Row {
+func snapshotRow(a sighting, r triage.Row, name string, prs []state.PullRequest) snapshot.Row {
 	row := snapshot.Row{
 		Key:           a.key,
 		Label:         label(name, a.status.title, a.dir(), a.harness),
