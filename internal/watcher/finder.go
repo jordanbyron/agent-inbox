@@ -20,7 +20,6 @@ type finder struct {
 	gh        pulls.Runner
 	git       worktree.Git
 	refresher *pulls.Refresher
-	home      string
 	log       *slog.Logger
 }
 
