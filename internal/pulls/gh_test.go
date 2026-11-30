@@ -189,11 +189,11 @@ func TestHealth(t *testing.T) {
 		{
 			name: "active non-outdated review threads and latest human review activity",
 			node: `"state": "OPEN", ` +
-				`"comments": {"nodes": [{"createdAt": "2026-10-16T12:00:00Z", "author": {"__typename": "User"}}, {"createdAt": "2026-10-16T15:00:00Z", "author": {"__typename": "Bot"}}]}, ` +
-				`"reviews": {"nodes": [{"submittedAt": "2026-10-16T13:00:00Z", "author": {"__typename": "User"}}]}, ` +
+				`"comments": {"nodes": [{"createdAt": "2026-10-16T12:00:00Z", "author": {"__typename": "User", "login": "alice"}}, {"createdAt": "2026-10-16T15:00:00Z", "author": {"__typename": "Bot", "login": "vercel"}}]}, ` +
+				`"reviews": {"nodes": [{"submittedAt": "2026-10-16T13:00:00Z", "author": {"__typename": "User", "login": "bob"}}]}, ` +
 				`"reviewThreads": {"nodes": [` +
-				`{"isResolved": false, "isOutdated": false, "comments": {"nodes": [{"createdAt": "2026-10-16T14:00:00Z", "author": {"__typename": "User"}}]}}, ` +
-				`{"isResolved": false, "isOutdated": true, "comments": {"nodes": [{"createdAt": "2026-10-16T11:00:00Z", "author": {"__typename": "User"}}]}}, ` +
+				`{"isResolved": false, "isOutdated": false, "comments": {"nodes": [{"createdAt": "2026-10-16T14:00:00Z", "author": {"__typename": "User", "login": "alice"}}, {"createdAt": "2026-10-16T16:00:00Z", "author": {"__typename": "Bot", "login": "coderabbitai"}}]}}, ` +
+				`{"isResolved": false, "isOutdated": true, "comments": {"nodes": [{"createdAt": "2026-10-16T11:00:00Z", "author": {"__typename": "User", "login": "alice"}}]}}, ` +
 				`{"isResolved": true, "isOutdated": false}` +
 				`]}`,
 			want: state.PullRequest{
@@ -201,6 +201,22 @@ func TestHealth(t *testing.T) {
 				Health:            triage.HealthClean,
 				UnresolvedThreads: 1,
 				ReviewActivityAt:  unixtime.At(time.Date(2026, 10, 16, 14, 0, 0, 0, time.UTC)),
+			},
+		},
+		{
+			name: "comments and reviews from the viewer account are ignored",
+			node: `"state": "OPEN", ` +
+				`"comments": {"nodes": [{"createdAt": "2026-10-16T12:00:00Z", "author": {"__typename": "User", "login": "alice"}}, {"createdAt": "2026-10-16T17:00:00Z", "author": {"__typename": "User", "login": "JordanByron"}}]}, ` +
+				`"reviews": {"nodes": [{"submittedAt": "2026-10-16T18:00:00Z", "author": {"__typename": "User", "login": "jordanbyron"}}]}, ` +
+				`"reviewThreads": {"nodes": [{"isResolved": false, "isOutdated": false, "comments": {"nodes": [` +
+				`{"createdAt": "2026-10-16T13:00:00Z", "author": {"__typename": "User", "login": "bob"}}, ` +
+				`{"createdAt": "2026-10-16T19:00:00Z", "author": {"__typename": "User", "login": "jordanbyron"}}` +
+				`]}}]}`,
+			want: state.PullRequest{
+				State:             state.PRStateOpen,
+				Health:            triage.HealthClean,
+				UnresolvedThreads: 1,
+				ReviewActivityAt:  unixtime.At(time.Date(2026, 10, 16, 13, 0, 0, 0, time.UTC)),
 			},
 		},
 		{
@@ -222,7 +238,7 @@ func TestHealth(t *testing.T) {
 			if tt.checks != "" {
 				rollup = `{"contexts": {"nodes": [` + tt.checks + `]}}`
 			}
-			out := `{"data": {"repository": {"pr9": {"number": 9, "url": "https://github.com/o/r/pull/9", "title": "t", ` +
+			out := `{"data": {"viewer": {"login": "jordanbyron"}, "repository": {"pr9": {"number": 9, "url": "https://github.com/o/r/pull/9", "title": "t", ` +
 				tt.node + `, "commits": {"nodes": [{"commit": {"statusCheckRollup": ` + rollup + `}}]}}}}}`
 			pr := state.PullRequest{URL: "https://github.com/o/r/pull/9", Number: 9, Source: state.SourceCapture}
 

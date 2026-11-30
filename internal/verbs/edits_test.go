@@ -48,12 +48,19 @@ func TestSnooze(t *testing.T) {
 	_, _, err := w.inbox.Snooze(t.Context(), verbs.Target{Key: "a1"}, triage.SnoozeFor(until))
 
 	require.NoError(t, err)
-	require.Equal(t, until, w.entry(t, "a1").WakeAt.Time)
-	require.False(t, w.entry(t, "a1").UntilWoken)
-	require.Empty(t, w.entry(t, "a1").SnoozePRs)
+	require.Equal(t, triage.SnoozeFor(until), w.entry(t, "a1").Snooze)
 
 	_, _, err = w.inbox.Snooze(t.Context(), verbs.Target{Key: "a1"}, triage.Snooze{Kind: triage.SnoozeUntilPR})
 	require.ErrorIs(t, err, verbs.ErrNoOpenPR, "refuses until-pr with no open PR")
+
+	require.NoError(t, w.store.Update(func(st *state.State) error {
+		st.PullRequests["a1"] = []state.PullRequest{
+			{URL: "https://github.com/o/r/pull/41", Number: 41, Source: state.SourceLinked},
+		}
+		return nil
+	}))
+	_, _, err = w.inbox.Snooze(t.Context(), verbs.Target{Key: "a1"}, triage.Snooze{Kind: triage.SnoozeUntilPR})
+	require.ErrorIs(t, err, verbs.ErrNoOpenPR, "refuses until-pr when PR state is unknown")
 
 	require.NoError(t, w.store.Update(func(st *state.State) error {
 		st.PullRequests["a1"] = []state.PullRequest{
@@ -65,9 +72,8 @@ func TestSnooze(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, watched, 1)
 	require.Equal(t, 42, watched[0].Number)
-	require.Contains(t, w.entry(t, "a1").SnoozePRs, "https://github.com/o/r/pull/42")
-	require.True(t, w.entry(t, "a1").WakeAt.IsZero())
-	require.False(t, w.entry(t, "a1").UntilWoken)
+	require.Equal(t, triage.SnoozeUntilPR, w.entry(t, "a1").Snooze.Kind)
+	require.Contains(t, w.entry(t, "a1").Snooze.PRs, "https://github.com/o/r/pull/42")
 }
 
 func TestWakeEndsASnooze(t *testing.T) {
@@ -184,7 +190,7 @@ func TestSettleClosesEveryMembersTab(t *testing.T) {
 	for _, key := range []string{"root", "kid", "done"} {
 		require.Equal(t, began.Add(time.Hour), st.Entries[key].SettledAt.Time, key)
 	}
-	require.False(t, st.Entries["root"].UntilWoken)
+	require.True(t, st.Entries["root"].Snooze.IsZero())
 }
 
 func TestSettleTakesTheParkedInboxWithTheTab(t *testing.T) {

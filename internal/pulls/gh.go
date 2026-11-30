@@ -42,9 +42,9 @@ func (GH) Run(ctx context.Context, dir string, args ...string) ([]byte, error) {
 
 const prFragment = `fragment pr on PullRequest {
   number url title state isDraft closedAt reviewDecision mergeable mergeStateStatus
-  comments(last: 10) { nodes { createdAt author { __typename } } }
-  reviews(last: 10) { nodes { submittedAt author { __typename } } }
-  reviewThreads(last: 100) { nodes { isResolved isOutdated comments(last: 1) { nodes { createdAt author { __typename } } } } }
+  comments(last: 10) { nodes { createdAt author { __typename login } } }
+  reviews(last: 10) { nodes { submittedAt author { __typename login } } }
+  reviewThreads(last: 100) { nodes { isResolved isOutdated comments(last: 10) { nodes { createdAt author { __typename login } } } } }
   commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes {
     __typename
     ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { workflow { name } } } }
@@ -62,7 +62,7 @@ func branchQuery(branches int) string {
 		fmt.Fprintf(&vars, ", $b%d: String!", i)
 		fmt.Fprintf(&fields, "    b%d: pullRequests(headRefName: $b%d, %s) { nodes { ...pr } }\n", i, i, branchArgs)
 	}
-	return fmt.Sprintf("query($owner: String!, $name: String!%s) {\n  repository(owner: $owner, name: $name) {\n%s  }\n}\n%s",
+	return fmt.Sprintf("query($owner: String!, $name: String!%s) {\n  viewer { login }\n  repository(owner: $owner, name: $name) {\n%s  }\n}\n%s",
 		vars.String(), fields.String(), prFragment)
 }
 
@@ -71,7 +71,7 @@ func numberQuery(numbers []int) string {
 	for _, n := range numbers {
 		fmt.Fprintf(&fields, "    %s: pullRequest(number: %d) { ...pr }\n", numberAlias(n), n)
 	}
-	return fmt.Sprintf("query($owner: String!, $name: String!) {\n  repository(owner: $owner, name: $name) {\n%s  }\n}\n%s",
+	return fmt.Sprintf("query($owner: String!, $name: String!) {\n  viewer { login }\n  repository(owner: $owner, name: $name) {\n%s  }\n}\n%s",
 		fields.String(), prFragment)
 }
 
@@ -79,28 +79,40 @@ func numberAlias(n int) string {
 	return "pr" + strconv.Itoa(n)
 }
 
-func runQuery(ctx context.Context, gh Runner, dir string, args []string) (map[string]json.RawMessage, error) {
+func runQuery(ctx context.Context, gh Runner, dir string, args []string) (string, map[string]json.RawMessage, error) {
 	out, runErr := gh.Run(ctx, dir, args...)
 	if len(out) == 0 {
-		return nil, runErr
+		return "", nil, runErr
 	}
 	var resp struct {
 		Data struct {
+			Viewer struct {
+				Login string `json:"login"`
+			} `json:"viewer"`
 			Repository map[string]json.RawMessage `json:"repository"`
 		} `json:"data"`
 	}
 	if err := json.Unmarshal(out, &resp); err != nil {
-		return nil, errors.Join(runErr, fmt.Errorf("reading gh's answer: %w", err))
+		return "", nil, errors.Join(runErr, fmt.Errorf("reading gh's answer: %w", err))
 	}
-	return resp.Data.Repository, runErr
+	return resp.Data.Viewer.Login, resp.Data.Repository, runErr
 }
 
 type actorNode struct {
 	TypeName string `json:"__typename"`
+	Login    string `json:"login"`
 }
 
-func (a *actorNode) isBot() bool {
-	return a != nil && a.TypeName == "Bot"
+// ignored reports whether activity from a should not wake an until-pr snooze:
+// GitHub bots and the viewer's own account (which agents also post as via gh).
+func (a *actorNode) ignored(viewer string) bool {
+	if a == nil {
+		return false
+	}
+	if a.TypeName == "Bot" {
+		return true
+	}
+	return viewer != "" && strings.EqualFold(a.Login, viewer)
 }
 
 type commentNode struct {
@@ -219,10 +231,10 @@ func (n prNode) unresolvedThreads() int {
 	return count
 }
 
-func (n prNode) reviewActivityAt() time.Time {
+func (n prNode) reviewActivityAt(viewer string) time.Time {
 	var latest time.Time
 	record := func(at *time.Time, author *actorNode) {
-		if at != nil && !author.isBot() && at.After(latest) {
+		if at != nil && !author.ignored(viewer) && at.After(latest) {
 			latest = *at
 		}
 	}
@@ -240,7 +252,7 @@ func (n prNode) reviewActivityAt() time.Time {
 	return latest
 }
 
-func (n prNode) pullRequest(source state.Source) state.PullRequest {
+func (n prNode) pullRequest(source state.Source, viewer string) state.PullRequest {
 	pr := state.PullRequest{
 		URL:    n.URL,
 		Number: n.Number,
@@ -254,7 +266,7 @@ func (n prNode) pullRequest(source state.Source) state.PullRequest {
 		pr.Health = h
 		pr.Ready = isReady(n, h, pending)
 		pr.UnresolvedThreads = n.unresolvedThreads()
-		if at := n.reviewActivityAt(); !at.IsZero() {
+		if at := n.reviewActivityAt(viewer); !at.IsZero() {
 			pr.ReviewActivityAt = unixtime.At(at)
 		}
 		if n.IsDraft {

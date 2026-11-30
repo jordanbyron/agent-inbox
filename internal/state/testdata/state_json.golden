@@ -23,14 +23,15 @@
   "entries": {
     "a1": {
       "alias": "flaky",
-      "wake_at": 1790003600,
-      "until_woken": true,
-      "snooze_prs": {
-        "https://github.com/o/r/pull/7": {
-          "health": "FAILING",
-          "ready": true,
-          "review_activity_at": 1790000540,
-          "unseeded": true
+      "snooze": {
+        "kind": "until_pr",
+        "until": 1790003600,
+        "prs": {
+          "https://github.com/o/r/pull/7": {
+            "health": "FAILING",
+            "ready": true,
+            "review_activity_at": 1790000540
+          }
         }
       },
       "last_state": "done",

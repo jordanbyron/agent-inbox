@@ -107,6 +107,18 @@ func (s *State) WatchablePullRequests(key string) []PullRequest {
 	return prs
 }
 
+// WatchableOpenPRs returns the known-open pull requests an until-pr snooze
+// on key's family can watch.
+func (s *State) WatchableOpenPRs(key string) []PullRequest {
+	var open []PullRequest
+	for _, pr := range s.WatchablePullRequests(key) {
+		if pr.Open() {
+			open = append(open, pr)
+		}
+	}
+	return open
+}
+
 // MergePullRequests merges found into key's remembered pull requests and
 // deletes the map entry if none remain.
 func (s *State) MergePullRequests(key string, found []PullRequest) {

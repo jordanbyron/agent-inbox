@@ -68,10 +68,10 @@ func TestSortRows(t *testing.T) {
 			name:    "snoozed wakes soonest first, then until PR, and until woken last",
 			section: triage.SectionSnoozed,
 			rows: []snapshot.Row{
-				{Key: "woken", UntilWoken: true},
-				{Key: "pr", UntilPR: true},
-				{Key: "later", WakeAt: unixtime.At(at(3600))},
-				{Key: "soon", WakeAt: unixtime.At(at(60))},
+				{Key: "woken", Snooze: triage.SnoozeForWoken()},
+				{Key: "pr", Snooze: triage.Snooze{Kind: triage.SnoozeUntilPR}},
+				{Key: "later", Snooze: triage.SnoozeFor(at(3600))},
+				{Key: "soon", Snooze: triage.SnoozeFor(at(60))},
 			},
 			want: []string{"soon", "later", "pr", "woken"},
 		},
@@ -95,7 +95,7 @@ func TestSortRows(t *testing.T) {
 			name:    "the activity sort leaves Snoozed in wake order",
 			section: triage.SectionSnoozed,
 			sort:    snapshot.SortActivity,
-			rows:    []snapshot.Row{{Key: "later", WakeAt: unixtime.At(at(3600)), StateSince: unixtime.At(at(-1))}, {Key: "soon", WakeAt: unixtime.At(at(60)), StateSince: unixtime.At(at(-99))}},
+			rows:    []snapshot.Row{{Key: "later", Snooze: triage.SnoozeFor(at(3600)), StateSince: unixtime.At(at(-1))}, {Key: "soon", Snooze: triage.SnoozeFor(at(60)), StateSince: unixtime.At(at(-99))}},
 			want:    []string{"soon", "later"},
 		},
 		{
@@ -164,7 +164,7 @@ func TestNewListsEverySectionInOrder(t *testing.T) {
 	snap := snapshot.New("v1", map[triage.Section][]snapshot.Row{
 		triage.SectionSettled: {{Key: "s"}},
 		triage.SectionPinned:  {{Key: "p"}},
-		triage.SectionSnoozed: {{Key: "late", WakeAt: unixtime.At(at(90))}, {Key: "early", WakeAt: unixtime.At(at(30))}},
+		triage.SectionSnoozed: {{Key: "late", Snooze: triage.SnoozeFor(at(90))}, {Key: "early", Snooze: triage.SnoozeFor(at(30))}},
 	}, snapshot.SortDefault)
 
 	var names []triage.Section
@@ -321,8 +321,8 @@ func TestRowJSON(t *testing.T) {
 		Unread:        true,
 		Read:          true,
 		PinnedAt:      unixtime.At(at(1)),
-		WakeAt:        unixtime.At(at(2)),
-		UntilWoken:    true,
+		Snooze:        triage.SnoozeFor(at(2)),
+		CanSnoozePR:   true,
 		StateSince:    unixtime.At(at(3)),
 		Began:         unixtime.At(at(4)),
 		WaitingOnWork: true,
@@ -349,8 +349,8 @@ func TestRowJSON(t *testing.T) {
 		"unread": true,
 		"read": true,
 		"pinned_at": 1789600001,
-		"wake_at": 1789600002,
-		"until_woken": true,
+		"snooze": {"kind": "until_time", "until": 1789600002},
+		"can_snooze_pr": true,
 		"state_since": 1789600003,
 		"began": 1789600004,
 		"waiting_on_work": true,

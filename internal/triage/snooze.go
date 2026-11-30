@@ -24,16 +24,10 @@ type PRBaseline struct {
 	Health           Health        `json:"health,omitempty"`
 	Ready            bool          `json:"ready,omitempty"`
 	ReviewActivityAt unixtime.Time `json:"review_activity_at,omitzero"`
-	// Unseeded marks a pull request snoozed before gh had described it; the
-	// first refresh fills in the baseline without waking.
-	Unseeded bool `json:"unseeded,omitempty"`
 }
 
 // BaselineOf captures pr's current state as a PRBaseline.
 func BaselineOf(pr PullRequest) PRBaseline {
-	if !pr.Known {
-		return PRBaseline{Unseeded: true}
-	}
 	health := pr.Health
 	if health == HealthClean {
 		health = HealthUnknown
@@ -45,19 +39,17 @@ func BaselineOf(pr PullRequest) PRBaseline {
 	}
 }
 
-// Snooze is a snooze choice: until a wall-clock time, until a watched pull
-// request changes or resolves, or until woken.
+// Snooze is a snooze choice: until a wall-clock time, until one of the
+// watched pull requests changes or all resolve, or until woken.
 type Snooze struct {
-	Kind  SnoozeKind
-	Until time.Time
-	// PRs holds the open pull requests watched by a SnoozeUntilPR snooze,
-	// keyed by URL.
-	PRs map[string]PRBaseline
+	Kind  SnoozeKind            `json:"kind,omitempty"`
+	Until unixtime.Time         `json:"until,omitzero"`
+	PRs   map[string]PRBaseline `json:"prs,omitempty"`
 }
 
 // SnoozeFor returns a timed snooze ending at until.
 func SnoozeFor(until time.Time) Snooze {
-	return Snooze{Kind: SnoozeUntilTime, Until: until}
+	return Snooze{Kind: SnoozeUntilTime, Until: unixtime.At(until)}
 }
 
 // SnoozeForWoken returns a snooze that holds until woken or the agent needs you.
@@ -65,13 +57,43 @@ func SnoozeForWoken() Snooze {
 	return Snooze{Kind: SnoozeUntilWoken}
 }
 
-// SnoozeForPRs returns an until-pr snooze seeded from prs.
+// SnoozeForPRs returns an until-pr snooze seeded from prs. The watch list is
+// fixed to the open pull requests present when the snooze begins.
 func SnoozeForPRs(prs []PullRequest) Snooze {
 	baselines := make(map[string]PRBaseline, len(prs))
 	for _, pr := range prs {
 		baselines[pr.URL] = BaselineOf(pr)
 	}
 	return Snooze{Kind: SnoozeUntilPR, PRs: baselines}
+}
+
+// IsZero reports whether s represents no snooze.
+func (s Snooze) IsZero() bool {
+	return s.Kind == SnoozeNone
+}
+
+// Expired reports whether a timed snooze has reached its wake time.
+func (s Snooze) Expired(now time.Time) bool {
+	return s.Kind == SnoozeUntilTime && !s.Until.IsZero() && !now.Before(s.Until.Time)
+}
+
+// Active reports whether s hides the agent at now.
+func (s Snooze) Active(now time.Time) bool {
+	switch s.Kind {
+	case SnoozeUntilWoken:
+		return true
+	case SnoozeUntilPR:
+		return len(s.PRs) > 0
+	case SnoozeUntilTime:
+		return !s.Until.IsZero() && !s.Expired(now)
+	default:
+		return false
+	}
+}
+
+// Summary drops the per-URL baseline map for snapshot rows.
+func (s Snooze) Summary() Snooze {
+	return Snooze{Kind: s.Kind, Until: s.Until}
 }
 
 // Rank orders snoozes in the Snoozed section: timed soonest first, then
@@ -87,9 +109,11 @@ func (s Snooze) Rank() int {
 	}
 }
 
-func cloneBaselines(m map[string]PRBaseline) map[string]PRBaseline {
-	if len(m) == 0 {
-		return nil
+func (s Snooze) clone() Snooze {
+	if len(s.PRs) == 0 {
+		s.PRs = nil
+		return s
 	}
-	return maps.Clone(m)
+	s.PRs = maps.Clone(s.PRs)
+	return s
 }

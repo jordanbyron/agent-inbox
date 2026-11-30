@@ -333,13 +333,13 @@ func (m Model) meta(row snapshot.Row, section triage.Section) string {
 	switch {
 	case section == triage.SectionSnoozed:
 		var wake string
-		switch row.Snooze().Kind {
+		switch row.Snooze.Kind {
 		case triage.SnoozeUntilPR:
 			wake = "until PR"
 		case triage.SnoozeUntilWoken:
 			wake = "until woken"
 		default:
-			wake = "wakes in " + age(row.WakeAt.Sub(now))
+			wake = "wakes in " + age(row.Snooze.Until.Sub(now))
 		}
 		base = theme.Purple.Render(wake)
 		if row.Pinned() {

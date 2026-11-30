@@ -116,6 +116,12 @@ func TestTheVerbsEndToEnd(t *testing.T) {
 	require.Equal(t, "pinned Fix the login", f.must(t, "pin", id))
 	require.Equal(t, "aliased "+id+" to login", f.must(t, "alias", id, "login"))
 	require.Equal(t, "linked login to https://github.com/o/r/pull/4", f.must(t, "link", id, "o/r#4"))
+	require.NoError(t, f.store.Update(func(st *state.State) error {
+		st.PullRequests[id] = []state.PullRequest{
+			{URL: "https://github.com/o/r/pull/4", Number: 4, State: state.PRStateOpen, Source: state.SourceLinked},
+		}
+		return nil
+	}))
 	require.Equal(t, "snoozed login until PR #4 changes", f.must(t, "snooze", id, "until-pr"))
 	require.Equal(t, "woke login", f.must(t, "wake", id))
 	require.Equal(t, "cleared the link of login", f.must(t, "link", id, ""))

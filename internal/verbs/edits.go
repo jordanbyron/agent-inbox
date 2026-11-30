@@ -50,16 +50,13 @@ func (in *Inbox) Snooze(ctx context.Context, t Target, s triage.Snooze) (Agent, 
 		}
 		applied := s
 		if s.Kind == triage.SnoozeUntilPR {
-			var open []state.PullRequest
-			var openTriage []triage.PullRequest
-			for _, pr := range st.WatchablePullRequests(top.key) {
-				if pr.ResolvedAt.IsZero() {
-					open = append(open, pr)
-					openTriage = append(openTriage, pr.Triage())
-				}
-			}
+			open := st.WatchableOpenPRs(top.key)
 			if len(open) == 0 {
 				return ErrNoOpenPR
+			}
+			openTriage := make([]triage.PullRequest, len(open))
+			for i, pr := range open {
+				openTriage[i] = pr.Triage()
 			}
 			watched = open
 			applied = triage.SnoozeForPRs(openTriage)

@@ -18,8 +18,10 @@ func rows(agents []sighting, st *state.State, now time.Time, foldWorking bool) m
 		members := fam.members()
 		tf, triaged := fam.triage(st)
 		section := tf.Section(now, foldWorking)
+		canSnoozePR := len(st.WatchableOpenPRs(fam.root.key)) > 0
 		for i, a := range members {
 			row := snapshotRow(a, triaged[i], st.Name(a.key), st.EffectivePullRequests(a.key))
+			row.CanSnoozePR = canSnoozePR
 			row.Parent = st.Parent(a.key)
 			row.Closed = i > 0 && !a.live() && fam.root.live()
 			out[section] = append(out[section], row)
@@ -41,9 +43,7 @@ func snapshotRow(a sighting, r triage.Row, name string, prs []state.PullRequest)
 		Unread:        r.Unread(),
 		Read:          r.Read(),
 		PinnedAt:      r.Entry.PinnedAt,
-		WakeAt:        r.Entry.WakeAt,
-		UntilWoken:    r.Entry.UntilWoken,
-		UntilPR:       len(r.Entry.SnoozePRs) > 0,
+		Snooze:        r.Entry.Snooze.Summary(),
 		StateSince:    r.Entry.StateSince,
 		Began:         a.record.Began,
 		WaitingOnWork: r.Agent.WaitingOnWork,

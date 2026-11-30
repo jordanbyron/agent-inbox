@@ -120,9 +120,8 @@ type Row struct {
 	Unread        bool          `json:"unread,omitempty"`
 	Read          bool          `json:"read,omitempty"`
 	PinnedAt      unixtime.Time `json:"pinned_at,omitzero"`
-	WakeAt        unixtime.Time `json:"wake_at,omitzero"`
-	UntilWoken    bool          `json:"until_woken,omitempty"`
-	UntilPR       bool          `json:"until_pr,omitempty"`
+	Snooze        triage.Snooze `json:"snooze,omitzero"`
+	CanSnoozePR   bool          `json:"can_snooze_pr,omitempty"`
 	StateSince    unixtime.Time `json:"state_since,omitzero"`
 	Began         unixtime.Time `json:"began,omitzero"`
 	WaitingOnWork bool          `json:"waiting_on_work,omitempty"`
@@ -139,20 +138,6 @@ type Row struct {
 // Pinned reports whether the row is pinned.
 func (r Row) Pinned() bool {
 	return !r.PinnedAt.IsZero()
-}
-
-// Snooze returns the row's snooze choice.
-func (r Row) Snooze() triage.Snooze {
-	switch {
-	case r.UntilWoken:
-		return triage.SnoozeForWoken()
-	case r.UntilPR:
-		return triage.Snooze{Kind: triage.SnoozeUntilPR}
-	case !r.WakeAt.IsZero():
-		return triage.SnoozeFor(r.WakeAt.Time)
-	default:
-		return triage.Snooze{}
-	}
 }
 
 // Headline returns the pull request the row leads with.

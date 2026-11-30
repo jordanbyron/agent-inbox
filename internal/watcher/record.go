@@ -62,7 +62,7 @@ func (r *recorder) observe(st *state.State, agents []sighting, found []finding, 
 		})
 	}
 	for _, fam := range families(agents, st) {
-		if !fam.root.live() || len(st.Entries[fam.root.key].SnoozePRs) == 0 {
+		if !fam.root.live() || st.Entries[fam.root.key].Snooze.Kind != triage.SnoozeUntilPR {
 			continue
 		}
 		prs := triagePulls(st.WatchablePullRequests(fam.root.key))

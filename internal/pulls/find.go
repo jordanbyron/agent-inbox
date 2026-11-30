@@ -33,7 +33,7 @@ func FindByBranch(ctx context.Context, gh Runner, dir string, branches []string)
 	}
 	args = append(args, "-f", "query="+branchQuery(len(branches)))
 
-	fields, err := runQuery(ctx, gh, dir, args)
+	viewer, fields, err := runQuery(ctx, gh, dir, args)
 	if err != nil {
 		return nil, fmt.Errorf("finding pull requests for branches in %s: %w", dir, err)
 	}
@@ -51,7 +51,7 @@ func FindByBranch(ctx context.Context, gh Runner, dir string, branches []string)
 		for _, n := range conn.Nodes {
 			if !seen[n.URL] {
 				seen[n.URL] = true
-				found = append(found, n.pullRequest(state.SourceBranch))
+				found = append(found, n.pullRequest(state.SourceBranch, viewer))
 			}
 		}
 	}

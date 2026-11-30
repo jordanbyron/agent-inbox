@@ -18,6 +18,7 @@
             "rex_block": "b1",
             "read": true,
             "pinned_at": 1789590000,
+            "can_snooze_pr": true,
             "state_since": 1789599100,
             "began": 1789560000,
             "launched": true,
@@ -321,7 +322,11 @@
             "rex_block": "b15",
             "read": true,
             "pinned_at": 1789500000,
-            "wake_at": 1789600840,
+            "snooze": {
+              "kind": "until_time",
+              "until": 1789600840
+            },
+            "can_snooze_pr": true,
             "state_since": 1789580000,
             "began": 1789570000,
             "launched": true,
@@ -346,7 +351,9 @@
             "rex_window": "w16",
             "rex_block": "b16",
             "read": true,
-            "until_woken": true,
+            "snooze": {
+              "kind": "until_woken"
+            },
             "state_since": 1789400000,
             "began": 1789300000,
             "launched": true

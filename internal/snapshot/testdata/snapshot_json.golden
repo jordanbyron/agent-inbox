@@ -26,9 +26,11 @@
             "unread": true,
             "read": true,
             "pinned_at": 1790000000,
-            "wake_at": 1790003600,
-            "until_woken": true,
-            "until_pr": true,
+            "snooze": {
+              "kind": "until_time",
+              "until": 1790003600
+            },
+            "can_snooze_pr": true,
             "state_since": 1790000060,
             "began": 1789996400,
             "waiting_on_work": true,

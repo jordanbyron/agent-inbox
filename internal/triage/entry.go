@@ -1,6 +1,7 @@
 package triage
 
 import (
+	"encoding/json"
 	"slices"
 	"time"
 
@@ -10,10 +11,8 @@ import (
 // Entry is what the inbox remembers about one agent between observations.
 // The zero Entry is one nothing has been recorded for yet.
 type Entry struct {
-	Alias      string                `json:"alias,omitempty"`
-	WakeAt     unixtime.Time         `json:"wake_at,omitzero"`
-	UntilWoken bool                  `json:"until_woken,omitempty"`
-	SnoozePRs  map[string]PRBaseline `json:"snooze_prs,omitempty"`
+	Alias  string `json:"alias,omitempty"`
+	Snooze Snooze `json:"snooze,omitzero"`
 	// LastStatus keeps the key last_state from before status and state were
 	// told apart; renaming it would take a new format version.
 	LastStatus Status `json:"last_state,omitempty"`
@@ -38,6 +37,30 @@ type Entry struct {
 	PRWokeAt unixtime.Time `json:"pr_woke_at,omitzero"`
 }
 
+// UnmarshalJSON reads Entry and upgrades pre-Snooze v2 state files that stored
+// top-level wake_at or until_woken keys.
+func (e *Entry) UnmarshalJSON(data []byte) error {
+	type alias Entry
+	var raw struct {
+		alias
+		WakeAt     unixtime.Time `json:"wake_at"`
+		UntilWoken bool          `json:"until_woken"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	*e = Entry(raw.alias)
+	if e.Snooze.IsZero() {
+		switch {
+		case raw.UntilWoken:
+			e.Snooze = SnoozeForWoken()
+		case !raw.WakeAt.IsZero():
+			e.Snooze = SnoozeFor(raw.WakeAt.Time)
+		}
+	}
+	return nil
+}
+
 // Observe records what the agent is doing now: a change of status or of
 // pull request trouble, and the end of any snooze that change or the clock
 // brings.
@@ -47,7 +70,7 @@ func (e *Entry) Observe(a Agent, now time.Time) {
 		// Becoming blocked or failing wakes any snooze; an agent already
 		// blocked when you snoozed it stays snoozed.
 		if e.LastStatus != "" && a.NeedsYou() {
-			e.clearSnooze()
+			e.Snooze = Snooze{}
 		}
 		e.LastStatus = a.Status
 		e.StateSince = at
@@ -60,7 +83,7 @@ func (e *Entry) Observe(a Agent, now time.Time) {
 		e.StateSince = at
 	}
 	if e.SnoozeExpired(now) {
-		e.clearSnooze()
+		e.Snooze = Snooze{}
 	}
 	if !e.Acknowledged() {
 		e.AcknowledgedAt = unixtime.Time{}
@@ -73,7 +96,7 @@ func (e *Entry) Observe(a Agent, now time.Time) {
 // clears the snooze without demanding attention once all watched pull
 // requests resolve or disappear.
 func (e *Entry) ObservePRs(prs []PullRequest, now time.Time) {
-	if len(e.SnoozePRs) == 0 {
+	if e.Snooze.Kind != SnoozeUntilPR || len(e.Snooze.PRs) == 0 {
 		return
 	}
 	byURL := make(map[string]PullRequest, len(prs))
@@ -82,25 +105,14 @@ func (e *Entry) ObservePRs(prs []PullRequest, now time.Time) {
 	}
 	at := unixtime.At(now)
 	remaining := 0
-	for url, base := range e.SnoozePRs {
+	for url, base := range e.Snooze.PRs {
 		pr, ok := byURL[url]
-		if !ok {
-			continue
-		}
-		if !pr.Known {
-			remaining++
-			continue
-		}
-		if pr.Resolved() {
+		if !ok || !pr.Known || pr.Resolved() {
 			continue
 		}
 		remaining++
-		if base.Unseeded {
-			e.SnoozePRs[url] = BaselineOf(pr)
-			continue
-		}
 		if wakeForPR(base, pr) {
-			e.clearSnooze()
+			e.Snooze = Snooze{}
 			e.StateSince = at
 			e.PRWokeAt = at
 			e.AcknowledgedAt = unixtime.Time{}
@@ -110,10 +122,10 @@ func (e *Entry) ObservePRs(prs []PullRequest, now time.Time) {
 		if base.ReviewActivityAt.After(next.ReviewActivityAt.Time) {
 			next.ReviewActivityAt = base.ReviewActivityAt
 		}
-		e.SnoozePRs[url] = next
+		e.Snooze.PRs[url] = next
 	}
 	if remaining == 0 {
-		e.clearSnooze()
+		e.Snooze = Snooze{}
 	}
 }
 
@@ -129,51 +141,14 @@ func wakeForPR(base PRBaseline, pr PullRequest) bool {
 
 // SetSnooze applies s, replacing any previous snooze.
 func (e *Entry) SetSnooze(s Snooze) {
-	e.clearSnooze()
+	e.Snooze = s.clone()
 	e.PRWokeAt = unixtime.Time{}
-	switch s.Kind {
-	case SnoozeUntilTime:
-		e.WakeAt = unixtime.At(s.Until)
-	case SnoozeUntilWoken:
-		e.UntilWoken = true
-	case SnoozeUntilPR:
-		e.SnoozePRs = cloneBaselines(s.PRs)
-	}
-}
-
-// Snooze hides the agent until the given time.
-func (e *Entry) Snooze(until time.Time) {
-	e.SetSnooze(SnoozeFor(until))
-}
-
-// SnoozeUntilWoken hides the agent until it is woken or needs you.
-func (e *Entry) SnoozeUntilWoken() {
-	e.SetSnooze(SnoozeForWoken())
-}
-
-// SnoozeUntilPR hides the agent until one of prs changes or all resolve.
-func (e *Entry) SnoozeUntilPR(prs []PullRequest) {
-	e.SetSnooze(SnoozeForPRs(prs))
-}
-
-// CurrentSnooze returns the snooze recorded on e.
-func (e Entry) CurrentSnooze() Snooze {
-	switch {
-	case e.UntilWoken:
-		return Snooze{Kind: SnoozeUntilWoken}
-	case len(e.SnoozePRs) > 0:
-		return Snooze{Kind: SnoozeUntilPR, PRs: e.SnoozePRs}
-	case !e.WakeAt.IsZero():
-		return Snooze{Kind: SnoozeUntilTime, Until: e.WakeAt.Time}
-	default:
-		return Snooze{}
-	}
 }
 
 // Revive ends a snooze and a settle, and holds off auto-settle until a pull
 // request resolves that had not resolved by now.
 func (e *Entry) Revive(a Agent, now time.Time) {
-	e.clearSnooze()
+	e.Snooze = Snooze{}
 	e.PRWokeAt = unixtime.Time{}
 	e.SettledAt = unixtime.Time{}
 	e.RevivedAt = unixtime.At(now)
@@ -189,7 +164,7 @@ func (e *Entry) Revive(a Agent, now time.Time) {
 // earlier revival. The section follows the block, which the caller closes.
 func (e *Entry) Settle(now time.Time) {
 	e.SettledAt = unixtime.At(now)
-	e.clearSnooze()
+	e.Snooze = Snooze{}
 	e.PRWokeAt = unixtime.Time{}
 	e.RevivedAt = unixtime.Time{}
 	e.RevivedPRs = nil
@@ -218,12 +193,12 @@ func (e Entry) Pinned() bool {
 
 // SnoozeExpired reports whether a timed snooze has run out.
 func (e Entry) SnoozeExpired(now time.Time) bool {
-	return !e.WakeAt.IsZero() && !now.Before(e.WakeAt.Time)
+	return e.Snooze.Expired(now)
 }
 
 // Snoozed reports whether the agent is snoozed at now.
 func (e Entry) Snoozed(now time.Time) bool {
-	return e.UntilWoken || len(e.SnoozePRs) > 0 || (!e.WakeAt.IsZero() && !e.SnoozeExpired(now))
+	return e.Snooze.Active(now)
 }
 
 // WokeFromPR reports whether an until-pr snooze woke this entry for pull
@@ -247,10 +222,4 @@ func (e Entry) prHealthOrClean() Health {
 		return HealthClean
 	}
 	return e.PRHealth
-}
-
-func (e *Entry) clearSnooze() {
-	e.WakeAt = unixtime.Time{}
-	e.UntilWoken = false
-	e.SnoozePRs = nil
 }

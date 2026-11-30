@@ -86,7 +86,7 @@ func (r *Refresher) Refresh(ctx context.Context, prs []state.PullRequest, now ti
 func (r *Refresher) fetch(ctx context.Context, repo string, numbers []int, into map[prRef]state.PullRequest) error {
 	owner, name, _ := strings.Cut(repo, "/")
 	args := []string{"api", "graphql", "-f", "owner=" + owner, "-f", "name=" + name, "-f", "query=" + numberQuery(numbers)}
-	fields, runErr := runQuery(ctx, r.gh, "", args)
+	viewer, fields, runErr := runQuery(ctx, r.gh, "", args)
 	var missing []error
 	for _, n := range numbers {
 		ref := prRef{repo: repo, number: n}
@@ -100,7 +100,7 @@ func (r *Refresher) fetch(ctx context.Context, repo string, numbers []int, into 
 			missing = append(missing, fmt.Errorf("%s#%d: %w", repo, n, ErrNotFound))
 			continue
 		}
-		into[ref] = node.pullRequest("")
+		into[ref] = node.pullRequest("", viewer)
 	}
 	if runErr != nil {
 		return runErr

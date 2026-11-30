@@ -45,7 +45,7 @@ func fullState() *state.State {
 		Entries: map[string]triage.Entry{
 			"a1": {
 				Alias:      "flaky",
-				WakeAt:     unixtime.At(began.Add(time.Hour)),
+				Snooze:     triage.SnoozeFor(began.Add(time.Hour)),
 				LastStatus: triage.StatusDone,
 				StateSince: unixtime.At(began.Add(10 * time.Minute)),
 				RevivedAt:  unixtime.At(began.Add(20 * time.Minute)),

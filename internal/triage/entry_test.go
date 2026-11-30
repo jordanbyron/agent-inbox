@@ -41,59 +41,59 @@ func TestObserve(t *testing.T) {
 		},
 		{
 			name:   "an elapsed snooze ends",
-			before: triage.Entry{WakeAt: unixtime.At(now.Add(-time.Second)), LastStatus: triage.StatusWorking, StateSince: unixtime.At(now.Add(-time.Hour))},
+			before: triage.Entry{Snooze: triage.SnoozeFor(now.Add(-time.Second)), LastStatus: triage.StatusWorking, StateSince: unixtime.At(now.Add(-time.Hour))},
 			agent:  triage.Agent{Status: triage.StatusWorking},
 			at:     now,
 			want:   triage.Entry{LastStatus: triage.StatusWorking, StateSince: unixtime.At(now.Add(-time.Hour))},
 		},
 		{
 			name:   "a snooze that has not run out holds",
-			before: triage.Entry{WakeAt: unixtime.At(now.Add(15 * time.Minute)), LastStatus: triage.StatusWorking, StateSince: unixtime.At(now.Add(-time.Hour))},
+			before: triage.Entry{Snooze: triage.SnoozeFor(now.Add(15 * time.Minute)), LastStatus: triage.StatusWorking, StateSince: unixtime.At(now.Add(-time.Hour))},
 			agent:  triage.Agent{Status: triage.StatusWorking},
 			at:     now.Add(time.Minute),
-			want:   triage.Entry{WakeAt: unixtime.At(now.Add(15 * time.Minute)), LastStatus: triage.StatusWorking, StateSince: unixtime.At(now.Add(-time.Hour))},
+			want:   triage.Entry{Snooze: triage.SnoozeFor(now.Add(15 * time.Minute)), LastStatus: triage.StatusWorking, StateSince: unixtime.At(now.Add(-time.Hour))},
 		},
 		{
 			name:   "a snooze until woken holds for a month",
-			before: triage.Entry{UntilWoken: true, LastStatus: triage.StatusWorking, StateSince: unixtime.At(now)},
+			before: triage.Entry{Snooze: triage.SnoozeForWoken(), LastStatus: triage.StatusWorking, StateSince: unixtime.At(now)},
 			agent:  triage.Agent{Status: triage.StatusWorking},
 			at:     now.Add(30 * 24 * time.Hour),
-			want:   triage.Entry{UntilWoken: true, LastStatus: triage.StatusWorking, StateSince: unixtime.At(now)},
+			want:   triage.Entry{Snooze: triage.SnoozeForWoken(), LastStatus: triage.StatusWorking, StateSince: unixtime.At(now)},
 		},
 		{
 			name:   "becoming blocked ends a snooze",
-			before: triage.Entry{WakeAt: unixtime.At(now.Add(15 * time.Minute)), LastStatus: triage.StatusWorking, StateSince: unixtime.At(now.Add(-400 * time.Second))},
+			before: triage.Entry{Snooze: triage.SnoozeFor(now.Add(15 * time.Minute)), LastStatus: triage.StatusWorking, StateSince: unixtime.At(now.Add(-400 * time.Second))},
 			agent:  triage.Agent{Status: triage.StatusBlocked},
 			at:     now,
 			want:   triage.Entry{LastStatus: triage.StatusBlocked, StateSince: unixtime.At(now)},
 		},
 		{
 			name:   "failing ends a snooze until woken",
-			before: triage.Entry{UntilWoken: true, LastStatus: triage.StatusWorking, StateSince: unixtime.At(now.Add(-400 * time.Second))},
+			before: triage.Entry{Snooze: triage.SnoozeForWoken(), LastStatus: triage.StatusWorking, StateSince: unixtime.At(now.Add(-400 * time.Second))},
 			agent:  triage.Agent{Status: triage.StatusError},
 			at:     now,
 			want:   triage.Entry{LastStatus: triage.StatusError, StateSince: unixtime.At(now)},
 		},
 		{
 			name:   "an agent already blocked when snoozed stays snoozed",
-			before: triage.Entry{WakeAt: unixtime.At(now.Add(15 * time.Minute)), LastStatus: triage.StatusBlocked, StateSince: unixtime.At(now.Add(-10 * time.Minute))},
+			before: triage.Entry{Snooze: triage.SnoozeFor(now.Add(15 * time.Minute)), LastStatus: triage.StatusBlocked, StateSince: unixtime.At(now.Add(-10 * time.Minute))},
 			agent:  triage.Agent{Status: triage.StatusBlocked},
 			at:     now.Add(time.Minute),
-			want:   triage.Entry{WakeAt: unixtime.At(now.Add(15 * time.Minute)), LastStatus: triage.StatusBlocked, StateSince: unixtime.At(now.Add(-10 * time.Minute))},
+			want:   triage.Entry{Snooze: triage.SnoozeFor(now.Add(15 * time.Minute)), LastStatus: triage.StatusBlocked, StateSince: unixtime.At(now.Add(-10 * time.Minute))},
 		},
 		{
 			name:   "trouble on a blocked agent's pull request keeps its snooze",
-			before: triage.Entry{WakeAt: unixtime.At(now.Add(24 * time.Hour)), LastStatus: triage.StatusBlocked, StateSince: unixtime.At(now.Add(-10 * time.Minute))},
+			before: triage.Entry{Snooze: triage.SnoozeFor(now.Add(24 * time.Hour)), LastStatus: triage.StatusBlocked, StateSince: unixtime.At(now.Add(-10 * time.Minute))},
 			agent:  triage.Agent{Status: triage.StatusBlocked, Began: began, PullRequests: []triage.PullRequest{withHealth(triage.HealthConflicting)}},
 			at:     now,
-			want:   triage.Entry{WakeAt: unixtime.At(now.Add(24 * time.Hour)), LastStatus: triage.StatusBlocked, StateSince: unixtime.At(now), PRHealth: triage.HealthConflicting},
+			want:   triage.Entry{Snooze: triage.SnoozeFor(now.Add(24 * time.Hour)), LastStatus: triage.StatusBlocked, StateSince: unixtime.At(now), PRHealth: triage.HealthConflicting},
 		},
 		{
 			name:   "an agent snoozed before it was first observed stays snoozed",
-			before: triage.Entry{WakeAt: unixtime.At(now.Add(time.Hour))},
+			before: triage.Entry{Snooze: triage.SnoozeFor(now.Add(time.Hour))},
 			agent:  triage.Agent{Status: triage.StatusBlocked},
 			at:     now.Add(5 * time.Second),
-			want:   triage.Entry{WakeAt: unixtime.At(now.Add(time.Hour)), LastStatus: triage.StatusBlocked, StateSince: unixtime.At(now.Add(5 * time.Second))},
+			want:   triage.Entry{Snooze: triage.SnoozeFor(now.Add(time.Hour)), LastStatus: triage.StatusBlocked, StateSince: unixtime.At(now.Add(5 * time.Second))},
 		},
 		{
 			name:   "the same state keeps an acknowledge",
@@ -216,24 +216,24 @@ func TestSeenBlockedAgentNeedsYouAgainAfterItsStateChanges(t *testing.T) {
 func TestSnooze(t *testing.T) {
 	var entry triage.Entry
 
-	entry.Snooze(now.Add(time.Hour))
-	require.Equal(t, triage.Entry{WakeAt: unixtime.At(now.Add(time.Hour))}, entry)
+	entry.SetSnooze(triage.SnoozeFor(now.Add(time.Hour)))
+	require.Equal(t, triage.Entry{Snooze: triage.SnoozeFor(now.Add(time.Hour))}, entry)
 	require.True(t, entry.Snoozed(now))
 	require.False(t, entry.SnoozeExpired(now))
 	require.True(t, entry.SnoozeExpired(now.Add(time.Hour)))
 
-	entry.SnoozeUntilWoken()
-	require.Equal(t, triage.Entry{UntilWoken: true}, entry)
+	entry.SetSnooze(triage.SnoozeForWoken())
+	require.Equal(t, triage.Entry{Snooze: triage.SnoozeForWoken()}, entry)
 	require.True(t, entry.Snoozed(now.Add(365*24*time.Hour)))
 	require.False(t, entry.SnoozeExpired(now.Add(365*24*time.Hour)))
 
-	entry.SnoozeUntilPR([]triage.PullRequest{open})
-	require.Equal(t, triage.Entry{SnoozePRs: map[string]triage.PRBaseline{open.URL: {}}}, entry)
+	entry.SetSnooze(triage.SnoozeForPRs([]triage.PullRequest{open}))
+	require.Equal(t, triage.Entry{Snooze: triage.SnoozeForPRs([]triage.PullRequest{open})}, entry)
 	require.True(t, entry.Snoozed(now.Add(365*24*time.Hour)))
 	require.False(t, entry.SnoozeExpired(now.Add(365*24*time.Hour)))
 
-	entry.Snooze(now.Add(time.Hour))
-	require.Equal(t, triage.Entry{WakeAt: unixtime.At(now.Add(time.Hour))}, entry)
+	entry.SetSnooze(triage.SnoozeFor(now.Add(time.Hour)))
+	require.Equal(t, triage.Entry{Snooze: triage.SnoozeFor(now.Add(time.Hour))}, entry)
 }
 
 func TestObservePRs(t *testing.T) {
@@ -247,7 +247,7 @@ func TestObservePRs(t *testing.T) {
 	}
 	snoozedOn := func(prs ...triage.PullRequest) triage.Entry {
 		e := triage.Entry{LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Hour))}
-		e.SnoozeUntilPR(prs)
+		e.SetSnooze(triage.SnoozeForPRs(prs))
 		return e
 	}
 
@@ -325,10 +325,9 @@ func TestObservePRs(t *testing.T) {
 			wantWokePR: true,
 		},
 		{
-			name:        "unseeded pull request seeds its baseline on first refresh without waking",
-			before:      snoozedOn(triage.PullRequest{URL: urlA}),
-			prs:         []triage.PullRequest{mkPR(urlA, triage.HealthFailing, false, t1)},
-			wantSnoozed: true,
+			name:   "an unknown-state pull request does not hold the snooze forever",
+			before: snoozedOn(triage.PullRequest{URL: urlA}),
+			prs:    []triage.PullRequest{{URL: urlA}},
 		},
 		{
 			name:   "all watched pull requests resolving clears the snooze without demanding attention",
@@ -360,7 +359,7 @@ func TestObservePRs(t *testing.T) {
 func TestObservePRsUpdatesBaselineAfterNonWakingRecovery(t *testing.T) {
 	url := "https://github.com/acme/app/pull/7"
 	var entry triage.Entry
-	entry.SnoozeUntilPR([]triage.PullRequest{{URL: url, Known: true, Health: triage.HealthFailing}})
+	entry.SetSnooze(triage.SnoozeForPRs([]triage.PullRequest{{URL: url, Known: true, Health: triage.HealthFailing}}))
 
 	// CI recovers to clean: stays snoozed and records clean in the baseline.
 	entry.ObservePRs([]triage.PullRequest{{URL: url, Known: true, Health: triage.HealthClean}}, now)
@@ -379,7 +378,7 @@ func TestObservePRsUpdatesBaselineAfterNonWakingRecovery(t *testing.T) {
 func TestReviveEndsASnoozeAndASettleAndRemembersWhatHadResolved(t *testing.T) {
 	agent := triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{merged, open, old}}
 	var entry triage.Entry
-	entry.Snooze(now.Add(time.Hour))
+	entry.SetSnooze(triage.SnoozeFor(now.Add(time.Hour)))
 	entry.Settle(now)
 
 	entry.Revive(agent, now.Add(time.Second))
@@ -390,7 +389,7 @@ func TestReviveEndsASnoozeAndASettleAndRemembersWhatHadResolved(t *testing.T) {
 func TestSettleEndsASnoozeAndARevival(t *testing.T) {
 	agent := triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{merged}}
 	var entry triage.Entry
-	entry.Snooze(now.Add(time.Hour))
+	entry.SetSnooze(triage.SnoozeFor(now.Add(time.Hour)))
 	entry.Revive(agent, now)
 
 	entry.Settle(now.Add(time.Second))
@@ -423,7 +422,7 @@ func TestAPinHoldsThroughASnoozeAndARevival(t *testing.T) {
 	row := triage.Row{Agent: triage.Agent{Status: triage.StatusWorking, HasBlock: true}}
 	row.Entry.TogglePin(now)
 
-	row.Entry.Snooze(now.Add(time.Hour))
+	row.Entry.SetSnooze(triage.SnoozeFor(now.Add(time.Hour)))
 	require.Equal(t, triage.SectionSnoozed, row.Section(now, false))
 
 	row.Entry.Revive(row.Agent, now)
@@ -433,7 +432,7 @@ func TestAPinHoldsThroughASnoozeAndARevival(t *testing.T) {
 func TestEntryJSON(t *testing.T) {
 	entry := triage.Entry{
 		Alias:          "flaky",
-		WakeAt:         unixtime.At(now.Add(time.Hour)),
+		Snooze:         triage.SnoozeFor(now.Add(time.Hour)),
 		LastStatus:     triage.StatusBlocked,
 		StateSince:     unixtime.At(now),
 		PinnedAt:       unixtime.At(now.Add(1 * time.Second)),
@@ -450,7 +449,7 @@ func TestEntryJSON(t *testing.T) {
 	require.NoError(t, err)
 	require.JSONEq(t, `{
 		"alias": "flaky",
-		"wake_at": 1789603600,
+		"snooze": {"kind": "until_time", "until": 1789603600},
 		"last_state": "blocked",
 		"state_since": 1789600000,
 		"pinned_at": 1789600001,
@@ -468,14 +467,24 @@ func TestEntryJSON(t *testing.T) {
 	require.Equal(t, entry, back)
 }
 
-func TestEntryJSONLeavesOutWhatIsUnset(t *testing.T) {
-	data, err := json.Marshal(triage.Entry{UntilWoken: true})
-	require.NoError(t, err)
-	require.JSONEq(t, `{"until_woken": true}`, string(data))
+func TestEntryJSONReadsLegacyV2SnoozeFields(t *testing.T) {
+	var timed triage.Entry
+	require.NoError(t, json.Unmarshal([]byte(`{"wake_at": 1789603600}`), &timed))
+	require.Equal(t, triage.SnoozeFor(now.Add(time.Hour)), timed.Snooze)
 
-	data, err = json.Marshal(triage.Entry{SnoozePRs: map[string]triage.PRBaseline{open.URL: {Ready: true}}})
+	var woken triage.Entry
+	require.NoError(t, json.Unmarshal([]byte(`{"until_woken": true}`), &woken))
+	require.Equal(t, triage.SnoozeForWoken(), woken.Snooze)
+}
+
+func TestEntryJSONLeavesOutWhatIsUnset(t *testing.T) {
+	data, err := json.Marshal(triage.Entry{Snooze: triage.SnoozeForWoken()})
 	require.NoError(t, err)
-	require.JSONEq(t, `{"snooze_prs": {"https://github.com/acme/app/pull/2": {"ready": true}}}`, string(data))
+	require.JSONEq(t, `{"snooze": {"kind": "until_woken"}}`, string(data))
+
+	data, err = json.Marshal(triage.Entry{Snooze: triage.Snooze{Kind: triage.SnoozeUntilPR, PRs: map[string]triage.PRBaseline{open.URL: {Ready: true}}}})
+	require.NoError(t, err)
+	require.JSONEq(t, `{"snooze": {"kind": "until_pr", "prs": {"https://github.com/acme/app/pull/2": {"ready": true}}}}`, string(data))
 
 	data, err = json.Marshal(triage.Entry{})
 	require.NoError(t, err)

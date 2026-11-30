@@ -201,15 +201,20 @@ func TestListActions(t *testing.T) {
 	linked, ok := w.state(t).LinkedPullRequest("a1")
 	require.True(t, ok)
 	require.Equal(t, "https://github.com/o/r/pull/3", linked.URL)
-	require.Equal(t, later, e.WakeAt.Time)
+	require.Equal(t, later, e.Snooze.Until.Time)
 
+	require.NoError(t, w.store.Update(func(st *state.State) error {
+		st.PullRequests["a1"] = []state.PullRequest{
+			{URL: "https://github.com/o/r/pull/3", Number: 3, State: state.PRStateOpen, Health: triage.HealthClean, Source: state.SourceLinked},
+		}
+		return nil
+	}))
 	require.NoError(t, actions.Snooze("a1", triage.Snooze{Kind: triage.SnoozeUntilPR}))
-	require.Contains(t, w.entry(t, "a1").SnoozePRs, "https://github.com/o/r/pull/3")
+	require.Contains(t, w.entry(t, "a1").Snooze.PRs, "https://github.com/o/r/pull/3")
 	require.NoError(t, actions.Snooze("a1", triage.SnoozeForWoken()))
-	require.True(t, w.entry(t, "a1").UntilWoken)
-	require.Empty(t, w.entry(t, "a1").SnoozePRs)
+	require.Equal(t, triage.SnoozeForWoken(), w.entry(t, "a1").Snooze)
 	require.NoError(t, actions.Wake("a1"))
-	require.False(t, w.entry(t, "a1").UntilWoken)
+	require.True(t, w.entry(t, "a1").Snooze.IsZero())
 
 	require.NoError(t, actions.Open("a1"))
 	require.Len(t, w.rex.Shown(), 1)

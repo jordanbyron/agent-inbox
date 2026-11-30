@@ -40,15 +40,16 @@ func TestStateFileGolden(t *testing.T) {
 		Began:      unixtime.At(halfPast),
 	}
 	entry := triage.Entry{
-		Alias:      "flaky",
-		WakeAt:     unixtime.At(halfPast.Add(time.Hour)),
-		UntilWoken: true,
-		SnoozePRs: map[string]triage.PRBaseline{
-			"https://github.com/o/r/pull/7": {
-				Health:           triage.HealthFailing,
-				Ready:            true,
-				ReviewActivityAt: unixtime.At(halfPast.Add(9 * time.Minute)),
-				Unseeded:         true,
+		Alias: "flaky",
+		Snooze: triage.Snooze{
+			Kind:  triage.SnoozeUntilPR,
+			Until: unixtime.At(halfPast.Add(time.Hour)),
+			PRs: map[string]triage.PRBaseline{
+				"https://github.com/o/r/pull/7": {
+					Health:           triage.HealthFailing,
+					Ready:            true,
+					ReviewActivityAt: unixtime.At(halfPast.Add(9 * time.Minute)),
+				},
 			},
 		},
 		LastStatus:     triage.StatusDone,
@@ -76,7 +77,8 @@ func TestStateFileGolden(t *testing.T) {
 	}
 	requireEveryField(t, record)
 	requireEveryField(t, entry)
-	requireEveryField(t, entry.SnoozePRs["https://github.com/o/r/pull/7"])
+	requireEveryField(t, entry.Snooze)
+	requireEveryField(t, entry.Snooze.PRs["https://github.com/o/r/pull/7"])
 	requireEveryField(t, pr)
 
 	dir := t.TempDir()

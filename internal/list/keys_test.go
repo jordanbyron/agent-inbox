@@ -598,7 +598,8 @@ func TestPRStateBadgesAndUntilPRRender(t *testing.T) {
 		},
 		triage.SectionSnoozed: {
 			{
-				Key: "a3", Label: "waiting pr", Harness: "claude", Status: triage.StatusDone, UntilPR: true,
+				Key: "a3", Label: "waiting pr", Harness: "claude", Status: triage.StatusDone,
+				Snooze: triage.Snooze{Kind: triage.SnoozeUntilPR},
 				PullRequests: []state.PullRequest{{
 					URL: "https://github.com/acme/app/pull/12", Number: 12, State: state.PRStateOpen,
 					Health: triage.HealthClean,

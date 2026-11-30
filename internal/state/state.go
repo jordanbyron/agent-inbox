@@ -128,6 +128,11 @@ type PullRequest struct {
 	Source     Source        `json:"source"`
 }
 
+// Open reports whether gh has described the pull request as open or draft.
+func (pr PullRequest) Open() bool {
+	return pr.State == PRStateOpen || pr.State == PRStateDraft
+}
+
 // Triage returns what the triage rules need to know about the pull request.
 func (pr PullRequest) Triage() triage.PullRequest {
 	return triage.PullRequest{

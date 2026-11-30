@@ -279,7 +279,7 @@ func TestATargetedChildActsOnItsRoot(t *testing.T) {
 
 	require.NoError(t, err)
 	st := w.state(t)
-	require.True(t, st.Entries["root"].UntilWoken)
+	require.Equal(t, triage.SnoozeForWoken(), st.Entries["root"].Snooze)
 	require.NotContains(t, st.Entries, "kid")
 	require.NotContains(t, st.Entries, "grandkid")
 }

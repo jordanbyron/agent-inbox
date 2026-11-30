@@ -59,7 +59,7 @@ func TestFindByBranch(t *testing.T) {
 		require.Equal(t, b, fieldValue(calls[0], "b"+strconv.Itoa(i)))
 	}
 	query := fieldValue(calls[0], "query")
-	for _, field := range []string{"state", "isDraft", "closedAt", "statusCheckRollup", "reviewDecision", "mergeable", "mergeStateStatus", "title", "reviewThreads"} {
+	for _, field := range []string{"viewer", "state", "isDraft", "closedAt", "statusCheckRollup", "reviewDecision", "mergeable", "mergeStateStatus", "title", "reviewThreads"} {
 		require.Contains(t, query, field, "state and health come in the one call")
 	}
 }
