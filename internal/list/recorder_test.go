@@ -29,6 +29,8 @@ func (r *recorder) record(call string) error {
 
 func (r *recorder) Open(key string) error { return r.record("open " + key) }
 
+func (r *recorder) Diff(key string) error { return r.record("diff " + key) }
+
 func (r *recorder) Snooze(key string, s triage.Snooze) error {
 	switch s.Kind {
 	case triage.SnoozeUntilWoken:

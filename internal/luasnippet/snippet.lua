@@ -199,6 +199,12 @@ rex.action{
   run = function(ctx, args) return on_focused_agent(ctx, "settle") end,
 }
 
+rex.action{
+  name = "agent_inbox_diff",
+  title = "Agent Inbox: Diff This Agent",
+  run = function(ctx, args) return on_focused_agent(ctx, "diff") end,
+}
+
 -- The inbox comes first, so the key and then Enter summons it.
 rex.action{
   name = "agent_inbox_menu",
@@ -212,6 +218,7 @@ rex.action{
     if reports_status(ctx.block_id) then
       items[#items + 1] = { id = "snooze", title = "Snooze this agent", icon = "clock" }
       items[#items + 1] = { id = "pin", title = "Pin or unpin this agent", icon = "tag" }
+      items[#items + 1] = { id = "diff", title = "Diff this agent", subtitle = "rexdiff beside it, against its pull request's base", icon = "document" }
       items[#items + 1] = { id = "settle", title = "Settle this agent", subtitle = "Closes its tab", icon = "document" }
     end
     local choice = rex.ui.pick{ title = "Agent Inbox", placeholder = "Filter", items = items }
@@ -220,6 +227,7 @@ rex.action{
     if choice == "beside" then return toggle_beside(ctx) end
     if choice == "snooze" then return snooze(ctx) end
     if choice == "pin" then return on_focused_agent(ctx, "pin") end
+    if choice == "diff" then return on_focused_agent(ctx, "diff") end
     if choice == "settle" then return on_focused_agent(ctx, "settle") end
   end,
 }

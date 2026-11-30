@@ -150,6 +150,7 @@ func TestActions(t *testing.T) {
 		{name: "t pins", keys: []string{"t"}, want: []string{"pin a7f3c2"}},
 		{name: "u wakes", keys: []string{"u"}, want: []string{"wake a7f3c2"}},
 		{name: "x settles", keys: []string{"x"}, want: []string{"settle a7f3c2"}},
+		{name: "d shows a rexdiff beside the agent", keys: []string{"d"}, want: []string{"diff a7f3c2"}},
 		{name: "a verb on a child names the child", keys: []string{"j", "j", "j", "x"}, want: []string{"settle c4d9ab"}},
 		{name: "s 1 snoozes for 15 minutes", keys: []string{"s", "1"}, want: []string{"snooze a7f3c2 until " + now.Add(15*time.Minute).Format(time.RFC3339)}},
 		{name: "s 2 snoozes for an hour", keys: []string{"s", "2"}, want: []string{"snooze a7f3c2 until " + now.Add(time.Hour).Format(time.RFC3339)}},

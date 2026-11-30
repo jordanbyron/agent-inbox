@@ -30,6 +30,7 @@ const (
 	actionWake
 	actionSettle
 	actionAlias
+	actionDiff
 	actionOpenPullRequest
 	actionCopyPullRequest
 	actionLinkPullRequest
@@ -66,6 +67,7 @@ var bindings = []binding{
 	{keys: []string{"s"}, action: actionSnooze, footerKey: "s", footerHelp: "snooze"},
 	{keys: []string{"u"}, action: actionWake, footerKey: "u", footerHelp: "wake"},
 	{keys: []string{"a"}, action: actionAlias},
+	{keys: []string{"d"}, action: actionDiff},
 	{keys: []string{"o"}, action: actionOpenPullRequest, footerKey: "o", footerHelp: "PR"},
 	{keys: []string{"y"}, action: actionCopyPullRequest},
 	{keys: []string{"P"}, action: actionLinkPullRequest},

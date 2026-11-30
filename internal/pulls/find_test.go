@@ -37,7 +37,7 @@ func TestFindByBranch(t *testing.T) {
 	pr := func(n int, title string, st state.PRState, h triage.Health) state.PullRequest {
 		return state.PullRequest{
 			URL: "https://github.com/cli/cli/pull/" + strconv.Itoa(n), Number: n, Title: title,
-			State: st, Health: h, Source: state.SourceBranch,
+			State: st, Health: h, BaseRef: "trunk", Source: state.SourceBranch,
 		}
 	}
 	merged := pr(15145, "chore(deps): Bump github.com/charmbracelet/x/ansi from 0.11.9 to 0.11.10", state.PRStateMerged, triage.HealthUnknown)
@@ -59,7 +59,7 @@ func TestFindByBranch(t *testing.T) {
 		require.Equal(t, b, fieldValue(calls[0], "b"+strconv.Itoa(i)))
 	}
 	query := fieldValue(calls[0], "query")
-	for _, field := range []string{"viewer", "state", "isDraft", "closedAt", "statusCheckRollup", "reviewDecision", "mergeable", "mergeStateStatus", "title", "reviewThreads"} {
+	for _, field := range []string{"viewer", "state", "isDraft", "closedAt", "statusCheckRollup", "reviewDecision", "mergeable", "mergeStateStatus", "title", "reviewThreads", "baseRefName"} {
 		require.Contains(t, query, field, "state and health come in the one call")
 	}
 }

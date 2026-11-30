@@ -41,7 +41,7 @@ func (GH) Run(ctx context.Context, dir string, args ...string) ([]byte, error) {
 }
 
 const prFragment = `fragment pr on PullRequest {
-  number url title state isDraft closedAt reviewDecision mergeable mergeStateStatus
+  number url title state isDraft closedAt reviewDecision mergeable mergeStateStatus baseRefName
   comments(last: 10) { nodes { createdAt author { __typename login } } }
   reviews(last: 10) { nodes { submittedAt author { __typename login } } }
   reviewThreads(last: 100) { nodes { isResolved isOutdated comments(last: 10) { nodes { createdAt author { __typename login } } } } }
@@ -135,6 +135,7 @@ type prNode struct {
 	ReviewDecision   string     `json:"reviewDecision"`
 	Mergeable        string     `json:"mergeable"`
 	MergeStateStatus string     `json:"mergeStateStatus"`
+	BaseRefName      string     `json:"baseRefName"`
 	Comments         struct {
 		Nodes []commentNode `json:"nodes"`
 	} `json:"comments"`
@@ -254,11 +255,12 @@ func (n prNode) reviewActivityAt(viewer string) time.Time {
 
 func (n prNode) pullRequest(source state.Source, viewer string) state.PullRequest {
 	pr := state.PullRequest{
-		URL:    n.URL,
-		Number: n.Number,
-		Title:  n.Title,
-		State:  state.PRState(n.State),
-		Source: source,
+		URL:     n.URL,
+		Number:  n.Number,
+		Title:   n.Title,
+		State:   state.PRState(n.State),
+		BaseRef: n.BaseRefName,
+		Source:  source,
 	}
 	switch pr.State {
 	case state.PRStateOpen:

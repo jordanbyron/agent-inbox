@@ -25,6 +25,11 @@ func (l listActions) Open(key string) error {
 	return err
 }
 
+func (l listActions) Diff(key string) error {
+	_, _, err := l.inbox.Diff(l.ctx, Target{Key: key})
+	return err
+}
+
 func (l listActions) Snooze(key string, s triage.Snooze) error {
 	_, _, err := l.inbox.Snooze(l.ctx, Target{Key: key}, s)
 	return err

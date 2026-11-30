@@ -39,6 +39,7 @@ type Fake struct {
 	shown         []string
 	layers        []rex.LayerOptions
 	parked        []rex.ParkOptions
+	beside        []rex.BesideOptions
 	noStatus      map[string]bool
 }
 
@@ -502,6 +503,29 @@ func (f *Fake) Parked() []rex.ParkOptions {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return slices.Clone(f.parked)
+}
+
+// OpenBeside records opts and adds the new block, labeled, to the anchor
+// block's window.
+func (f *Fake) OpenBeside(ctx context.Context, opts rex.BesideOptions) (string, error) {
+	if err := f.reachable(ctx); err != nil {
+		return "", err
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	s, w, _, err := f.block(opts.SessionID, opts.BlockID)
+	if err != nil {
+		return "", err
+	}
+	f.beside = append(f.beside, opts)
+	return f.addBlock(s, w, opts.Label, opts.Dir).id, nil
+}
+
+// Beside returns the options of every OpenBeside call, in order.
+func (f *Fake) Beside() []rex.BesideOptions {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.beside)
 }
 
 // Layers returns the options of every OpenLayer call, in order.

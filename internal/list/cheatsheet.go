@@ -30,6 +30,7 @@ var sheet = []sheetEntry{
 	{"a", "alias"},
 	{"x", "settle"},
 	{"^x", "delete"},
+	{"d", "diff"},
 	{"o", "open PR"},
 	{"y", "copy PR"},
 	{"P", "link PR"},

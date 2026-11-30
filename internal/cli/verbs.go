@@ -8,6 +8,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"os/exec"
 	"slices"
 	"strings"
 	"time"
@@ -32,6 +33,7 @@ func verbCommands(open inboxOpener) []*cobra.Command {
 	return []*cobra.Command{
 		newNewCommand(open),
 		newOpenCommand(open),
+		newDiffCommand(open),
 		newSnoozeCommand(open),
 		newWakeCommand(open),
 		newPinCommand(open),
@@ -90,11 +92,22 @@ func newInbox(srv server) (*verbs.Inbox, error) {
 			}
 			return snap, nil
 		},
-		Getenv: os.Getenv,
-		Home:   home,
-		Form:   inRexEnv(exe, "new"),
-		Parked: inRexEnv(exe),
+		Getenv:  os.Getenv,
+		Home:    home,
+		Form:    inRexEnv(exe, "new"),
+		Parked:  inRexEnv(exe),
+		Rexdiff: rexdiffPath(),
 	}, nil
+}
+
+// A verb run from init.lua has the Rex server's PATH, which may not reach
+// rexdiff, so the pane's login shell looks it up instead.
+func rexdiffPath() string {
+	path, err := exec.LookPath("rexdiff")
+	if err != nil {
+		return ""
+	}
+	return path
 }
 
 // inRexEnv runs this binary with args. Rex starts a pane's command in its
@@ -194,6 +207,24 @@ func newOpenCommand(open inboxOpener) *cobra.Command {
 		run: func(ctx context.Context, inbox *verbs.Inbox, t verbs.Target, _ string) (string, error) {
 			a, err := inbox.Open(ctx, t)
 			return "showing " + a.Name, err
+		},
+	})
+}
+
+func newDiffCommand(open inboxOpener) *cobra.Command {
+	return verbCommand(open, verbSpec{
+		use:   "diff [AGENT]",
+		short: "Show a rexdiff beside an agent, against its pull request's base",
+		run: func(ctx context.Context, inbox *verbs.Inbox, t verbs.Target, _ string) (string, error) {
+			a, d, err := inbox.Diff(ctx, t)
+			switch {
+			case d.Existing:
+				return "showing the rexdiff beside " + a.Name, err
+			case d.Base != "":
+				return "opened rexdiff beside " + a.Name + " on " + d.Scope + ", against " + d.Base, err
+			default:
+				return "opened rexdiff beside " + a.Name + " on " + d.Scope, err
+			}
 		},
 	})
 }

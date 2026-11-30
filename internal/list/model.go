@@ -368,6 +368,8 @@ func (m *Model) performOnRow(a action) tea.Cmd {
 		m.dialog = newPrompt(promptLink, row.Key, linkedURL(row))
 	case actionDelete:
 		m.dialog = m.deleteConfirm(row)
+	case actionDiff:
+		return m.run("opening rexdiff", func(a Actions) error { return a.Diff(key) }, afterAction{quit: m.modal})
 	case actionOpenPullRequest:
 		return m.pickPullRequest(pickOpen, row)
 	case actionCopyPullRequest:

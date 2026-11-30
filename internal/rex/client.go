@@ -298,6 +298,36 @@ func (c *Client) Park(ctx context.Context, opts ParkOptions) (string, error) {
 	return out.BlockIDs[0], nil
 }
 
+// OpenBeside runs a command in a pane split off the right of a block, focused.
+func (c *Client) OpenBeside(ctx context.Context, opts BesideOptions) (string, error) {
+	options := map[string]any{"command": opts.Command}
+	if opts.Dir != "" {
+		options["cwd"] = opts.Dir
+	}
+	args := map[string]any{
+		"anchor_id": opts.BlockID,
+		"direction": "horizontal",
+		"side":      "after",
+		"ratio":     opts.WidthFraction,
+		"focus":     true,
+		"layout": map[string]any{"block": map[string]any{
+			"flavor":  "com.superlogical.terminal.shell",
+			"label":   opts.Label,
+			"options": options,
+		}},
+	}
+	var out struct {
+		BlockIDs []string `json:"block_ids"`
+	}
+	if err := c.call(ctx, opts.SessionID, "session.new_split", args, &out); err != nil {
+		return "", err
+	}
+	if len(out.BlockIDs) != 1 {
+		return "", fmt.Errorf("rex session.new_split: made %d blocks, want 1", len(out.BlockIDs))
+	}
+	return out.BlockIDs[0], nil
+}
+
 // CloseBlock closes a block, ending its program. Rex closes the window too
 // when it was the window's last block.
 func (c *Client) CloseBlock(ctx context.Context, sessionID, blockID string) error {

@@ -12,6 +12,8 @@ import (
 // on its family, which is the implementation's business, not the list's.
 type Actions interface {
 	Open(key string) error
+	// Diff shows a rexdiff beside the agent.
+	Diff(key string) error
 	Snooze(key string, s triage.Snooze) error
 	Wake(key string) error
 	Settle(key string) error
@@ -41,6 +43,7 @@ func errNotWired(verb string) error {
 }
 
 func (notWired) Open(string) error                  { return errNotWired("open") }
+func (notWired) Diff(string) error                  { return errNotWired("diff") }
 func (notWired) Snooze(string, triage.Snooze) error { return errNotWired("snooze") }
 func (notWired) Wake(string) error                  { return errNotWired("wake") }
 func (notWired) Settle(string) error                { return errNotWired("settle") }

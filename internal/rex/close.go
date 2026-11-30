@@ -9,6 +9,16 @@ import (
 // ParkedLabel labels the parked inbox; the init.lua snippet toggles it by this label.
 const ParkedLabel = "agent-inbox-beside"
 
+// DiffLabel labels a rexdiff pane beside an agent. rexdiff's own toggle
+// labels its pane the same, so a pane opened either way goes with the tab.
+const DiffLabel = "rexdiff"
+
+// accessory reports whether a pane only serves the agents beside it, so a
+// tab left holding nothing else has no reason to stay.
+func accessory(label string) bool {
+	return label == ParkedLabel || label == DiffLabel
+}
+
 // Closer closes blocks and windows. *Client has it.
 type Closer interface {
 	CloseBlock(ctx context.Context, sessionID, blockID string) error
@@ -29,8 +39,8 @@ type TabBlock struct {
 }
 
 // CloseAll closes the blocks named, given every pane in their tabs. A tab
-// left holding nothing but the parked inbox closes whole; otherwise each
-// block closes by itself, so the panes beside it stay. A block or tab
+// left holding nothing but the parked inbox or a rexdiff closes whole;
+// otherwise each block closes by itself, so the panes beside it stay. A block or tab
 // already gone counts as closed. It closes the last named first, so a
 // family named root first loses its root last, and stops at the first that
 // fails to close. It returns the tabs it closed whole.
@@ -44,7 +54,7 @@ func CloseAll(ctx context.Context, c Closer, panes []TabBlock, blockIDs []string
 		}
 		tab := panes[i].Tab
 		done = append(done, tab)
-		stays := func(p TabBlock) bool { return p.Tab == tab && !named(p) && p.Label != ParkedLabel }
+		stays := func(p TabBlock) bool { return p.Tab == tab && !named(p) && !accessory(p.Label) }
 		if !slices.ContainsFunc(panes, stays) {
 			if err := gone(c.CloseWindow(ctx, tab.SessionID, tab.WindowID)); err != nil {
 				return wholeTabs, err

@@ -122,6 +122,9 @@ type PullRequest struct {
 	Ready             bool          `json:"ready,omitempty"`
 	UnresolvedThreads int           `json:"unresolved_threads,omitempty"`
 	ReviewActivityAt  unixtime.Time `json:"review_activity_at,omitzero"`
+	// BaseRef is the branch it merges into, which for a stacked pull
+	// request is the layer below it rather than the default branch.
+	BaseRef string `json:"base_ref,omitempty"`
 	// ResolvedAt is when it was merged or closed, and zero while it is open
 	// or gh has not said when.
 	ResolvedAt unixtime.Time `json:"resolved_at,omitzero"`

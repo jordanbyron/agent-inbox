@@ -91,6 +91,11 @@ func TestHealth(t *testing.T) {
 			want:   state.PullRequest{State: state.PRStateOpen, Health: triage.HealthFailing},
 		},
 		{
+			name: "a stacked pull request, with the branch below it as its base",
+			node: `"state": "OPEN", "baseRefName": "feat-layer-1"`,
+			want: state.PullRequest{State: state.PRStateOpen, Health: triage.HealthClean, BaseRef: "feat-layer-1"},
+		},
+		{
 			name: "a conflict",
 			node: `"state": "OPEN", "mergeable": "CONFLICTING"`,
 			want: state.PullRequest{State: state.PRStateOpen, Health: triage.HealthConflicting},

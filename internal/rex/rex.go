@@ -131,6 +131,17 @@ type ParkOptions struct {
 	WidthFraction float64
 }
 
+// BesideOptions says what Client.OpenBeside runs and beside which block.
+type BesideOptions struct {
+	SessionID string
+	BlockID   string
+	Label     string
+	Command   []string
+	Dir       string
+	// WidthFraction is the new pane's share of the block's width.
+	WidthFraction float64
+}
+
 // Layer is where Client.OpenLayer put the command.
 type Layer struct {
 	ID      string

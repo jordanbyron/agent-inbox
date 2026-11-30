@@ -72,6 +72,7 @@ func TestStateFileGolden(t *testing.T) {
 		Ready:             true,
 		UnresolvedThreads: 1,
 		ReviewActivityAt:  unixtime.At(halfPast.Add(9 * time.Minute)),
+		BaseRef:           "main",
 		ResolvedAt:        unixtime.At(halfPast.Add(8 * time.Minute)),
 		Source:            state.SourceCapture,
 	}

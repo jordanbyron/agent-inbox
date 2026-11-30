@@ -60,6 +60,7 @@
         "ready": true,
         "unresolved_threads": 1,
         "review_activity_at": 1790000540,
+        "base_ref": "main",
         "resolved_at": 1790000480,
         "source": "capture"
       },

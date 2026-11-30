@@ -14,17 +14,17 @@
    ◦   audit the old cron jobs     │  a      alias             │            closed · 1h  cron-audit 
    ⠋   port the retry worker       │  x      settle            │         working · 1m  retry-worker 
          ↳ Running go test ./worker│  ^x     delete            │                                    
- ● ✗ nightly import                │  o      open PR           │             failed · agy · 1h  etl 
-       ↳ exit status 1: connection │  y      copy PR           │                                    
- ● ? sync the team calendar        │  P      link PR           │     needs you: auth · 2h  calendar 
-       ↳ Sign in to Google to conti│  za     fold              │                                    
-                                   │  zo/zc  open / close fold │                                    
- ▎ ACTIVE ─────────────────────────│  /      filter            │──────────────────────────────── 6  
-   · claude                        │  esc    clear filter      │             starting · 5s  scratch 
-       ↳ ~/scratch                 │  q      quit              │                                    
-   ⠋ Explain why the flaky spec in │                           │ on C…  working · 50s  claude-inbox 
-       ↳ Reading spec/poller_spec.r│  ?  close                 │                                    
-   ◌ deploy preview                └───────────────────────────┘        waiting · codex · 10m  site 
-       ↳ Waiting on 2 background shells                                                             
+ ● ✗ nightly import                │  d      diff              │             failed · agy · 1h  etl 
+       ↳ exit status 1: connection │  o      open PR           │                                    
+ ● ? sync the team calendar        │  y      copy PR           │     needs you: auth · 2h  calendar 
+       ↳ Sign in to Google to conti│  P      link PR           │                                    
+                                   │  za     fold              │                                    
+ ▎ ACTIVE ─────────────────────────│  zo/zc  open / close fold │──────────────────────────────── 6  
+   · claude                        │  /      filter            │             starting · 5s  scratch 
+       ↳ ~/scratch                 │  esc    clear filter      │                                    
+   ⠋ Explain why the flaky spec in │  q      quit              │ on C…  working · 50s  claude-inbox 
+       ↳ Reading spec/poller_spec.r│                           │                                    
+   ◌ deploy preview                │  ?  close                 │        waiting · codex · 10m  site 
+       ↳ Waiting on 2 background sh└───────────────────────────┘                                    
  ● ✓ 🚀 launch checklist for the mobile beta              done · 2m · #230 open · conflicts  mobile 
  ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  o PR  x settle  za fold  / filter  q quit

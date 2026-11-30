@@ -1,5 +1,5 @@
 // Package verbs holds what you do to an agent: start, restore, settle,
-// snooze, wake, pin, alias, link, delete and open it. Each operation reads
+// snooze, wake, pin, alias, link, delete, open and diff it. Each operation reads
 // the state, acts, writes through the store and returns.
 package verbs
 
@@ -28,6 +28,7 @@ type Rex interface {
 	Show(ctx context.Context, sessionID, blockID string) error
 	OpenLayer(ctx context.Context, opts rex.LayerOptions) (rex.Layer, error)
 	Park(ctx context.Context, opts rex.ParkOptions) (string, error)
+	OpenBeside(ctx context.Context, opts rex.BesideOptions) (string, error)
 }
 
 // WorktreeTrust carries harness folder trust from a repository root to a
@@ -61,6 +62,9 @@ type Inbox struct {
 	// Parked is the command for the inbox parked on the left of each new
 	// agent's tab. Empty parks none.
 	Parked []string
+	// Rexdiff is the rexdiff to run beside an agent. Empty runs the one on
+	// the pane's PATH.
+	Rexdiff string
 }
 
 // Target says which agent a verb is aimed at: an agent key, or a block id.

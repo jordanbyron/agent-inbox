@@ -32,6 +32,7 @@ func TestCloseAll(t *testing.T) {
 	w1, w2, otherW1 := rex.Tab{SessionID: "s", WindowID: "w1"}, rex.Tab{SessionID: "s", WindowID: "w2"}, rex.Tab{SessionID: "t", WindowID: "w1"}
 	agent := pane("s", "w1", "agent", "agent-inbox:a1")
 	parked := pane("s", "w1", "parked", rex.ParkedLabel)
+	diff := pane("s", "w1", "diff", rex.DiffLabel)
 	sub := pane("s", "w1", "sub", "review")
 	shell := pane("s", "w1", "shell", "")
 	child := pane("s", "w2", "child", "agent-inbox:a2")
@@ -48,6 +49,7 @@ func TestCloseAll(t *testing.T) {
 	}{
 		{name: "the agent alone", panes: []rex.TabBlock{agent}, blocks: []string{"agent"}, closed: []string{"window s/w1"}, whole: []rex.Tab{w1}},
 		{name: "with its parked inbox", panes: []rex.TabBlock{parked, agent}, blocks: []string{"agent"}, closed: []string{"window s/w1"}, whole: []rex.Tab{w1}},
+		{name: "with a rexdiff beside it", panes: []rex.TabBlock{parked, agent, diff}, blocks: []string{"agent"}, closed: []string{"window s/w1"}, whole: []rex.Tab{w1}},
 		{name: "with a shell", panes: []rex.TabBlock{parked, agent, shell}, blocks: []string{"agent"}, closed: []string{"block agent"}},
 		{
 			name: "with a sub-agent closing too", panes: []rex.TabBlock{parked, agent, sub}, blocks: []string{"agent", "sub"},

@@ -24,7 +24,7 @@ Or from a checkout, `go install ./cmd/agent-inbox`.
 agent-inbox                 the list
 agent-inbox --modal         the list, closing on Esc or once it shows an agent
 agent-inbox new             the new-agent form, or flags for scripts
-agent-inbox open|snooze|wake|pin|settle|restore|alias|link|delete [AGENT]
+agent-inbox open|diff|snooze|wake|pin|settle|restore|alias|link|delete [AGENT]
 agent-inbox ls --json       the rows, for other tools
 agent-inbox reap [--dry-run]
 agent-inbox lua             Rex actions to paste into init.lua
@@ -42,6 +42,13 @@ The agent the tab holds leads that list, under This tab. The modal shows
 the whole inbox without that group.
 `agent_inbox_beside` parks it the same way in any tab, or removes it.
 Settling an agent closes its tab, parked list and all.
+
+`agent-inbox diff`, `d` in the list, or `agent_inbox_diff` opens
+[rexdiff](https://github.com/rednafi/rexdiff) on the right of the agent. It
+starts on the last turn once the agent has finished one, else on the
+uncommitted changes, else on the branch, which it compares with the base of
+the open pull request, so a stacked one shows only its own layer. A rexdiff
+already there is shown instead, and settling closes it with the tab.
 
 ## Keys
 
