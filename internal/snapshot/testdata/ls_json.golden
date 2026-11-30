@@ -14,8 +14,11 @@
     "unread": true,
     "read": true,
     "pinned_at": 1790000000,
-    "wake_at": 1790003600,
-    "until_woken": true,
+    "snooze": {
+      "kind": "until_time",
+      "until": 1790003600
+    },
+    "can_snooze_pr": true,
     "state_since": 1790000060,
     "began": 1789996400,
     "waiting_on_work": true,
@@ -26,6 +29,9 @@
         "title": "t",
         "state": "MERGED",
         "health": "CLEAN",
+        "ready": true,
+        "unresolved_threads": 1,
+        "review_activity_at": 1790000000,
         "resolved_at": 1790000000,
         "source": "branch"
       }

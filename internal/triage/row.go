@@ -50,10 +50,17 @@ func (r Row) Settled() bool {
 }
 
 // PRNeedsYou reports whether the headline pull request has failing checks or
-// changes requested and the agent has stopped working on it.
+// changes requested, or an until-pr snooze woke this agent, and the agent
+// has stopped working on it.
 func (r Row) PRNeedsYou() bool {
+	if r.Agent.Status == StatusWorking {
+		return false
+	}
+	if !r.Entry.PRWokeAt.IsZero() {
+		return true
+	}
 	pr, ok := r.Agent.Headline()
-	return ok && r.Agent.Status != StatusWorking && pr.NeedsYou()
+	return ok && pr.NeedsYou()
 }
 
 // Unread reports whether the agent finished or started needing you since

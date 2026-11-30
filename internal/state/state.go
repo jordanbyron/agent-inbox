@@ -114,23 +114,34 @@ const (
 // PullRequest is what is remembered about one of an agent's pull requests,
 // so it outlives the block it was found in.
 type PullRequest struct {
-	URL    string        `json:"url"`
-	Number int           `json:"number,omitempty"`
-	Title  string        `json:"title,omitempty"`
-	State  PRState       `json:"state,omitempty"`
-	Health triage.Health `json:"health,omitempty"`
+	URL               string        `json:"url"`
+	Number            int           `json:"number,omitempty"`
+	Title             string        `json:"title,omitempty"`
+	State             PRState       `json:"state,omitempty"`
+	Health            triage.Health `json:"health,omitempty"`
+	Ready             bool          `json:"ready,omitempty"`
+	UnresolvedThreads int           `json:"unresolved_threads,omitempty"`
+	ReviewActivityAt  unixtime.Time `json:"review_activity_at,omitzero"`
 	// ResolvedAt is when it was merged or closed, and zero while it is open
 	// or gh has not said when.
 	ResolvedAt unixtime.Time `json:"resolved_at,omitzero"`
 	Source     Source        `json:"source"`
 }
 
+// Open reports whether gh has described the pull request as open or draft.
+func (pr PullRequest) Open() bool {
+	return pr.State == PRStateOpen || pr.State == PRStateDraft
+}
+
 // Triage returns what the triage rules need to know about the pull request.
 func (pr PullRequest) Triage() triage.PullRequest {
 	return triage.PullRequest{
-		URL:        pr.URL,
-		Known:      pr.State != PRStateUnknown,
-		Health:     pr.Health,
-		ResolvedAt: pr.ResolvedAt.Time,
+		URL:               pr.URL,
+		Known:             pr.State != PRStateUnknown,
+		Health:            pr.Health,
+		Ready:             pr.Ready,
+		UnresolvedThreads: pr.UnresolvedThreads,
+		ReviewActivityAt:  pr.ReviewActivityAt.Time,
+		ResolvedAt:        pr.ResolvedAt.Time,
 	}
 }

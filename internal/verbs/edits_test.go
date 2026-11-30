@@ -17,13 +17,14 @@ func TestParseSnooze(t *testing.T) {
 	now := time.Date(2026, 11, 23, 10, 0, 0, 0, time.UTC)
 	cases := []struct {
 		text string
-		want verbs.Snooze
+		want triage.Snooze
 	}{
-		{text: "15m", want: verbs.Snooze{Until: now.Add(15 * time.Minute)}},
-		{text: "1h", want: verbs.Snooze{Until: now.Add(time.Hour)}},
-		{text: "tomorrow", want: verbs.Snooze{Until: time.Date(2026, 11, 24, 9, 0, 0, 0, time.UTC)}},
-		{text: "fri 5pm", want: verbs.Snooze{Until: time.Date(2026, 11, 27, 17, 0, 0, 0, time.UTC)}},
-		{text: "until-woken", want: verbs.Snooze{UntilWoken: true}},
+		{text: "15m", want: triage.SnoozeFor(now.Add(15 * time.Minute))},
+		{text: "1h", want: triage.SnoozeFor(now.Add(time.Hour))},
+		{text: "tomorrow", want: triage.SnoozeFor(time.Date(2026, 11, 24, 9, 0, 0, 0, time.UTC))},
+		{text: "fri 5pm", want: triage.SnoozeFor(time.Date(2026, 11, 27, 17, 0, 0, 0, time.UTC))},
+		{text: "until-pr", want: triage.Snooze{Kind: triage.SnoozeUntilPR}},
+		{text: "until-woken", want: triage.SnoozeForWoken()},
 	}
 	for _, c := range cases {
 		t.Run(c.text, func(t *testing.T) {
@@ -44,17 +45,41 @@ func TestSnooze(t *testing.T) {
 	w.launch(t, "a1", state.Record{}, true)
 	until := began.Add(3 * time.Hour)
 
-	_, err := w.inbox.Snooze(t.Context(), verbs.Target{Key: "a1"}, verbs.Snooze{Until: until})
+	_, _, err := w.inbox.Snooze(t.Context(), verbs.Target{Key: "a1"}, triage.SnoozeFor(until))
 
 	require.NoError(t, err)
-	require.Equal(t, until, w.entry(t, "a1").WakeAt.Time)
-	require.False(t, w.entry(t, "a1").UntilWoken)
+	require.Equal(t, triage.SnoozeFor(until), w.entry(t, "a1").Snooze)
+
+	_, _, err = w.inbox.Snooze(t.Context(), verbs.Target{Key: "a1"}, triage.Snooze{Kind: triage.SnoozeUntilPR})
+	require.ErrorIs(t, err, verbs.ErrNoOpenPR, "refuses until-pr with no open PR")
+
+	require.NoError(t, w.store.Update(func(st *state.State) error {
+		st.PullRequests["a1"] = []state.PullRequest{
+			{URL: "https://github.com/o/r/pull/41", Number: 41, Source: state.SourceLinked},
+		}
+		return nil
+	}))
+	_, _, err = w.inbox.Snooze(t.Context(), verbs.Target{Key: "a1"}, triage.Snooze{Kind: triage.SnoozeUntilPR})
+	require.ErrorIs(t, err, verbs.ErrNoOpenPR, "refuses until-pr when PR state is unknown")
+
+	require.NoError(t, w.store.Update(func(st *state.State) error {
+		st.PullRequests["a1"] = []state.PullRequest{
+			{URL: "https://github.com/o/r/pull/42", Number: 42, State: state.PRStateOpen, Health: triage.HealthClean, Source: state.SourceBranch},
+		}
+		return nil
+	}))
+	_, watched, err := w.inbox.Snooze(t.Context(), verbs.Target{Key: "a1"}, triage.Snooze{Kind: triage.SnoozeUntilPR})
+	require.NoError(t, err)
+	require.Len(t, watched, 1)
+	require.Equal(t, 42, watched[0].Number)
+	require.Equal(t, triage.SnoozeUntilPR, w.entry(t, "a1").Snooze.Kind)
+	require.Contains(t, w.entry(t, "a1").Snooze.PRs, "https://github.com/o/r/pull/42")
 }
 
 func TestWakeEndsASnooze(t *testing.T) {
 	w := newWorld(t)
 	w.launch(t, "a1", state.Record{}, true)
-	_, err := w.inbox.Snooze(t.Context(), verbs.Target{Key: "a1"}, verbs.Snooze{UntilWoken: true})
+	_, _, err := w.inbox.Snooze(t.Context(), verbs.Target{Key: "a1"}, triage.SnoozeForWoken())
 	require.NoError(t, err)
 
 	_, restored, err := w.inbox.Wake(t.Context(), verbs.Target{Key: "a1"})
@@ -153,7 +178,7 @@ func TestSettleClosesEveryMembersTab(t *testing.T) {
 	w.launch(t, "kid", state.Record{Parent: "root"}, true)
 	w.launch(t, "done", state.Record{Parent: "root"}, false)
 	w.tab(t, "zsh", "shell")
-	_, err := w.inbox.Snooze(t.Context(), verbs.Target{Key: "root"}, verbs.Snooze{UntilWoken: true})
+	_, _, err := w.inbox.Snooze(t.Context(), verbs.Target{Key: "root"}, triage.SnoozeForWoken())
 	require.NoError(t, err)
 
 	_, err = w.inbox.Settle(t.Context(), verbs.Target{Key: "kid"})
@@ -165,7 +190,7 @@ func TestSettleClosesEveryMembersTab(t *testing.T) {
 	for _, key := range []string{"root", "kid", "done"} {
 		require.Equal(t, began.Add(time.Hour), st.Entries[key].SettledAt.Time, key)
 	}
-	require.False(t, st.Entries["root"].UntilWoken)
+	require.True(t, st.Entries["root"].Snooze.IsZero())
 }
 
 func TestSettleTakesTheParkedInboxWithTheTab(t *testing.T) {

@@ -40,9 +40,18 @@ func TestStateFileGolden(t *testing.T) {
 		Began:      unixtime.At(halfPast),
 	}
 	entry := triage.Entry{
-		Alias:          "flaky",
-		WakeAt:         unixtime.At(halfPast.Add(time.Hour)),
-		UntilWoken:     true,
+		Alias: "flaky",
+		Snooze: triage.Snooze{
+			Kind:  triage.SnoozeUntilPR,
+			Until: unixtime.At(halfPast.Add(time.Hour)),
+			PRs: map[string]triage.PRBaseline{
+				"https://github.com/o/r/pull/7": {
+					Health:           triage.HealthFailing,
+					Ready:            true,
+					ReviewActivityAt: unixtime.At(halfPast.Add(9 * time.Minute)),
+				},
+			},
+		},
 		LastStatus:     triage.StatusDone,
 		StateSince:     unixtime.At(halfPast.Add(2 * time.Minute)),
 		PinnedAt:       unixtime.At(halfPast.Add(3 * time.Minute)),
@@ -52,18 +61,24 @@ func TestStateFileGolden(t *testing.T) {
 		RevivedAt:      unixtime.At(halfPast.Add(7 * time.Minute)),
 		RevivedPRs:     []string{"https://github.com/o/r/pull/7"},
 		PRHealth:       triage.HealthFailing,
+		PRWokeAt:       unixtime.At(halfPast.Add(10 * time.Minute)),
 	}
 	pr := state.PullRequest{
-		URL:        "https://github.com/o/r/pull/7",
-		Number:     7,
-		Title:      "Retry the <upload>",
-		State:      state.PRStateMerged,
-		Health:     triage.HealthClean,
-		ResolvedAt: unixtime.At(halfPast.Add(8 * time.Minute)),
-		Source:     state.SourceCapture,
+		URL:               "https://github.com/o/r/pull/7",
+		Number:            7,
+		Title:             "Retry the <upload>",
+		State:             state.PRStateMerged,
+		Health:            triage.HealthClean,
+		Ready:             true,
+		UnresolvedThreads: 1,
+		ReviewActivityAt:  unixtime.At(halfPast.Add(9 * time.Minute)),
+		ResolvedAt:        unixtime.At(halfPast.Add(8 * time.Minute)),
+		Source:            state.SourceCapture,
 	}
 	requireEveryField(t, record)
 	requireEveryField(t, entry)
+	requireEveryField(t, entry.Snooze)
+	requireEveryField(t, entry.Snooze.PRs["https://github.com/o/r/pull/7"])
 	requireEveryField(t, pr)
 
 	dir := t.TempDir()

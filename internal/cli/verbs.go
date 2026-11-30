@@ -21,6 +21,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
+	"github.com/jordanbyron/agent-inbox/internal/triage"
 	"github.com/jordanbyron/agent-inbox/internal/verbs"
 	"github.com/jordanbyron/agent-inbox/internal/worktree"
 )
@@ -200,23 +201,42 @@ func newOpenCommand(open inboxOpener) *cobra.Command {
 func newSnoozeCommand(open inboxOpener) *cobra.Command {
 	return verbCommand(open, verbSpec{
 		use:        "snooze [AGENT] DURATION",
-		short:      "Snooze an agent: 15m, 1h, tomorrow, until-woken, or a time such as fri 5pm",
+		short:      "Snooze an agent: 15m, 1h, tomorrow, until-pr, until-woken, or a time such as fri 5pm",
 		takesValue: true,
 		run: func(ctx context.Context, inbox *verbs.Inbox, t verbs.Target, text string) (string, error) {
 			s, err := verbs.ParseSnooze(text, inbox.Now())
 			if err != nil {
 				return "", err
 			}
-			a, err := inbox.Snooze(ctx, t, s)
+			a, watched, err := inbox.Snooze(ctx, t, s)
 			if err != nil {
 				return "", err
 			}
-			if s.UntilWoken {
+			switch s.Kind {
+			case triage.SnoozeUntilWoken:
 				return "snoozed " + a.Name + " until woken", nil
+			case triage.SnoozeUntilPR:
+				return "snoozed " + a.Name + " until " + watchedPRPhrase(watched), nil
+			default:
+				return "snoozed " + a.Name + " until " + s.Until.Format("Mon Jan 2 15:04"), nil
 			}
-			return "snoozed " + a.Name + " until " + s.Until.Format("Mon Jan 2 15:04"), nil
 		},
 	})
+}
+
+func watchedPRPhrase(prs []state.PullRequest) string {
+	names := make([]string, len(prs))
+	for i, pr := range prs {
+		if pr.Number != 0 {
+			names[i] = fmt.Sprintf("#%d", pr.Number)
+		} else {
+			names[i] = pr.URL
+		}
+	}
+	if len(names) == 1 {
+		return "PR " + names[0] + " changes"
+	}
+	return "PRs " + strings.Join(names, ", ") + " change"
 }
 
 func newWakeCommand(open inboxOpener) *cobra.Command {

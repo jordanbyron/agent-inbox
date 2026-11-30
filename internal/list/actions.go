@@ -3,7 +3,8 @@ package list
 import (
 	"fmt"
 	"os/exec"
-	"time"
+
+	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
 // Actions is what the list asks for when a key changes something. Each
@@ -11,8 +12,7 @@ import (
 // on its family, which is the implementation's business, not the list's.
 type Actions interface {
 	Open(key string) error
-	Snooze(key string, until time.Time) error
-	SnoozeUntilWoken(key string) error
+	Snooze(key string, s triage.Snooze) error
 	Wake(key string) error
 	Settle(key string) error
 	TogglePin(key string) error
@@ -40,15 +40,14 @@ func errNotWired(verb string) error {
 	return fmt.Errorf("%s is not wired yet", verb)
 }
 
-func (notWired) Open(string) error              { return errNotWired("open") }
-func (notWired) Snooze(string, time.Time) error { return errNotWired("snooze") }
-func (notWired) SnoozeUntilWoken(string) error  { return errNotWired("snooze") }
-func (notWired) Wake(string) error              { return errNotWired("wake") }
-func (notWired) Settle(string) error            { return errNotWired("settle") }
-func (notWired) TogglePin(string) error         { return errNotWired("pin") }
-func (notWired) Alias(string, string) error     { return errNotWired("alias") }
-func (notWired) Link(string, string) error      { return errNotWired("link") }
-func (notWired) Delete(string) error            { return errNotWired("delete") }
-func (notWired) New() (*exec.Cmd, error)        { return nil, errNotWired("new") }
-func (notWired) OpenPullRequest(string) error   { return errNotWired("opening a pull request") }
-func (notWired) CopyPullRequest(string) error   { return errNotWired("copying a pull request") }
+func (notWired) Open(string) error                  { return errNotWired("open") }
+func (notWired) Snooze(string, triage.Snooze) error { return errNotWired("snooze") }
+func (notWired) Wake(string) error                  { return errNotWired("wake") }
+func (notWired) Settle(string) error                { return errNotWired("settle") }
+func (notWired) TogglePin(string) error             { return errNotWired("pin") }
+func (notWired) Alias(string, string) error         { return errNotWired("alias") }
+func (notWired) Link(string, string) error          { return errNotWired("link") }
+func (notWired) Delete(string) error                { return errNotWired("delete") }
+func (notWired) New() (*exec.Cmd, error)            { return nil, errNotWired("new") }
+func (notWired) OpenPullRequest(string) error       { return errNotWired("opening a pull request") }
+func (notWired) CopyPullRequest(string) error       { return errNotWired("copying a pull request") }

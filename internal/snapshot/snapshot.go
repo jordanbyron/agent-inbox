@@ -120,8 +120,8 @@ type Row struct {
 	Unread        bool          `json:"unread,omitempty"`
 	Read          bool          `json:"read,omitempty"`
 	PinnedAt      unixtime.Time `json:"pinned_at,omitzero"`
-	WakeAt        unixtime.Time `json:"wake_at,omitzero"`
-	UntilWoken    bool          `json:"until_woken,omitempty"`
+	Snooze        triage.Snooze `json:"snooze,omitzero"`
+	CanSnoozePR   bool          `json:"can_snooze_pr,omitempty"`
 	StateSince    unixtime.Time `json:"state_since,omitzero"`
 	Began         unixtime.Time `json:"began,omitzero"`
 	WaitingOnWork bool          `json:"waiting_on_work,omitempty"`

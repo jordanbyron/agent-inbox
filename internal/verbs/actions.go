@@ -3,9 +3,9 @@ package verbs
 import (
 	"context"
 	"os/exec"
-	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/list"
+	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
 // ListActions returns the list's keys wired to the inbox's verbs, each run
@@ -25,13 +25,8 @@ func (l listActions) Open(key string) error {
 	return err
 }
 
-func (l listActions) Snooze(key string, until time.Time) error {
-	_, err := l.inbox.Snooze(l.ctx, Target{Key: key}, Snooze{Until: until})
-	return err
-}
-
-func (l listActions) SnoozeUntilWoken(key string) error {
-	_, err := l.inbox.Snooze(l.ctx, Target{Key: key}, Snooze{UntilWoken: true})
+func (l listActions) Snooze(key string, s triage.Snooze) error {
+	_, _, err := l.inbox.Snooze(l.ctx, Target{Key: key}, s)
 	return err
 }
 

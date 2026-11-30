@@ -275,11 +275,11 @@ func TestATargetedChildActsOnItsRoot(t *testing.T) {
 	w.launch(t, "kid", state.Record{Parent: "root"}, true)
 	grandchild := w.launch(t, "grandkid", state.Record{Parent: "kid"}, true)
 
-	_, err := w.inbox.Snooze(t.Context(), verbs.Target{Block: grandchild}, verbs.Snooze{UntilWoken: true})
+	_, _, err := w.inbox.Snooze(t.Context(), verbs.Target{Block: grandchild}, triage.SnoozeForWoken())
 
 	require.NoError(t, err)
 	st := w.state(t)
-	require.True(t, st.Entries["root"].UntilWoken)
+	require.Equal(t, triage.SnoozeForWoken(), st.Entries["root"].Snooze)
 	require.NotContains(t, st.Entries, "kid")
 	require.NotContains(t, st.Entries, "grandkid")
 }

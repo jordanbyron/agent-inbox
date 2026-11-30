@@ -12,6 +12,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/list"
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/snoozetime"
+	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
@@ -155,6 +156,9 @@ func TestActions(t *testing.T) {
 		{name: "s 3 snoozes until tomorrow at 9", keys: []string{"s", "3"}, want: []string{"snooze a7f3c2 until " + tomorrow.Format(time.RFC3339)}},
 		{name: "s 4 snoozes until woken", keys: []string{"s", "4"}, want: []string{"snooze a7f3c2 until woken"}},
 		{name: "s 5 snoozes until a typed time", keys: []string{"s", "5"}, typed: "2h", then: []string{"enter"}, want: []string{"snooze a7f3c2 until " + inTwoHours.Format(time.RFC3339)}},
+		{name: "s 5 accepts until-pr in custom prompt", keys: []string{"s", "5"}, typed: "until-pr", then: []string{"enter"}, want: []string{"snooze a7f3c2 until PR"}},
+		{name: "s p snoozes until PR changes when the row has an open PR", keys: []string{"s", "p"}, want: []string{"snooze a7f3c2 until PR"}},
+		{name: "s p does nothing when the row has no open PR", keys: []string{"tab", "tab", "s", "p", "esc"}},
 		{name: "s esc snoozes nothing", keys: []string{"s", "esc"}},
 		{name: "s q snoozes nothing", keys: []string{"s", "q"}},
 		{name: "s ignores a key it has no choice for", keys: []string{"s", "9"}},
@@ -572,4 +576,41 @@ func TestAStaleSnapshotStartsTheWatcherAgain(t *testing.T) {
 		s.send(list.ReloadMsg{})
 		require.Contains(t, s.header(), "⚠ snapshot 21s old — the watcher did not start")
 	})
+}
+
+func TestPRStateBadgesAndUntilPRRender(t *testing.T) {
+	snap := snapshot.New("v1", map[triage.Section][]snapshot.Row{
+		triage.SectionNeedsYou: {
+			{
+				Key: "a1", Label: "ready pr", Harness: "claude", Status: triage.StatusDone,
+				PullRequests: []state.PullRequest{{
+					URL: "https://github.com/acme/app/pull/10", Number: 10, State: state.PRStateOpen,
+					Health: triage.HealthClean, Ready: true, UnresolvedThreads: 1,
+				}},
+			},
+			{
+				Key: "a2", Label: "commented pr", Harness: "claude", Status: triage.StatusDone,
+				PullRequests: []state.PullRequest{{
+					URL: "https://github.com/acme/app/pull/11", Number: 11, State: state.PRStateOpen,
+					Health: triage.HealthClean, UnresolvedThreads: 3,
+				}},
+			},
+		},
+		triage.SectionSnoozed: {
+			{
+				Key: "a3", Label: "waiting pr", Harness: "claude", Status: triage.StatusDone,
+				Snooze: triage.Snooze{Kind: triage.SnoozeUntilPR},
+				PullRequests: []state.PullRequest{{
+					URL: "https://github.com/acme/app/pull/12", Number: 12, State: state.PRStateOpen,
+					Health: triage.HealthClean,
+				}},
+			},
+		},
+	}, snapshot.SortDefault)
+
+	s := newScreen(t, snap, 100, 30).press("G", "z", "o")
+	frame := s.frame()
+	require.Contains(t, frame, "#10 open · ✓ ready · 1 thread")
+	require.Contains(t, frame, "#11 open · 3 threads")
+	require.Contains(t, frame, "until PR")
 }

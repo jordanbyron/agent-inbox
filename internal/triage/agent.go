@@ -36,6 +36,14 @@ type PullRequest struct {
 	// Known is whether anything has told us the pull request's state yet.
 	Known  bool
 	Health Health
+	// Ready reports whether an open non-draft pull request is ready to merge.
+	Ready bool
+	// UnresolvedThreads is the count of active unresolved review threads on
+	// an open pull request.
+	UnresolvedThreads int
+	// ReviewActivityAt is when the latest human comment, review, or review
+	// thread reply was posted on an open pull request.
+	ReviewActivityAt time.Time
 	// ResolvedAt is when it was merged or closed, and zero while it is open
 	// or gh has not said when.
 	ResolvedAt time.Time
@@ -101,21 +109,23 @@ func (a Agent) ownPullRequests() []PullRequest {
 }
 
 // Headline returns the pull request the agent's row leads with: one that
-// wants you back, then a conflicting one, then an open one, then a resolved
-// one, with mentions last.
+// wants you back, then a ready one, then a conflicting one, then an open
+// one, then a resolved one, with mentions last.
 func (a Agent) Headline() (PullRequest, bool) {
 	rank := func(pr PullRequest) int {
 		switch {
 		case a.isMention(pr):
-			return 4
+			return 5
 		case pr.NeedsYou():
 			return 0
-		case pr.Health == HealthConflicting:
+		case pr.Ready:
 			return 1
-		case !pr.Resolved():
+		case pr.Health == HealthConflicting:
 			return 2
-		default:
+		case !pr.Resolved():
 			return 3
+		default:
+			return 4
 		}
 	}
 	var best PullRequest

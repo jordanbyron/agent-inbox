@@ -361,7 +361,7 @@ func (m *Model) performOnRow(a action) tea.Cmd {
 		return m.run("settling", func(a Actions) error { return a.Settle(key) },
 			afterAction{leaving: key, notice: "settled — u brings it back"})
 	case actionSnooze:
-		m.dialog = snoozeMenu{key: row.Key}
+		m.dialog = snoozeMenu{key: row.Key, hasOpenPR: row.CanSnoozePR}
 	case actionAlias:
 		m.dialog = newPrompt(promptAlias, row.Key, row.Alias)
 	case actionLinkPullRequest:

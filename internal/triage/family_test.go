@@ -17,7 +17,7 @@ func TestFamilySection(t *testing.T) {
 	settledRow := triage.Row{Agent: triage.Agent{Status: triage.StatusDone}}
 	snoozedRow := triage.Row{
 		Agent: triage.Agent{Status: triage.StatusWorking, HasBlock: true},
-		Entry: triage.Entry{WakeAt: unixtime.At(now.Add(time.Hour))},
+		Entry: triage.Entry{Snooze: triage.SnoozeFor(now.Add(time.Hour))},
 	}
 	pinnedRow := triage.Row{
 		Agent: triage.Agent{Status: triage.StatusWorking, HasBlock: true},

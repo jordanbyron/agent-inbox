@@ -192,12 +192,12 @@ func TestSnoozeWakesByTimer(t *testing.T) {
 	h.status(work, block, idle)
 	h.waitSection("a1", active)
 
-	h.entry("a1", func(e *triage.Entry) { e.Snooze(t0.Add(10 * time.Minute)) })
+	h.entry("a1", func(e *triage.Entry) { e.SetSnooze(triage.SnoozeFor(t0.Add(10 * time.Minute))) })
 	h.waitSection("a1", snoozed)
 
 	h.clock.Advance(10 * time.Minute)
 	h.waitSection("a1", active)
-	require.True(t, h.state().Entries["a1"].WakeAt.IsZero(), "the watcher records the wake")
+	require.True(t, h.state().Entries["a1"].Snooze.IsZero(), "the watcher records the wake")
 }
 
 func TestSnoozeWakesWhenBlocked(t *testing.T) {
@@ -209,12 +209,105 @@ func TestSnoozeWakesWhenBlocked(t *testing.T) {
 	h.status(work, block, working)
 	h.waitRow("a1", hasStatus(triage.StatusWorking))
 
-	h.entry("a1", func(e *triage.Entry) { e.SnoozeUntilWoken() })
+	h.entry("a1", func(e *triage.Entry) { e.SetSnooze(triage.SnoozeForWoken()) })
 	h.waitSection("a1", snoozed)
 
 	h.status(work, block, blocked)
 	h.waitSection("a1", needsYou)
-	require.False(t, h.state().Entries["a1"].UntilWoken)
+	require.True(t, h.state().Entries["a1"].Snooze.IsZero())
+}
+
+func TestSnoozeUntilPRWakesOnPRChanges(t *testing.T) {
+	h := newHarness(t)
+	work := h.rex.AddSession("work")
+	app := h.rex.AddApp(work)
+	editor, _ := h.tab(work, "editor")
+	tab, block := h.tab(work, "agent-inbox:a1")
+	h.gh.set(42, ghPR{state: "OPEN", mergeStateStatus: "BLOCKED"}, "")
+	h.edit(func(st *state.State) {
+		st.Records["a1"] = launched(work, "/r/app")
+		st.PullRequests["a1"] = []state.PullRequest{{
+			URL: prURL(42), Number: 42, State: state.PRStateOpen, Health: triage.HealthClean, Source: state.SourceLinked,
+		}}
+	})
+	h.start()
+	require.NoError(t, h.rex.Display(app, work, editor))
+	h.status(work, block, idle)
+	row := h.waitSection("a1", active)
+	require.True(t, row.CanSnoozePR)
+
+	snoozePR := func() {
+		h.edit(func(st *state.State) {
+			var open []triage.PullRequest
+			for _, pr := range st.WatchableOpenPRs("a1") {
+				open = append(open, pr.Triage())
+			}
+			st.EditEntry("a1", func(e *triage.Entry) { e.SetSnooze(triage.SnoozeForPRs(open)) })
+		})
+	}
+
+	// Snooze until PR changes; a clean refresh keeps it snoozed.
+	snoozePR()
+	row = h.waitSection("a1", snoozed)
+	require.Equal(t, triage.SnoozeUntilPR, row.Snooze.Kind)
+
+	// A reviewer leaves a comment thread: it wakes straight into Needs you.
+	h.gh.set(42, ghPR{state: "OPEN", mergeStateStatus: "BLOCKED", unresolved: 1, commentAt: t0.Add(time.Minute)}, "")
+	h.clock.Advance(pulls.RefreshAfter)
+	row = h.waitSection("a1", needsYou)
+	require.True(t, h.state().Entries["a1"].Snooze.IsZero())
+	require.Equal(t, 1, row.PullRequests[0].UnresolvedThreads)
+
+	// Snooze again after seeing it; unprotected repo reaching mergeStateStatus CLEAN wakes it.
+	snoozePR()
+	h.waitSection("a1", snoozed)
+	h.gh.set(42, ghPR{state: "OPEN", mergeStateStatus: "CLEAN", unresolved: 1, commentAt: t0.Add(time.Minute)}, "")
+	h.clock.Advance(pulls.RefreshAfter)
+	row = h.waitSection("a1", needsYou)
+	require.True(t, row.PullRequests[0].Ready)
+
+	// Snooze again; merging clears the snooze and auto-settles the tab.
+	snoozePR()
+	h.waitSection("a1", snoozed)
+	h.gh.set(42, ghPR{state: "MERGED", closedAt: h.clock.Now()}, "")
+	h.clock.Advance(pulls.RefreshAfter)
+	h.waitSection("a1", settled)
+	require.Equal(t, []string{tab}, h.rex.ClosedWindows())
+}
+
+func TestSnoozeUntilPRWakesRootWhenChildPRNeedsYou(t *testing.T) {
+	h := newHarness(t)
+	work := h.rex.AddSession("work")
+	_, rootBlock := h.tab(work, "agent-inbox:a1")
+	_, childBlock := h.tab(work, "agent-inbox:a2")
+	h.gh.set(99, ghPR{state: "OPEN", mergeStateStatus: "BLOCKED"}, "")
+	h.edit(func(st *state.State) {
+		st.Records["a1"] = launched(work, "/r/app")
+		child := launched(work, "/r/app-child")
+		child.Name, child.Parent = "review", "a1"
+		st.Records["a2"] = child
+		st.PullRequests["a2"] = []state.PullRequest{{
+			URL: prURL(99), Number: 99, State: state.PRStateOpen, Health: triage.HealthClean, Source: state.SourceBranch,
+		}}
+	})
+	h.start()
+	h.status(work, rootBlock, idle)
+	h.status(work, childBlock, idle)
+	h.waitSection("a1", active)
+
+	h.edit(func(st *state.State) {
+		var open []triage.PullRequest
+		for _, pr := range st.WatchableOpenPRs("a1") {
+			open = append(open, pr.Triage())
+		}
+		st.EditEntry("a1", func(e *triage.Entry) { e.SetSnooze(triage.SnoozeForPRs(open)) })
+	})
+	h.waitSection("a1", snoozed)
+
+	h.gh.set(99, ghPR{state: "OPEN", reviewDecision: "CHANGES_REQUESTED"}, "")
+	h.clock.Advance(pulls.RefreshAfter)
+	h.waitSection("a1", needsYou)
+	require.True(t, h.state().Entries["a1"].Snooze.IsZero())
 }
 
 func TestVerbEditReachesSnapshot(t *testing.T) {

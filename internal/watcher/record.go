@@ -59,7 +59,23 @@ func (r *recorder) observe(st *state.State, agents []sighting, found []finding, 
 		}
 		st.EditEntry(a.key, func(entry *triage.Entry) {
 			entry.Observe(a.triage(*entry, st.EffectivePullRequests(a.key)), now)
-			if a.seen && (!r.seen[a.key] || !entry.Acknowledged()) {
+		})
+	}
+	for _, fam := range families(agents, st) {
+		if !fam.root.live() || st.Entries[fam.root.key].Snooze.Kind != triage.SnoozeUntilPR {
+			continue
+		}
+		prs := triagePulls(st.WatchablePullRequests(fam.root.key))
+		st.EditEntry(fam.root.key, func(entry *triage.Entry) {
+			entry.ObservePRs(prs, now)
+		})
+	}
+	for _, a := range agents {
+		if !a.live() || !a.seen {
+			continue
+		}
+		st.EditEntry(a.key, func(entry *triage.Entry) {
+			if !r.seen[a.key] || !entry.Acknowledged() {
 				entry.Acknowledge(now)
 			}
 		})

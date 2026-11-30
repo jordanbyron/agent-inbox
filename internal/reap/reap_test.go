@@ -57,7 +57,7 @@ func TestDue(t *testing.T) {
 		{
 			name:    "snoozed",
 			records: map[string]state.Record{"a1": {Name: "fix-login"}},
-			entries: map[string]triage.Entry{"a1": {SettledAt: old.SettledAt, UntilWoken: true}},
+			entries: map[string]triage.Entry{"a1": {SettledAt: old.SettledAt, Snooze: triage.SnoozeForWoken()}},
 		},
 		{
 			name:    "a found agent has no record",
@@ -227,7 +227,7 @@ func TestSweepKeepsAFamilyThatChangedSinceItLooked(t *testing.T) {
 		{
 			name: "snoozed",
 			change: func(t *testing.T, in *verbs.Inbox) {
-				_, err := in.Snooze(t.Context(), verbs.Target{Key: "a1"}, verbs.Snooze{UntilWoken: true})
+				_, _, err := in.Snooze(t.Context(), verbs.Target{Key: "a1"}, triage.SnoozeForWoken())
 				require.NoError(t, err)
 			},
 		},
