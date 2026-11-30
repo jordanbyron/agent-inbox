@@ -12,9 +12,9 @@
  ● │   1  15 minutes                          │   
  ● │   2  1 hour                              │   
    │   3  tomorrow 9am                        │   
- ▎ │   4  until PR changes                    │6  
-   │   5  until I wake it                     │   
-   │   6  custom                              │s… 
+ ▎ │   4  until I wake it                     │6  
+   │   5  custom                              │   
+   │   p  until PR changes                    │s… 
    │                                          │   
  ● │   esc  cancel                            │ts 
    └──────────────────────────────────────────┘+1 

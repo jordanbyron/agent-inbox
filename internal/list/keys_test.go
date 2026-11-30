@@ -154,9 +154,11 @@ func TestActions(t *testing.T) {
 		{name: "s 1 snoozes for 15 minutes", keys: []string{"s", "1"}, want: []string{"snooze a7f3c2 until " + now.Add(15*time.Minute).Format(time.RFC3339)}},
 		{name: "s 2 snoozes for an hour", keys: []string{"s", "2"}, want: []string{"snooze a7f3c2 until " + now.Add(time.Hour).Format(time.RFC3339)}},
 		{name: "s 3 snoozes until tomorrow at 9", keys: []string{"s", "3"}, want: []string{"snooze a7f3c2 until " + tomorrow.Format(time.RFC3339)}},
-		{name: "s 4 snoozes until PR changes", keys: []string{"s", "4"}, want: []string{"snooze a7f3c2 until PR"}},
-		{name: "s 5 snoozes until woken", keys: []string{"s", "5"}, want: []string{"snooze a7f3c2 until woken"}},
-		{name: "s 6 snoozes until a typed time", keys: []string{"s", "6"}, typed: "2h", then: []string{"enter"}, want: []string{"snooze a7f3c2 until " + inTwoHours.Format(time.RFC3339)}},
+		{name: "s 4 snoozes until woken", keys: []string{"s", "4"}, want: []string{"snooze a7f3c2 until woken"}},
+		{name: "s 5 snoozes until a typed time", keys: []string{"s", "5"}, typed: "2h", then: []string{"enter"}, want: []string{"snooze a7f3c2 until " + inTwoHours.Format(time.RFC3339)}},
+		{name: "s 5 accepts until-pr in custom prompt", keys: []string{"s", "5"}, typed: "until-pr", then: []string{"enter"}, want: []string{"snooze a7f3c2 until PR"}},
+		{name: "s p snoozes until PR changes when the row has an open PR", keys: []string{"s", "p"}, want: []string{"snooze a7f3c2 until PR"}},
+		{name: "s p does nothing when the row has no open PR", keys: []string{"tab", "tab", "s", "p", "esc"}},
 		{name: "s esc snoozes nothing", keys: []string{"s", "esc"}},
 		{name: "s q snoozes nothing", keys: []string{"s", "q"}},
 		{name: "s ignores a key it has no choice for", keys: []string{"s", "9"}},
@@ -284,7 +286,7 @@ func TestPromptsStartFromWhatIsSet(t *testing.T) {
 }
 
 func TestATypedSnoozeItCannotReadKeepsThePromptUp(t *testing.T) {
-	s := tall(t).press("s", "6").typing("later").press("enter")
+	s := tall(t).press("s", "5").typing("later").press("enter")
 
 	require.Empty(t, s.actions.calls)
 	require.Contains(t, s.header(), "try 45m, 2h, 3d")
@@ -583,7 +585,7 @@ func TestPRStateBadgesAndUntilPRRender(t *testing.T) {
 				Key: "a1", Label: "ready pr", Harness: "claude", Status: triage.StatusDone,
 				PullRequests: []state.PullRequest{{
 					URL: "https://github.com/acme/app/pull/10", Number: 10, State: state.PRStateOpen,
-					Health: triage.HealthApproved, UnresolvedThreads: 1,
+					Health: triage.HealthClean, Ready: true, UnresolvedThreads: 1,
 				}},
 			},
 			{
@@ -607,7 +609,7 @@ func TestPRStateBadgesAndUntilPRRender(t *testing.T) {
 
 	s := newScreen(t, snap, 100, 30).press("G", "z", "o")
 	frame := s.frame()
-	require.Contains(t, frame, "#10 open · ✓ approved · 1 comment")
-	require.Contains(t, frame, "#11 open · 3 comments")
+	require.Contains(t, frame, "#10 open · ✓ ready · 1 thread")
+	require.Contains(t, frame, "#11 open · 3 threads")
 	require.Contains(t, frame, "until PR")
 }

@@ -41,8 +41,10 @@ func (GH) Run(ctx context.Context, dir string, args ...string) ([]byte, error) {
 }
 
 const prFragment = `fragment pr on PullRequest {
-  number url title state isDraft closedAt reviewDecision mergeable
-  reviewThreads(first: 100) { nodes { isResolved } }
+  number url title state isDraft closedAt reviewDecision mergeable mergeStateStatus
+  comments(last: 10) { nodes { createdAt author { __typename } } }
+  reviews(last: 10) { nodes { submittedAt author { __typename } } }
+  reviewThreads(last: 100) { nodes { isResolved isOutdated comments(last: 1) { nodes { createdAt author { __typename } } } } }
   commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes {
     __typename
     ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { workflow { name } } } }
@@ -93,18 +95,47 @@ func runQuery(ctx context.Context, gh Runner, dir string, args []string) (map[st
 	return resp.Data.Repository, runErr
 }
 
+type actorNode struct {
+	TypeName string `json:"__typename"`
+}
+
+func (a *actorNode) isBot() bool {
+	return a != nil && a.TypeName == "Bot"
+}
+
+type commentNode struct {
+	CreatedAt *time.Time `json:"createdAt"`
+	Author    *actorNode `json:"author"`
+}
+
+type reviewNode struct {
+	SubmittedAt *time.Time `json:"submittedAt"`
+	Author      *actorNode `json:"author"`
+}
+
 type prNode struct {
-	Number         int        `json:"number"`
-	URL            string     `json:"url"`
-	Title          string     `json:"title"`
-	State          string     `json:"state"`
-	IsDraft        bool       `json:"isDraft"`
-	ClosedAt       *time.Time `json:"closedAt"`
-	ReviewDecision string     `json:"reviewDecision"`
-	Mergeable      string     `json:"mergeable"`
-	ReviewThreads  struct {
+	Number           int        `json:"number"`
+	URL              string     `json:"url"`
+	Title            string     `json:"title"`
+	State            string     `json:"state"`
+	IsDraft          bool       `json:"isDraft"`
+	ClosedAt         *time.Time `json:"closedAt"`
+	ReviewDecision   string     `json:"reviewDecision"`
+	Mergeable        string     `json:"mergeable"`
+	MergeStateStatus string     `json:"mergeStateStatus"`
+	Comments         struct {
+		Nodes []commentNode `json:"nodes"`
+	} `json:"comments"`
+	Reviews struct {
+		Nodes []reviewNode `json:"nodes"`
+	} `json:"reviews"`
+	ReviewThreads struct {
 		Nodes []struct {
 			IsResolved bool `json:"isResolved"`
+			IsOutdated bool `json:"isOutdated"`
+			Comments   struct {
+				Nodes []commentNode `json:"nodes"`
+			} `json:"comments"`
 		} `json:"nodes"`
 	} `json:"reviewThreads"`
 	Commits struct {
@@ -181,11 +212,32 @@ func (n prNode) checks() []checkNode {
 func (n prNode) unresolvedThreads() int {
 	count := 0
 	for _, t := range n.ReviewThreads.Nodes {
-		if !t.IsResolved {
+		if !t.IsResolved && !t.IsOutdated {
 			count++
 		}
 	}
 	return count
+}
+
+func (n prNode) reviewActivityAt() time.Time {
+	var latest time.Time
+	record := func(at *time.Time, author *actorNode) {
+		if at != nil && !author.isBot() && at.After(latest) {
+			latest = *at
+		}
+	}
+	for _, c := range n.Comments.Nodes {
+		record(c.CreatedAt, c.Author)
+	}
+	for _, r := range n.Reviews.Nodes {
+		record(r.SubmittedAt, r.Author)
+	}
+	for _, t := range n.ReviewThreads.Nodes {
+		for _, c := range t.Comments.Nodes {
+			record(c.CreatedAt, c.Author)
+		}
+	}
+	return latest
 }
 
 func (n prNode) pullRequest(source state.Source) state.PullRequest {
@@ -198,8 +250,13 @@ func (n prNode) pullRequest(source state.Source) state.PullRequest {
 	}
 	switch pr.State {
 	case state.PRStateOpen:
-		pr.Health = health(n)
+		h, pending := healthAndPending(n)
+		pr.Health = h
+		pr.Ready = isReady(n, h, pending)
 		pr.UnresolvedThreads = n.unresolvedThreads()
+		if at := n.reviewActivityAt(); !at.IsZero() {
+			pr.ReviewActivityAt = unixtime.At(at)
+		}
 		if n.IsDraft {
 			pr.State = state.PRStateDraft
 		}
@@ -219,7 +276,7 @@ var failedChecks = map[string]bool{
 // The rollup keeps every run of a check on the head commit, so a run a newer
 // one canceled or replaced still shows its verdict there; only the latest
 // run of each check counts.
-func health(n prNode) triage.Health {
+func healthAndPending(n prNode) (triage.Health, bool) {
 	latest := map[[2]string]checkNode{}
 	for _, c := range n.checks() {
 		if seen, ok := latest[c.key()]; !ok || c.started() > seen.started() {
@@ -229,7 +286,7 @@ func health(n prNode) triage.Health {
 	pending := false
 	for _, c := range latest {
 		if failedChecks[c.verdict()] {
-			return triage.HealthFailing
+			return triage.HealthFailing, false
 		}
 		if c.pending() {
 			pending = true
@@ -237,12 +294,27 @@ func health(n prNode) triage.Health {
 	}
 	switch {
 	case n.ReviewDecision == "CHANGES_REQUESTED":
-		return triage.HealthChangesRequested
+		return triage.HealthChangesRequested, pending
 	case n.Mergeable == "CONFLICTING":
-		return triage.HealthConflicting
-	case !n.IsDraft && n.ReviewDecision == "APPROVED" && !pending:
-		return triage.HealthApproved
+		return triage.HealthConflicting, pending
 	default:
-		return triage.HealthClean
+		return triage.HealthClean, pending
 	}
+}
+
+// isReady reports whether an open non-draft pull request has passed checks and
+// branch protection. On repositories without required reviews GitHub leaves
+// reviewDecision empty and reports mergeStateStatus CLEAN (or HAS_HOOKS); when
+// mergeStateStatus is absent it falls back to reviewDecision APPROVED.
+func isReady(n prNode, h triage.Health, pending bool) bool {
+	if n.IsDraft || h != triage.HealthClean || pending {
+		return false
+	}
+	if n.ReviewDecision == "REVIEW_REQUIRED" || n.ReviewDecision == "CHANGES_REQUESTED" {
+		return false
+	}
+	if n.MergeStateStatus != "" {
+		return n.MergeStateStatus == "CLEAN" || n.MergeStateStatus == "HAS_HOOKS"
+	}
+	return n.ReviewDecision == "APPROVED"
 }

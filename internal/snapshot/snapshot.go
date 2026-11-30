@@ -141,6 +141,20 @@ func (r Row) Pinned() bool {
 	return !r.PinnedAt.IsZero()
 }
 
+// Snooze returns the row's snooze choice.
+func (r Row) Snooze() triage.Snooze {
+	switch {
+	case r.UntilWoken:
+		return triage.SnoozeForWoken()
+	case r.UntilPR:
+		return triage.Snooze{Kind: triage.SnoozeUntilPR}
+	case !r.WakeAt.IsZero():
+		return triage.SnoozeFor(r.WakeAt.Time)
+	default:
+		return triage.Snooze{}
+	}
+}
+
 // Headline returns the pull request the row leads with.
 func (r Row) Headline() (state.PullRequest, bool) {
 	if len(r.PullRequests) == 0 {

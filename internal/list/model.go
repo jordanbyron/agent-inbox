@@ -361,7 +361,7 @@ func (m *Model) performOnRow(a action) tea.Cmd {
 		return m.run("settling", func(a Actions) error { return a.Settle(key) },
 			afterAction{leaving: key, notice: "settled — u brings it back"})
 	case actionSnooze:
-		m.dialog = snoozeMenu{key: row.Key}
+		m.dialog = snoozeMenu{key: row.Key, hasOpenPR: m.familyHasOpenPR(row.Key)}
 	case actionAlias:
 		m.dialog = newPrompt(promptAlias, row.Key, row.Alias)
 	case actionLinkPullRequest:
@@ -374,6 +374,25 @@ func (m *Model) performOnRow(a action) tea.Cmd {
 		return m.pickPullRequest(pickCopy, row)
 	}
 	return nil
+}
+
+func (m Model) familyHasOpenPR(key string) bool {
+	fam := m.snap.Family(key)
+	if len(fam) == 0 {
+		return false
+	}
+	rootLaunched := fam[0].Launched
+	for _, r := range fam {
+		if rootLaunched && !r.Launched {
+			continue
+		}
+		for _, pr := range r.PullRequests {
+			if pr.ResolvedAt.IsZero() {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func linkedURL(row snapshot.Row) string {

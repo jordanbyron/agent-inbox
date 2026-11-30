@@ -18,7 +18,7 @@ macOS terminals) to select text instead.
 | `za` `zo` `zc` | toggle / open / close the fold under the cursor |
 | `n` | new agent |
 | `t` | pin / unpin |
-| `s` | snooze: `1` 15m · `2` 1h · `3` tomorrow 9am · `4` until PR · `5` until woken · `6` custom |
+| `s` | snooze: `1` 15m · `2` 1h · `3` tomorrow 9am · `4` until woken · `5` custom · `p` until PR |
 | `u` | wake a snoozed agent, or restore a settled one |
 | `x` | settle: close its tab |
 | `a` | set an alias |

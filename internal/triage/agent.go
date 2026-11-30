@@ -27,7 +27,6 @@ const (
 	HealthFailing          Health = "FAILING"
 	HealthChangesRequested Health = "CHANGES_REQUESTED"
 	HealthConflicting      Health = "CONFLICTING"
-	HealthApproved         Health = "APPROVED"
 )
 
 // PullRequest is what the rules need to know about one of an agent's pull
@@ -37,25 +36,23 @@ type PullRequest struct {
 	// Known is whether anything has told us the pull request's state yet.
 	Known  bool
 	Health Health
-	// UnresolvedThreads is the count of unresolved review threads on an open
-	// pull request.
+	// Ready reports whether an open non-draft pull request is ready to merge.
+	Ready bool
+	// UnresolvedThreads is the count of active unresolved review threads on
+	// an open pull request.
 	UnresolvedThreads int
+	// ReviewActivityAt is when the latest human comment, review, or review
+	// thread reply was posted on an open pull request.
+	ReviewActivityAt time.Time
 	// ResolvedAt is when it was merged or closed, and zero while it is open
 	// or gh has not said when.
 	ResolvedAt time.Time
 }
 
-// NeedsYou reports whether the pull request wants you back: failing checks,
-// changes requested, unresolved review comments, or approved with passing
-// checks. A conflict only waits on whoever rebases.
+// NeedsYou reports whether the pull request wants you back. A conflict only
+// waits on whoever rebases.
 func (pr PullRequest) NeedsYou() bool {
-	if pr.Resolved() {
-		return false
-	}
-	return pr.Health == HealthFailing ||
-		pr.Health == HealthChangesRequested ||
-		pr.Health == HealthApproved ||
-		pr.UnresolvedThreads > 0
+	return pr.Health == HealthFailing || pr.Health == HealthChangesRequested
 }
 
 // Resolved reports whether the pull request was merged or closed, and gh
@@ -111,17 +108,17 @@ func (a Agent) ownPullRequests() []PullRequest {
 	return own
 }
 
-// Headline returns the pull request the agent's row leads with: one with
-// trouble or unresolved comments, then an approved one, then a conflicting
-// one, then an open one, then a resolved one, with mentions last.
+// Headline returns the pull request the agent's row leads with: one that
+// wants you back, then a ready one, then a conflicting one, then an open
+// one, then a resolved one, with mentions last.
 func (a Agent) Headline() (PullRequest, bool) {
 	rank := func(pr PullRequest) int {
 		switch {
 		case a.isMention(pr):
 			return 5
-		case pr.Health == HealthFailing || pr.Health == HealthChangesRequested || (!pr.Resolved() && pr.UnresolvedThreads > 0):
+		case pr.NeedsYou():
 			return 0
-		case pr.Health == HealthApproved:
+		case pr.Ready:
 			return 1
 		case pr.Health == HealthConflicting:
 			return 2

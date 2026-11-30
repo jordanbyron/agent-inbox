@@ -42,7 +42,8 @@ func goldenSnapshot(t *testing.T) snapshot.Snapshot {
 		WaitingOnWork: true,
 		PullRequests: []state.PullRequest{{
 			URL: "https://github.com/acme/app/pull/7", Number: 7, Title: "t", State: state.PRStateMerged,
-			Health: triage.HealthClean, UnresolvedThreads: 1, ResolvedAt: unixtime.At(halfPast), Source: state.SourceBranch,
+			Health: triage.HealthClean, Ready: true, UnresolvedThreads: 1,
+			ReviewActivityAt: unixtime.At(halfPast), ResolvedAt: unixtime.At(halfPast), Source: state.SourceBranch,
 		}},
 		Launched: true,
 		Parent:   "root",

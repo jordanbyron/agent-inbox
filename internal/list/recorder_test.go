@@ -4,6 +4,8 @@ import (
 	"errors"
 	"os/exec"
 	"time"
+
+	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
 var errNotWired = errors.New("pin is not wired yet")
@@ -27,16 +29,15 @@ func (r *recorder) record(call string) error {
 
 func (r *recorder) Open(key string) error { return r.record("open " + key) }
 
-func (r *recorder) Snooze(key string, until time.Time) error {
-	return r.record("snooze " + key + " until " + until.Format(time.RFC3339))
-}
-
-func (r *recorder) SnoozeUntilWoken(key string) error {
-	return r.record("snooze " + key + " until woken")
-}
-
-func (r *recorder) SnoozeUntilPR(key string) error {
-	return r.record("snooze " + key + " until PR")
+func (r *recorder) Snooze(key string, s triage.Snooze) error {
+	switch s.Kind {
+	case triage.SnoozeUntilWoken:
+		return r.record("snooze " + key + " until woken")
+	case triage.SnoozeUntilPR:
+		return r.record("snooze " + key + " until PR")
+	default:
+		return r.record("snooze " + key + " until " + s.Until.Format(time.RFC3339))
+	}
 }
 func (r *recorder) Wake(key string) error            { return r.record("wake " + key) }
 func (r *recorder) Settle(key string) error          { return r.record("settle " + key) }

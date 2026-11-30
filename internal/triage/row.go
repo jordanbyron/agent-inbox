@@ -35,7 +35,7 @@ func (r Row) Section(now time.Time, foldWorking bool) Section {
 		return SectionPinned
 	case r.Settled():
 		return SectionSettled
-	case (r.Agent.NeedsYou() || r.PRNeedsYou()) && !r.Entry.Acknowledged():
+	case (r.Agent.NeedsYou() || r.PRNeedsYou() || r.Entry.WokeFromPR()) && !r.Entry.Acknowledged():
 		return SectionNeedsYou
 	case foldWorking && r.Agent.Status == StatusWorking && !r.Agent.WaitingOnWork:
 		return SectionWorking
@@ -49,8 +49,8 @@ func (r Row) Settled() bool {
 	return !r.Agent.HasBlock
 }
 
-// PRNeedsYou reports whether the headline pull request needs you and the
-// agent has stopped working on it.
+// PRNeedsYou reports whether the headline pull request has failing checks or
+// changes requested and the agent has stopped working on it.
 func (r Row) PRNeedsYou() bool {
 	pr, ok := r.Agent.Headline()
 	return ok && r.Agent.Status != StatusWorking && pr.NeedsYou()
@@ -91,7 +91,7 @@ func (r Row) Revived() bool {
 // ShouldAutoSettle reports whether the agent's tab should be closed because
 // its work has landed. shown is whether a Rex app is showing that tab.
 func (r Row) ShouldAutoSettle(now time.Time, shown bool) bool {
-	if !r.Agent.HasBlock || shown || r.Entry.Pinned() || (r.Entry.Snoozed(now) && !r.Entry.UntilPR) || r.Revived() {
+	if !r.Agent.HasBlock || shown || r.Entry.Pinned() || r.Entry.Snoozed(now) || r.Revived() {
 		return false
 	}
 	// Blocked does not hold it: an agent that opens a pull request ends its

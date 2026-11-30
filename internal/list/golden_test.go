@@ -163,7 +163,7 @@ func TestGoldenFrames(t *testing.T) {
 		{name: "filter_kept_100x30", width: 100, height: 30, drive: func(s *screen) { s.press("/").typing("#9").press("enter") }},
 		{name: "filter_no_match_100x30", width: 100, height: 30, drive: func(s *screen) { s.press("/").typing("zzz") }},
 		{name: "snooze_menu_100x30", width: 100, height: 30, drive: func(s *screen) { s.press("s") }},
-		{name: "snooze_prompt_100x30", width: 100, height: 30, drive: func(s *screen) { s.press("s", "6").typing("fri 5pm") }},
+		{name: "snooze_prompt_100x30", width: 100, height: 30, drive: func(s *screen) { s.press("s", "5").typing("fri 5pm") }},
 		{name: "delete_confirm_100x30", width: 100, height: 30, drive: func(s *screen) { s.press("ctrl+x") }},
 		{name: "delete_family_100x30", width: 100, height: 30, drive: func(s *screen) { s.press("j", "j", "ctrl+x") }},
 		{name: "alias_prompt_100x30", width: 100, height: 30, drive: func(s *screen) { s.press("a").typing("login") }},

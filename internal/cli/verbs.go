@@ -21,6 +21,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
+	"github.com/jordanbyron/agent-inbox/internal/triage"
 	"github.com/jordanbyron/agent-inbox/internal/verbs"
 	"github.com/jordanbyron/agent-inbox/internal/worktree"
 )
@@ -207,20 +208,35 @@ func newSnoozeCommand(open inboxOpener) *cobra.Command {
 			if err != nil {
 				return "", err
 			}
-			a, err := inbox.Snooze(ctx, t, s)
+			a, watched, err := inbox.Snooze(ctx, t, s)
 			if err != nil {
 				return "", err
 			}
-			switch {
-			case s.UntilWoken:
+			switch s.Kind {
+			case triage.SnoozeUntilWoken:
 				return "snoozed " + a.Name + " until woken", nil
-			case s.UntilPR:
-				return "snoozed " + a.Name + " until PR changes", nil
+			case triage.SnoozeUntilPR:
+				return "snoozed " + a.Name + " until " + watchedPRPhrase(watched), nil
 			default:
 				return "snoozed " + a.Name + " until " + s.Until.Format("Mon Jan 2 15:04"), nil
 			}
 		},
 	})
+}
+
+func watchedPRPhrase(prs []state.PullRequest) string {
+	names := make([]string, len(prs))
+	for i, pr := range prs {
+		if pr.Number != 0 {
+			names[i] = fmt.Sprintf("#%d", pr.Number)
+		} else {
+			names[i] = pr.URL
+		}
+	}
+	if len(names) == 1 {
+		return "PR " + names[0] + " changes"
+	}
+	return "PRs " + strings.Join(names, ", ") + " change"
 }
 
 func newWakeCommand(open inboxOpener) *cobra.Command {

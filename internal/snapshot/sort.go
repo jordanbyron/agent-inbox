@@ -49,18 +49,7 @@ func compareFamilies(section triage.Section, sort Sort, a, b family) int {
 	case triage.SectionWorking:
 		return newestFirst(ra.Began.Time, rb.Began.Time)
 	case triage.SectionSnoozed:
-		return cmp.Or(cmp.Compare(snoozeRank(ra), snoozeRank(rb)), ra.WakeAt.Compare(rb.WakeAt.Time))
-	default:
-		return 0
-	}
-}
-
-func snoozeRank(r Row) int {
-	switch {
-	case r.UntilWoken:
-		return 2
-	case r.UntilPR:
-		return 1
+		return cmp.Or(cmp.Compare(ra.Snooze().Rank(), rb.Snooze().Rank()), ra.WakeAt.Compare(rb.WakeAt.Time))
 	default:
 		return 0
 	}

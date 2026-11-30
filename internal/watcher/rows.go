@@ -43,7 +43,7 @@ func snapshotRow(a sighting, r triage.Row, name string, prs []state.PullRequest)
 		PinnedAt:      r.Entry.PinnedAt,
 		WakeAt:        r.Entry.WakeAt,
 		UntilWoken:    r.Entry.UntilWoken,
-		UntilPR:       r.Entry.UntilPR,
+		UntilPR:       len(r.Entry.SnoozePRs) > 0,
 		StateSince:    r.Entry.StateSince,
 		Began:         a.record.Began,
 		WaitingOnWork: r.Agent.WaitingOnWork,

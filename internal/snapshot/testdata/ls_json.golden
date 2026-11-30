@@ -27,7 +27,9 @@
         "title": "t",
         "state": "MERGED",
         "health": "CLEAN",
+        "ready": true,
         "unresolved_threads": 1,
+        "review_activity_at": 1790000000,
         "resolved_at": 1790000000,
         "source": "branch"
       }

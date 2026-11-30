@@ -2,6 +2,7 @@ package verbs
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -12,42 +13,64 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
-// Snooze is when a snoozed agent wakes: at a time, on pull request changes,
-// or only when woken.
-type Snooze struct {
-	Until      time.Time
-	UntilWoken bool
-	UntilPR    bool
-}
+// ErrNoOpenPR is returned when snoozing until-pr on an agent whose family
+// owns no open pull request.
+var ErrNoOpenPR = errors.New("no open pull request to wait on")
 
 // ParseSnooze reads a snooze as typed: until-pr, until-woken, or anything
 // snoozetime reads, such as 15m, 1h or tomorrow.
-func ParseSnooze(text string, now time.Time) (Snooze, error) {
+func ParseSnooze(text string, now time.Time) (triage.Snooze, error) {
 	switch strings.ToLower(strings.TrimSpace(text)) {
 	case "until-woken":
-		return Snooze{UntilWoken: true}, nil
+		return triage.SnoozeForWoken(), nil
 	case "until-pr":
-		return Snooze{UntilPR: true}, nil
+		return triage.Snooze{Kind: triage.SnoozeUntilPR}, nil
 	}
 	until, ok := snoozetime.Parse(text, now)
 	if !ok {
-		return Snooze{}, fmt.Errorf("can't read %q as a snooze: try 15m, 1h, tomorrow, fri 5pm, until-pr or until-woken", text)
+		return triage.Snooze{}, fmt.Errorf("can't read %q as a snooze: try 15m, 1h, tomorrow, fri 5pm, until-pr or until-woken", text)
 	}
-	return Snooze{Until: until}, nil
+	return triage.SnoozeFor(until), nil
 }
 
-// Snooze hides the target's family until s.
-func (in *Inbox) Snooze(ctx context.Context, t Target, s Snooze) (Agent, error) {
-	return in.editRoot(ctx, t, func(e *triage.Entry, _ []triage.PullRequest) {
-		switch {
-		case s.UntilWoken:
-			e.SnoozeUntilWoken()
-		case s.UntilPR:
-			e.SnoozeUntilPR()
-		default:
-			e.Snooze(s.Until)
+// Snooze hides the target's family until s. For an until-pr snooze it
+// snapshots the family's open pull requests and returns them, or fails with
+// ErrNoOpenPR when none are open.
+func (in *Inbox) Snooze(ctx context.Context, t Target, s triage.Snooze) (Agent, []state.PullRequest, error) {
+	st, target, err := in.target(ctx, t)
+	if err != nil {
+		return Agent{}, nil, err
+	}
+	top := rootAgent(st, target)
+	var out Agent
+	var watched []state.PullRequest
+	err = in.Store.Update(func(st *state.State) error {
+		if err := stillThere(st, top); err != nil {
+			return err
 		}
+		applied := s
+		if s.Kind == triage.SnoozeUntilPR {
+			var open []state.PullRequest
+			var openTriage []triage.PullRequest
+			for _, pr := range st.WatchablePullRequests(top.key) {
+				if pr.ResolvedAt.IsZero() {
+					open = append(open, pr)
+					openTriage = append(openTriage, pr.Triage())
+				}
+			}
+			if len(open) == 0 {
+				return ErrNoOpenPR
+			}
+			watched = open
+			applied = triage.SnoozeForPRs(openTriage)
+		}
+		st.EditEntry(top.key, func(e *triage.Entry) {
+			e.SetSnooze(applied)
+		})
+		out = describe(st, top)
+		return nil
 	})
+	return out, watched, err
 }
 
 // Wake ends the family's snooze. On a launched agent with no block, which

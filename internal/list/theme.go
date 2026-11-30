@@ -46,8 +46,6 @@ func prHealthNote(h triage.Health) (string, bool) {
 		return theme.Red.Render("✗ checks"), true
 	case triage.HealthChangesRequested:
 		return theme.Red.Render("changes requested"), true
-	case triage.HealthApproved:
-		return theme.Green.Render("✓ approved"), true
 	case triage.HealthConflicting:
 		// A conflict dims: it waits on a rebase, not on you.
 		return theme.Faint.Render("conflicts"), true
@@ -86,11 +84,13 @@ func prBadge(pr state.PullRequest, name string, quiet bool) string {
 	if !quiet {
 		if note, ok := prHealthNote(pr.Health); ok {
 			badge += theme.Dim(" · ") + note
+		} else if pr.Ready {
+			badge += theme.Dim(" · ") + theme.Green.Render("✓ ready")
 		}
 		if pr.UnresolvedThreads > 0 {
-			word := "comments"
+			word := "threads"
 			if pr.UnresolvedThreads == 1 {
-				word = "comment"
+				word = "thread"
 			}
 			badge += theme.Dim(" · ") + theme.Yellow.Render(strconv.Itoa(pr.UnresolvedThreads)+" "+word)
 		}

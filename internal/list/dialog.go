@@ -11,6 +11,7 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/snoozetime"
 	"github.com/jordanbyron/agent-inbox/internal/state"
+	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
 const dialogWidth = 44
@@ -53,19 +54,22 @@ var snoozeChoices = []snoozeChoice{
 	{"1", "15 minutes", "15m"},
 	{"2", "1 hour", "1h"},
 	{"3", "tomorrow 9am", "tomorrow"},
-	{"4", "until PR changes", ""},
-	{"5", "until I wake it", ""},
-	{"6", "custom", ""},
+	{"4", "until I wake it", ""},
+	{"5", "custom", ""},
 }
 
 type snoozeMenu struct {
-	key string
+	key       string
+	hasOpenPR bool
 }
 
 func (d snoozeMenu) view(screenWidth, _ int) []string {
 	var lines []string
 	for _, c := range snoozeChoices {
 		lines = append(lines, "  "+theme.KeyName(c.key)+"  "+c.label)
+	}
+	if d.hasOpenPR {
+		lines = append(lines, "  "+theme.KeyName("p")+"  until PR changes")
 	}
 	lines = append(lines, "", "  "+hint("esc", "cancel"))
 	return box(" Snooze ", lines, boxWidth(screenWidth, dialogWidth))
@@ -84,25 +88,35 @@ func (d snoozeMenu) press(m *Model, msg tea.KeyPressMsg) tea.Cmd {
 			}
 		}
 	case "4":
-		m.dialog = nil
-		return m.run("snoozing", func(a Actions) error { return a.SnoozeUntilPR(d.key) }, afterAction{leaving: d.key})
+		return m.snoozeWith(d.key, triage.SnoozeForWoken())
 	case "5":
-		m.dialog = nil
-		return m.run("snoozing", func(a Actions) error { return a.SnoozeUntilWoken(d.key) }, afterAction{leaving: d.key})
-	case "6":
 		m.dialog = newPrompt(promptSnooze, d.key, "")
+	case "p":
+		if d.hasOpenPR {
+			return m.snoozeWith(d.key, triage.Snooze{Kind: triage.SnoozeUntilPR})
+		}
 	}
 	return nil
 }
 
+func (m *Model) snoozeWith(key string, s triage.Snooze) tea.Cmd {
+	m.dialog = nil
+	return m.run("snoozing", func(a Actions) error { return a.Snooze(key, s) }, afterAction{leaving: key})
+}
+
 func (m *Model) snoozeUntil(key, typed string) tea.Cmd {
+	switch strings.ToLower(strings.TrimSpace(typed)) {
+	case "until-woken":
+		return m.snoozeWith(key, triage.SnoozeForWoken())
+	case "until-pr":
+		return m.snoozeWith(key, triage.Snooze{Kind: triage.SnoozeUntilPR})
+	}
 	wake, ok := snoozetime.Parse(typed, m.now())
 	if !ok {
-		m.say("try 45m, 2h, 3d, 17:00, 5pm, fri, tomorrow or tonight")
+		m.say("try 45m, 2h, 3d, 17:00, 5pm, fri, tomorrow, tonight, until-pr or until-woken")
 		return nil
 	}
-	m.dialog = nil
-	return m.run("snoozing", func(a Actions) error { return a.Snooze(key, wake) }, afterAction{leaving: key})
+	return m.snoozeWith(key, triage.SnoozeFor(wake))
 }
 
 type confirmDelete struct {

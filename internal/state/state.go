@@ -119,7 +119,9 @@ type PullRequest struct {
 	Title             string        `json:"title,omitempty"`
 	State             PRState       `json:"state,omitempty"`
 	Health            triage.Health `json:"health,omitempty"`
+	Ready             bool          `json:"ready,omitempty"`
 	UnresolvedThreads int           `json:"unresolved_threads,omitempty"`
+	ReviewActivityAt  unixtime.Time `json:"review_activity_at,omitzero"`
 	// ResolvedAt is when it was merged or closed, and zero while it is open
 	// or gh has not said when.
 	ResolvedAt unixtime.Time `json:"resolved_at,omitzero"`
@@ -132,7 +134,9 @@ func (pr PullRequest) Triage() triage.PullRequest {
 		URL:               pr.URL,
 		Known:             pr.State != PRStateUnknown,
 		Health:            pr.Health,
+		Ready:             pr.Ready,
 		UnresolvedThreads: pr.UnresolvedThreads,
+		ReviewActivityAt:  pr.ReviewActivityAt.Time,
 		ResolvedAt:        pr.ResolvedAt.Time,
 	}
 }

@@ -78,6 +78,35 @@ func (s *State) FamilyPullRequests(key string) []triage.PullRequest {
 	return prs
 }
 
+// WatchablePullRequests returns the pull requests an until-pr snooze on key's
+// family watches: every launched member's effective pull requests for a
+// launched family, or the root's own effective pull requests for a found
+// agent, deduplicated by URL.
+func (s *State) WatchablePullRequests(key string) []PullRequest {
+	root := s.Root(key)
+	_, rootLaunched := s.Records[root]
+	var prs []PullRequest
+	seen := map[string]bool{}
+	add := func(member string) {
+		for _, pr := range s.EffectivePullRequests(member) {
+			if !seen[pr.URL] {
+				seen[pr.URL] = true
+				prs = append(prs, pr)
+			}
+		}
+	}
+	if !rootLaunched {
+		add(root)
+		return prs
+	}
+	for _, member := range s.Family(root) {
+		if _, launched := s.Records[member]; launched {
+			add(member)
+		}
+	}
+	return prs
+}
+
 // MergePullRequests merges found into key's remembered pull requests and
 // deletes the map entry if none remain.
 func (s *State) MergePullRequests(key string, found []PullRequest) {

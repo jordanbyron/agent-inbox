@@ -227,7 +227,7 @@ func TestSweepKeepsAFamilyThatChangedSinceItLooked(t *testing.T) {
 		{
 			name: "snoozed",
 			change: func(t *testing.T, in *verbs.Inbox) {
-				_, err := in.Snooze(t.Context(), verbs.Target{Key: "a1"}, verbs.Snooze{UntilWoken: true})
+				_, _, err := in.Snooze(t.Context(), verbs.Target{Key: "a1"}, triage.SnoozeForWoken())
 				require.NoError(t, err)
 			},
 		},
