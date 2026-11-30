@@ -2,12 +2,14 @@ package watcher
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"log/slog"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -52,6 +54,9 @@ type watcher struct {
 	// unclosable are the blocks of families Rex refused to close, not
 	// asked again.
 	unclosable map[string]bool
+	// held are the families auto-settle would close but for an app it
+	// hasn't heard from, each logged once while it waits.
+	held map[string]bool
 
 	lastBody []byte
 	wroteAt  time.Time
@@ -89,6 +94,7 @@ func newWatcher(opts Options, store *state.Store) (*watcher, error) {
 		st:         st,
 		statuses:   map[string]triage.Status{},
 		unclosable: map[string]bool{},
+		held:       map[string]bool{},
 		releases:   opts.Releases,
 	}
 	if opts.Config.Reap && opts.Deleter != nil {
@@ -383,11 +389,14 @@ func findJob(a sighting) job {
 // autoSettle closes the blocks of every family whose work has landed, and
 // reports whether it closed any. The observation after it settles them.
 func (w *watcher) autoSettle(ctx context.Context, now time.Time) bool {
-	if !w.world.knowsWhatAppsShow() {
+	settle := toAutoSettle(w.agents, w.st, now)
+	if unheard := w.world.unheardApps(); len(unheard) > 0 {
+		w.logHeld(settle, unheard)
 		return false
 	}
+	clear(w.held)
 	closed := false
-	for _, fam := range toAutoSettle(w.agents, w.st, now) {
+	for _, fam := range settle {
 		if slices.ContainsFunc(fam.blocks, func(b string) bool { return w.unclosable[b] }) {
 			continue
 		}
@@ -403,6 +412,23 @@ func (w *watcher) autoSettle(ctx context.Context, now time.Time) bool {
 		closed = true
 	}
 	return closed
+}
+
+// logHeld logs each family that waits on an unheard app, once. An app with
+// no window open never sizes a block, so it holds every family until it
+// opens one.
+func (w *watcher) logHeld(settle []settling, unheard []rex.App) {
+	var apps []string
+	for _, app := range unheard {
+		apps = append(apps, cmp.Or(app.Label, app.ClientID))
+	}
+	for _, fam := range settle {
+		if w.held[fam.root] {
+			continue
+		}
+		w.held[fam.root] = true
+		w.log.Info("holding a tab open until each Rex app shows a tab", "agent", fam.root, "apps", strings.Join(apps, ", "), "reason", fam.reason)
+	}
 }
 
 // publish writes the snapshot when it changed or the heartbeat is due.

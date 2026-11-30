@@ -15,8 +15,8 @@ import (
 // watcher's own loop touches it.
 type world struct {
 	sessions map[string]*session
-	// apps holds the session ids each connected Rex app is attached to.
-	apps map[string][]string
+	// apps holds each connected Rex app by client id.
+	apps map[string]rex.App
 	// showing is the tab each app last displayed. An app with none yet
 	// shows nothing as far as the watcher knows.
 	showing map[string]rex.Tab
@@ -45,7 +45,7 @@ type block struct {
 }
 
 func newWorld() *world {
-	return &world{sessions: map[string]*session{}, apps: map[string][]string{}, showing: map[string]rex.Tab{}, heard: map[string]bool{}}
+	return &world{sessions: map[string]*session{}, apps: map[string]rex.App{}, showing: map[string]rex.Tab{}, heard: map[string]bool{}}
 }
 
 // setView replaces what is known of a session's windows with view. A block
@@ -125,9 +125,9 @@ func (w *world) removeSession(sessionID string) {
 }
 
 func (w *world) setApps(apps []rex.App) {
-	w.apps = map[string][]string{}
+	w.apps = map[string]rex.App{}
 	for _, app := range apps {
-		w.apps[app.ClientID] = app.SessionIDs
+		w.apps[app.ClientID] = app
 	}
 	maps.DeleteFunc(w.showing, func(clientID string, _ rex.Tab) bool { return !w.isApp(clientID) })
 	maps.DeleteFunc(w.heard, func(clientID string, _ bool) bool { return !w.isApp(clientID) })
@@ -168,17 +168,19 @@ func (w *world) sized(sessionID, blockID, clientID string) bool {
 	return true
 }
 
-// knowsWhatAppsShow reports whether every connected app has displayed a
-// tab since the last scan. Rex says what an app shows only when it next
-// sizes a block, so a watcher that has just started or reconnected can't
-// tell whether a tab is on screen.
-func (w *world) knowsWhatAppsShow() bool {
-	for clientID := range w.apps {
+// unheardApps returns the connected apps that haven't displayed a tab since
+// the last scan, by client id. Rex says what an app shows only when it next
+// sizes a block, so until each has, a tab on screen looks like one that
+// isn't.
+func (w *world) unheardApps() []rex.App {
+	var out []rex.App
+	for clientID, app := range w.apps {
 		if !w.heardFrom(clientID) {
-			return false
+			out = append(out, app)
 		}
 	}
-	return true
+	slices.SortFunc(out, func(a, b rex.App) int { return cmp.Compare(a.ClientID, b.ClientID) })
+	return out
 }
 
 func (w *world) heardFrom(clientID string) bool {

@@ -344,6 +344,10 @@ func TestAutoSettleWaitsToHearWhatEachAppShows(t *testing.T) {
 			})
 			h.waitRow("a1", headline(state.PRStateMerged))
 			require.Empty(t, h.rex.ClosedWindows(), "the app may be showing the tab")
+			const held = `msg="holding a tab open until each Rex app shows a tab" agent=a1 apps=Rex`
+			h.waitLog(held)
+			h.heartbeat()
+			require.Equal(t, 1, strings.Count(h.log.String(), held), "the hold is logged once")
 
 			require.NoError(t, h.rex.Display(app, work, editor))
 			h.waitSection("a1", settled)

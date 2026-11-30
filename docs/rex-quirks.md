@@ -178,6 +178,14 @@ each harness writes, matched on the agent's directory and start time:
   `initial_windows` or by `rex new`, still names the CLI's client as owner
   after the CLI exits, though `client.list` no longer lists that client.
   `Client.Start` therefore makes an empty session and then a window in it.
+- An app takes a block no one owns when it shows it, and every block of a
+  two-block tab: on 2026-11-29 the iPhone app owned both blocks of a tab
+  `agent-inbox new` had made with `session.new_window`. It still owned them
+  after its `connection_state` turned `lost`.
+- `session.own_block` (mode `take`, or `request` for blocks with no owner)
+  lets any client claim blocks, and `session.disown_block` lets them go.
+  Not tried: whether an app still showing a block takes it back once
+  another client takes it and leaves.
 
 ## Blocks and processes
 
@@ -249,6 +257,14 @@ waits until every connected app has sized a block since the watcher's
 last scan, at startup or after the stream reconnects, since until then a
 tab on screen looks like one that isn't. That doesn't cover a tab in an
 app's other window, which Rex gives no way to tell apart.
+
+- Rex.app on the Mac stays connected with every window closed. It then
+  sizes nothing, so it holds auto-settle for every family until it opens
+  a window; the watcher logs each family it holds. Nothing in
+  `client.list` or `client.inspect` says the app has no window, and
+  `client.perform` of `session.select`, or even `client.window.new`,
+  fails with `Rex has no window to act in.` (code `not_supported`). Seen
+  on 2026-11-29 with Rex.app 0.1.0-preview.37.
 
 ## The left arrow and the harnesses' agents views
 
