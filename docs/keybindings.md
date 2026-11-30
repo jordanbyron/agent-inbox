@@ -21,7 +21,7 @@ macOS terminals) to select text instead.
 | `s` | snooze: `1` 15m · `2` 1h · `3` tomorrow 9am · `4` until woken · `5` custom · `p` until PR |
 | `u` | wake a snoozed agent, or restore a settled one |
 | `x` | settle: close its tab |
-| `d` | show a rexdiff beside the agent, against its pull request's base |
+| `d` | show a rexdiff beside the agent; with several open pull requests, pick which layer (`1`–`9`, `d` for the first) |
 | `a` | set an alias |
 | `o` | open the pull request in the browser |
 | `y` | copy the pull request's link |

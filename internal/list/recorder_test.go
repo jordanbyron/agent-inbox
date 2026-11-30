@@ -3,6 +3,7 @@ package list_test
 import (
 	"errors"
 	"os/exec"
+	"strings"
 	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/triage"
@@ -29,7 +30,9 @@ func (r *recorder) record(call string) error {
 
 func (r *recorder) Open(key string) error { return r.record("open " + key) }
 
-func (r *recorder) Diff(key string) error { return r.record("diff " + key) }
+func (r *recorder) Diff(key, url string) error {
+	return r.record(strings.TrimSpace("diff " + key + " " + url))
+}
 
 func (r *recorder) Snooze(key string, s triage.Snooze) error {
 	switch s.Kind {

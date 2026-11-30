@@ -25,8 +25,8 @@ func (l listActions) Open(key string) error {
 	return err
 }
 
-func (l listActions) Diff(key string) error {
-	_, _, err := l.inbox.Diff(l.ctx, Target{Key: key})
+func (l listActions) Diff(key, url string) error {
+	_, _, err := l.inbox.Diff(l.ctx, Target{Key: key}, url)
 	return err
 }
 

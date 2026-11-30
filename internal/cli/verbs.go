@@ -212,21 +212,27 @@ func newOpenCommand(open inboxOpener) *cobra.Command {
 }
 
 func newDiffCommand(open inboxOpener) *cobra.Command {
-	return verbCommand(open, verbSpec{
+	var pick string
+	cmd := verbCommand(open, verbSpec{
 		use:   "diff [AGENT]",
-		short: "Show a rexdiff beside an agent, against its pull request's base",
+		short: "Show a rexdiff beside an agent, of one of its pull requests' layers",
 		run: func(ctx context.Context, inbox *verbs.Inbox, t verbs.Target, _ string) (string, error) {
-			a, d, err := inbox.Diff(ctx, t)
-			switch {
-			case d.Existing:
+			a, d, err := inbox.Diff(ctx, t, pick)
+			if d.Existing {
 				return "showing the rexdiff beside " + a.Name, err
-			case d.Base != "":
-				return "opened rexdiff beside " + a.Name + " on " + d.Scope + ", against " + d.Base, err
-			default:
-				return "opened rexdiff beside " + a.Name + " on " + d.Scope, err
 			}
+			done := "opened rexdiff beside " + a.Name + " on " + d.Scope
+			if d.PullRequest.Number != 0 {
+				done += fmt.Sprintf(" of #%d", d.PullRequest.Number)
+			}
+			if d.Base != "" {
+				done += ", against " + d.Base
+			}
+			return done, err
 		},
 	})
+	cmd.Flags().StringVar(&pick, "pr", "", "the pull request whose layer to show, by link or number, from the worktree its branch is in")
+	return cmd
 }
 
 func newSnoozeCommand(open inboxOpener) *cobra.Command {

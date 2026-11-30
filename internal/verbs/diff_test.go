@@ -77,10 +77,11 @@ func TestDiffOpensRexdiffBesideTheAgent(t *testing.T) {
 			block := w.launch(t, "a1", state.Record{Dir: repo}, true)
 			w.list(snapshot.Row{Key: "a1", Launched: true, Status: triage.StatusIdle, PullRequests: c.prs})
 
-			_, got, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"})
+			_, got, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"}, "")
 
 			require.NoError(t, err)
-			require.Equal(t, c.want, got)
+			require.Equal(t, c.want.Scope, got.Scope)
+			require.Equal(t, c.want.Base, got.Base)
 			beside := w.rex.Beside()
 			require.Len(t, beside, 1)
 			want := []string{"/opt/bin/rexdiff", "-agent", block, "-scope", c.want.Scope}
@@ -107,10 +108,11 @@ func TestDiffUsesTheRememberedPullRequestsBeforeTheWatcherListsThem(t *testing.T
 		return nil
 	}))
 
-	_, got, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"})
+	_, got, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"}, "")
 
 	require.NoError(t, err)
-	require.Equal(t, verbs.Diff{Scope: verbs.ScopeBranch, Base: "origin/feat-1"}, got)
+	require.Equal(t, verbs.ScopeBranch, got.Scope)
+	require.Equal(t, "origin/feat-1", got.Base)
 	require.Equal(t, "rexdiff", w.rex.Beside()[0].Command[0], "with no path set, the pane's PATH finds it")
 }
 
@@ -120,7 +122,7 @@ func TestDiffOnAFoundAgentUsesItsDirectory(t *testing.T) {
 	block := w.tab(t, "claude", "")
 	w.list(snapshot.Row{Key: block, Label: "claude", Dir: repo, RexSession: w.session, RexBlock: block})
 
-	a, _, err := w.inbox.Diff(t.Context(), verbs.Target{Block: block})
+	a, _, err := w.inbox.Diff(t.Context(), verbs.Target{Block: block}, "")
 
 	require.NoError(t, err)
 	require.Equal(t, "claude", a.Name)
@@ -131,11 +133,11 @@ func TestDiffOnAFoundAgentUsesItsDirectory(t *testing.T) {
 func TestDiffShowsTheRexdiffItOpenedLast(t *testing.T) {
 	w := newWorld(t)
 	w.launch(t, "a1", state.Record{Dir: newRepo(t)}, true)
-	_, _, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"})
+	_, _, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"}, "")
 	require.NoError(t, err)
 	opened := w.state(t).Diffs["a1"]
 
-	_, got, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"})
+	_, got, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"}, "")
 
 	require.NoError(t, err)
 	require.True(t, got.Existing)
@@ -155,7 +157,7 @@ func TestDiffIgnoresAPaneLabeledRexdiffThatItDidNotOpen(t *testing.T) {
 	_, err = w.rex.AddBlock(w.session, window, "rexdiff")
 	require.NoError(t, err)
 
-	_, got, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"})
+	_, got, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"}, "")
 
 	require.NoError(t, err)
 	require.False(t, got.Existing)
@@ -165,7 +167,7 @@ func TestDiffIgnoresAPaneLabeledRexdiffThatItDidNotOpen(t *testing.T) {
 func TestSettlingClosesTheRexdiffWithTheTab(t *testing.T) {
 	w := newWorld(t)
 	w.launch(t, "a1", state.Record{Dir: newRepo(t)}, true)
-	_, _, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"})
+	_, _, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"}, "")
 	require.NoError(t, err)
 
 	_, err = w.inbox.Settle(t.Context(), verbs.Target{Key: "a1"})
@@ -174,11 +176,98 @@ func TestSettlingClosesTheRexdiffWithTheTab(t *testing.T) {
 	require.Empty(t, w.labels(t), "the whole tab closed")
 }
 
+func subAgentStack(t *testing.T) (main, layer1, layer2 string) {
+	t.Helper()
+	main = stackedRepo(t)
+	git(t, main, "checkout", "--quiet", "-b", "coordinator", "main")
+	layer1, layer2 = filepath.Join(tempDir(t), "layer-1"), filepath.Join(tempDir(t), "layer-2")
+	git(t, main, "worktree", "add", "--quiet", layer1, "feat-1")
+	git(t, main, "worktree", "add", "--quiet", layer2, "feat-2")
+	return main, layer1, layer2
+}
+
+func TestDiffShowsALayerFromTheSubAgentsWorktree(t *testing.T) {
+	stack := []state.PullRequest{
+		pullRequest(1, state.PRStateOpen, "feat-1", "main"),
+		pullRequest(2, state.PRStateOpen, "feat-2", "feat-1"),
+	}
+	cases := []struct {
+		name     string
+		prs      []state.PullRequest
+		pick     string
+		wantDir  func(main, layer1, layer2 string) string
+		wantBase string
+		wantPR   int
+	}{
+		{name: "the upper layer, by number", prs: stack, pick: "#2", wantDir: func(_, _, l2 string) string { return l2 }, wantBase: "origin/feat-1", wantPR: 2},
+		{name: "the bottom layer, by link, left on rexdiff's default base", prs: stack, pick: stack[0].URL, wantDir: func(_, l1, _ string) string { return l1 }, wantPR: 1},
+		{name: "unpicked with one pull request, from its worktree", prs: stack[1:], wantDir: func(_, _, l2 string) string { return l2 }, wantBase: "origin/feat-1", wantPR: 2},
+		{name: "unpicked with several, none checked out here", prs: stack, wantDir: func(m, _, _ string) string { return m }},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			main, layer1, layer2 := subAgentStack(t)
+			block := w.launch(t, "a1", state.Record{Dir: main}, true)
+			w.list(snapshot.Row{Key: "a1", Launched: true, PullRequests: c.prs})
+
+			_, got, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"}, c.pick)
+
+			require.NoError(t, err)
+			dir := c.wantDir(main, layer1, layer2)
+			require.Equal(t, dir, got.Dir)
+			require.Equal(t, c.wantBase, got.Base)
+			require.Equal(t, c.wantPR, got.PullRequest.Number)
+			opened := w.rex.Beside()[0]
+			require.Equal(t, dir, opened.Dir)
+			require.Equal(t, dir, opened.Command[len(opened.Command)-1])
+			require.Equal(t, []string{"rexdiff", "-agent", block}, opened.Command[:3], "comments go to the main agent")
+		})
+	}
+}
+
+func TestPickingALayerReplacesTheRexdiff(t *testing.T) {
+	w := newWorld(t)
+	main, _, layer2 := subAgentStack(t)
+	w.launch(t, "a1", state.Record{Dir: main}, true)
+	w.list(snapshot.Row{Key: "a1", Launched: true, PullRequests: []state.PullRequest{
+		pullRequest(1, state.PRStateOpen, "feat-1", "main"),
+		pullRequest(2, state.PRStateOpen, "feat-2", "feat-1"),
+	}})
+	_, _, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"}, "1")
+	require.NoError(t, err)
+	first := w.state(t).Diffs["a1"]
+
+	_, got, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"}, "2")
+
+	require.NoError(t, err)
+	require.Equal(t, layer2, got.Dir)
+	require.Contains(t, w.rex.ClosedBlocks(), first)
+	require.Len(t, w.labels(t), 2, "the agent and one rexdiff")
+	require.NotEqual(t, first, w.state(t).Diffs["a1"])
+}
+
+func TestDiffRefusesALayerItCannotShow(t *testing.T) {
+	w := newWorld(t)
+	main, _, _ := subAgentStack(t)
+	w.launch(t, "a1", state.Record{Dir: main}, true)
+	w.list(snapshot.Row{Key: "a1", Launched: true, PullRequests: []state.PullRequest{
+		pullRequest(3, state.PRStateOpen, "feat-3", "feat-2"),
+		pullRequest(4, state.PRStateMerged, "feat-2", "feat-1"),
+	}})
+
+	_, _, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"}, "#3")
+	require.ErrorContains(t, err, "no worktree has feat-3 checked out")
+	_, _, err = w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"}, "#4")
+	require.ErrorContains(t, err, "has no open pull request #4")
+	require.Empty(t, w.rex.Beside())
+}
+
 func TestDiffRefuses(t *testing.T) {
 	t.Run("an agent with no block", func(t *testing.T) {
 		w := newWorld(t)
 		w.launch(t, "a1", state.Record{}, false)
-		_, _, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"})
+		_, _, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"}, "")
 		require.ErrorContains(t, err, "a1 has no block to diff beside")
 	})
 	t.Run("a directory outside git, whatever the agent's status", func(t *testing.T) {
@@ -186,7 +275,7 @@ func TestDiffRefuses(t *testing.T) {
 			w := newWorld(t)
 			w.launch(t, "a1", state.Record{}, true)
 			w.list(snapshot.Row{Key: "a1", Launched: true, Status: status})
-			_, _, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"})
+			_, _, err := w.inbox.Diff(t.Context(), verbs.Target{Key: "a1"}, "")
 			require.ErrorContains(t, err, "reading the git status")
 			require.Empty(t, w.rex.Beside())
 		}

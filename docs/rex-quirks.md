@@ -220,8 +220,10 @@ each harness writes, matched on the agent's directory and start time:
   `client.perform` that `Show` makes failed with `Rex has no window to act
   in.`, for a block in the session the app was attached to as much as for
   one in a `rex new` session. agent-inbox 0.7.0's `open` failed the same way.
-  What the app lacked a window for wasn't found; the blocks themselves were
-  made and focused on the server.
+  The blocks themselves were made and focused on the server. A later try
+  also printed `Rex for iOS is not accepting actions. Turn on Remote Control
+  in its Settings under Remote Hosts.`, so the Mac app had no window open
+  and the other app attached was an iPhone with Remote Control off.
 
 ## rexdiff
 

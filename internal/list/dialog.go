@@ -226,19 +226,21 @@ type pickVerb string
 const (
 	pickOpen pickVerb = "open"
 	pickCopy pickVerb = "copy"
+	pickDiff pickVerb = "diff"
 )
 
-var pickKeys = map[pickVerb]string{pickOpen: "o", pickCopy: "y"}
+var pickKeys = map[pickVerb]string{pickOpen: "o", pickCopy: "y", pickDiff: "d"}
 
 const pickerMargin = 6
 
 type picker struct {
 	verb pickVerb
+	key  string
 	prs  []state.PullRequest
 }
 
-func newPicker(verb pickVerb, prs []state.PullRequest) picker {
-	return picker{verb: verb, prs: prs[:min(len(prs), 9)]}
+func newPicker(verb pickVerb, key string, prs []state.PullRequest) picker {
+	return picker{verb: verb, key: key, prs: prs[:min(len(prs), 9)]}
 }
 
 func (d picker) view(screenWidth, _ int) []string {
@@ -290,5 +292,5 @@ func (d picker) press(m *Model, msg tea.KeyPressMsg) tea.Cmd {
 		return nil
 	}
 	m.dialog = nil
-	return m.usePullRequest(d.verb, d.prs[choice])
+	return m.usePullRequest(d.verb, d.key, d.prs[choice])
 }

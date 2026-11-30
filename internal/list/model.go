@@ -369,7 +369,7 @@ func (m *Model) performOnRow(a action) tea.Cmd {
 	case actionDelete:
 		m.dialog = m.deleteConfirm(row)
 	case actionDiff:
-		return m.run("opening rexdiff", func(a Actions) error { return a.Diff(key) }, afterAction{quit: m.modal})
+		return m.diff(row)
 	case actionOpenPullRequest:
 		return m.pickPullRequest(pickOpen, row)
 	case actionCopyPullRequest:
@@ -395,15 +395,27 @@ func (m *Model) pickPullRequest(verb pickVerb, row snapshot.Row) tea.Cmd {
 	case 0:
 		m.say("no pull request linked — P sets one")
 	case 1:
-		return m.usePullRequest(verb, row.PullRequests[0])
+		return m.usePullRequest(verb, row.Key, row.PullRequests[0])
 	default:
-		m.dialog = newPicker(verb, row.PullRequests)
+		m.dialog = newPicker(verb, row.Key, row.PullRequests)
 	}
 	return nil
 }
 
-func (m *Model) usePullRequest(verb pickVerb, pr state.PullRequest) tea.Cmd {
-	if verb == pickOpen {
+func (m *Model) diff(row snapshot.Row) tea.Cmd {
+	layers := state.Reviewable(row.PullRequests)
+	if len(layers) > 1 {
+		m.dialog = newPicker(pickDiff, row.Key, layers)
+		return nil
+	}
+	return m.usePullRequest(pickDiff, row.Key, state.PullRequest{})
+}
+
+func (m *Model) usePullRequest(verb pickVerb, key string, pr state.PullRequest) tea.Cmd {
+	switch verb {
+	case pickDiff:
+		return m.run("opening rexdiff", func(a Actions) error { return a.Diff(key, pr.URL) }, afterAction{quit: m.modal})
+	case pickOpen:
 		return m.run("opening", func(a Actions) error { return a.OpenPullRequest(pr.URL) },
 			afterAction{notice: "opening " + prName(pr)})
 	}

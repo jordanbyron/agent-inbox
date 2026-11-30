@@ -46,6 +46,18 @@ func combinePullRequest(old, found PullRequest) PullRequest {
 	return pr
 }
 
+// Reviewable returns the open pull requests whose head branch is known,
+// which a rexdiff can show the layer of.
+func Reviewable(prs []PullRequest) []PullRequest {
+	var out []PullRequest
+	for _, pr := range prs {
+		if pr.HeadRef != "" && (pr.State == PRStateOpen || pr.State == PRStateDraft) {
+			out = append(out, pr)
+		}
+	}
+	return out
+}
+
 // EffectivePullRequests returns the pull requests that speak for key: the
 // linked ones if it has any, or else all of them.
 func (s *State) EffectivePullRequests(key string) []PullRequest {

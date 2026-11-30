@@ -3,6 +3,7 @@ package list_test
 import (
 	"errors"
 	"os/exec"
+	"strconv"
 	"testing"
 	"time"
 
@@ -620,4 +621,33 @@ func TestPRStateBadgesAndUntilPRRender(t *testing.T) {
 	require.Contains(t, frame, "#10 open · ✓ ready · 1 thread")
 	require.Contains(t, frame, "#11 open · 3 threads")
 	require.Contains(t, frame, "until PR")
+}
+
+func TestDiffAsksWhichLayerOfAStack(t *testing.T) {
+	layer := func(n int, head string, st state.PRState) state.PullRequest {
+		return state.PullRequest{URL: "https://github.com/o/r/pull/" + strconv.Itoa(n), Number: n, State: st, HeadRef: head, BaseRef: "main"}
+	}
+	stack := []state.PullRequest{layer(1, "feat-1", state.PRStateOpen), layer(2, "feat-2", state.PRStateDraft), layer(3, "old", state.PRStateMerged)}
+	snap := func(prs []state.PullRequest) snapshot.Snapshot {
+		return snapshot.New("test", map[triage.Section][]snapshot.Row{
+			triage.SectionActive: {{Key: "a1", Label: "stack", Status: triage.StatusIdle, RexBlock: "b", PullRequests: prs}},
+		}, snapshot.SortDefault)
+	}
+	cases := []struct {
+		name string
+		prs  []state.PullRequest
+		keys []string
+		want []string
+	}{
+		{name: "a digit picks an open layer", prs: stack, keys: []string{"d", "2"}, want: []string{"diff a1 " + stack[1].URL}},
+		{name: "d again picks the first", prs: stack, keys: []string{"d", "d"}, want: []string{"diff a1 " + stack[0].URL}},
+		{name: "a merged one is not offered", prs: stack, keys: []string{"d", "3"}},
+		{name: "one layer needs no asking", prs: stack[:1], keys: []string{"d"}, want: []string{"diff a1"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			s := newScreen(t, snap(c.prs), 100, 30).press(c.keys...)
+			require.Equal(t, c.want, s.actions.calls)
+		})
+	}
 }
