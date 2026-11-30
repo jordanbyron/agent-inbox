@@ -344,7 +344,7 @@ func TestAutoSettleWaitsToHearWhatEachAppShows(t *testing.T) {
 			})
 			h.waitRow("a1", headline(state.PRStateMerged))
 			require.Empty(t, h.rex.ClosedWindows(), "the app may be showing the tab")
-			const held = `msg="holding a tab open until each Rex app shows a tab" agent=a1 apps=Rex`
+			held := heldBy("Rex (" + app + ")")
 			h.waitLog(held)
 			h.heartbeat()
 			require.Equal(t, 1, strings.Count(h.log.String(), held), "the hold is logged once")
@@ -354,6 +354,45 @@ func TestAutoSettleWaitsToHearWhatEachAppShows(t *testing.T) {
 			require.Equal(t, []string{tab}, h.rex.ClosedWindows())
 		})
 	}
+}
+
+// heldBy is the log line for a1 held by apps.
+func heldBy(apps string) string {
+	return `msg="holding a tab open until each Rex app shows a tab" agent=a1 apps="` + apps + `"`
+}
+
+func TestAutoSettleLogsAHoldAgainWhenWhatHoldsItChanges(t *testing.T) {
+	h := newHarness(t)
+	work := h.rex.AddSession("work")
+	editor, _ := h.tab(work, "")
+	tab, block := h.tab(work, "agent-inbox:a1")
+	mac := h.rex.AddApp("Mac", work)
+	require.NoError(t, h.rex.SetStatus(work, block, idle))
+	h.gh.set(912, ghPR{state: "MERGED", closedAt: t0}, "")
+	h.edit(func(st *state.State) {
+		st.Records["a1"] = launched(work, "/r/app")
+		st.PullRequests["a1"] = []state.PullRequest{{
+			URL: prURL(912), Number: 912, State: state.PRStateMerged, ResolvedAt: unixtime.At(t0), Source: state.SourceCapture,
+		}}
+	})
+	h.start()
+	h.waitLog(heldBy("Mac (" + mac + ")"))
+
+	phone := h.rex.AddApp("Phone", work)
+	require.NoError(t, h.rex.Display(mac, work, editor))
+	byPhone := heldBy("Phone (" + phone + ")")
+	h.waitLog(byPhone)
+
+	h.entry("a1", func(e *triage.Entry) { e.TogglePin(t0) })
+	h.waitSection("a1", pinned)
+	h.entry("a1", func(e *triage.Entry) { e.TogglePin(t0) })
+	require.Eventually(t, func() bool { return strings.Count(h.log.String(), byPhone) == 2 }, waitFor, time.Millisecond,
+		"a hold that ends and starts again is logged again:\n%s", h.log)
+	require.Empty(t, h.rex.ClosedWindows())
+
+	require.NoError(t, h.rex.Display(phone, work, editor))
+	h.waitSection("a1", settled)
+	require.Equal(t, []string{tab}, h.rex.ClosedWindows())
 }
 
 // restoredAgent starts a watcher on a launched agent restored after its
