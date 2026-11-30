@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -52,6 +53,9 @@ type watcher struct {
 	// unclosable are the blocks of families Rex refused to close, not
 	// asked again.
 	unclosable map[string]bool
+	// held gives, for each family auto-settle would close but for an app
+	// it hasn't heard from, the apps last logged as holding it.
+	held map[string]string
 
 	lastBody []byte
 	wroteAt  time.Time
@@ -383,14 +387,16 @@ func findJob(a sighting) job {
 // autoSettle closes the blocks of every family whose work has landed, and
 // reports whether it closed any. The observation after it settles them.
 func (w *watcher) autoSettle(ctx context.Context, now time.Time) bool {
-	if !w.world.knowsWhatAppsShow() {
+	settle := slices.DeleteFunc(toAutoSettle(w.agents, w.st, now), func(fam settling) bool {
+		return slices.ContainsFunc(fam.blocks, func(b string) bool { return w.unclosable[b] })
+	})
+	unheard := w.world.unheardApps()
+	w.logHeld(settle, unheard)
+	if len(unheard) > 0 {
 		return false
 	}
 	closed := false
-	for _, fam := range toAutoSettle(w.agents, w.st, now) {
-		if slices.ContainsFunc(fam.blocks, func(b string) bool { return w.unclosable[b] }) {
-			continue
-		}
+	for _, fam := range settle {
 		wholeTabs, err := w.world.closeAll(ctx, w.rex, fam.blocks)
 		if err != nil {
 			w.log.Error("closing a tab", "agent", fam.root, "blocks", fam.blocks, "err", err)
@@ -403,6 +409,32 @@ func (w *watcher) autoSettle(ctx context.Context, now time.Time) bool {
 		closed = true
 	}
 	return closed
+}
+
+// logHeld logs each family that waits on unheard apps, when it starts
+// waiting and whenever the apps it waits on change, and forgets the rest.
+// An app with no window open sizes nothing, so one unheard since the last
+// scan holds every family until it opens one.
+func (w *watcher) logHeld(settle []settling, unheard []rex.App) {
+	var names []string
+	for _, app := range unheard {
+		name := app.ClientID
+		if app.Label != "" {
+			name = app.Label + " (" + app.ClientID + ")"
+		}
+		names = append(names, name)
+	}
+	apps := strings.Join(names, ", ")
+	held := map[string]string{}
+	if apps != "" {
+		for _, fam := range settle {
+			held[fam.root] = apps
+			if w.held[fam.root] != apps {
+				w.log.Info("holding a tab open until each Rex app shows a tab", "agent", fam.root, "apps", apps, "reason", fam.reason)
+			}
+		}
+	}
+	w.held = held
 }
 
 // publish writes the snapshot when it changed or the heartbeat is due.
