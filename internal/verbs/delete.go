@@ -47,7 +47,7 @@ func (in *Inbox) deleteFamily(ctx context.Context, st *state.State, all places, 
 		worktrees = append(worktrees, m)
 	}
 
-	if err := in.closeBlocksIn(ctx, all, members); err != nil {
+	if err := in.closeBlocksIn(ctx, all, st, members); err != nil {
 		return Agent{}, 0, fmt.Errorf("deleting %s: %w", a.Name, err)
 	}
 	for _, m := range worktrees {

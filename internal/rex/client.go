@@ -300,7 +300,7 @@ func (c *Client) Park(ctx context.Context, opts ParkOptions) (string, error) {
 
 // OpenBeside runs a command in a pane split off the right of a block, focused.
 func (c *Client) OpenBeside(ctx context.Context, opts BesideOptions) (string, error) {
-	options := map[string]any{"command": opts.Command}
+	options := map[string]any{"command": opts.Command, "interactive": true}
 	if opts.Dir != "" {
 		options["cwd"] = opts.Dir
 	}
@@ -308,11 +308,11 @@ func (c *Client) OpenBeside(ctx context.Context, opts BesideOptions) (string, er
 		"anchor_id": opts.BlockID,
 		"direction": "horizontal",
 		"side":      "after",
-		"ratio":     opts.WidthFraction,
-		"focus":     true,
+		// ratio is the share of the part before, here the anchor.
+		"ratio": 1 - opts.WidthFraction,
+		"focus": true,
 		"layout": map[string]any{"block": map[string]any{
 			"flavor":  "com.superlogical.terminal.shell",
-			"label":   opts.Label,
 			"options": options,
 		}},
 	}

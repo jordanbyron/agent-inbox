@@ -180,7 +180,7 @@ func TestActions(t *testing.T) {
 		{name: "o 3 is not on the list", keys: []string{"tab", "tab", "j", "j", "j", "j", "o", "3", "esc"}},
 		{name: "y 2 copies the second", keys: []string{"tab", "tab", "j", "j", "j", "j", "y", "2"}, want: []string{"copy https://github.com/acme/app/pull/941"}},
 		{name: "y y copies the headline", keys: []string{"tab", "tab", "j", "j", "j", "j", "y", "y"}, want: []string{"copy https://github.com/acme/app/pull/940"}},
-		{name: "a verb on a fold does nothing", keys: []string{"G", "t", "x", "s", "a", "P", "o", "y", "ctrl+x", "u"}},
+		{name: "a verb on a fold does nothing", keys: []string{"G", "t", "x", "s", "a", "P", "o", "y", "ctrl+x", "u", "d"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -222,6 +222,12 @@ func TestModal(t *testing.T) {
 	t.Run("Enter shows the agent and closes it", func(t *testing.T) {
 		s := newModal(t, 30).press("enter")
 		require.Equal(t, []string{"open a7f3c2"}, s.actions.calls)
+		quits(t, s)
+	})
+
+	t.Run("d shows the rexdiff and closes it", func(t *testing.T) {
+		s := newModal(t, 30).press("d")
+		require.Equal(t, []string{"diff a7f3c2"}, s.actions.calls)
 		quits(t, s)
 	})
 

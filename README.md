@@ -45,10 +45,10 @@ Settling an agent closes its tab, parked list and all.
 
 `agent-inbox diff`, `d` in the list, or `agent_inbox_diff` opens
 [rexdiff](https://github.com/rednafi/rexdiff) on the right of the agent. It
-starts on the last turn once the agent has finished one, else on the
-uncommitted changes, else on the branch, which it compares with the base of
-the open pull request, so a stacked one shows only its own layer. A rexdiff
-already there is shown instead, and settling closes it with the tab.
+starts on the uncommitted changes if there are any, else on the branch. For
+a stacked pull request from the checked-out branch, the branch is compared
+with the layer below rather than the default branch. The rexdiff it opened
+last is shown again instead of a second, and settling closes it with the tab.
 
 ## Keys
 

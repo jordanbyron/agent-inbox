@@ -61,6 +61,7 @@
         "unresolved_threads": 1,
         "review_activity_at": 1790000540,
         "base_ref": "main",
+        "head_ref": "retry-upload",
         "resolved_at": 1790000480,
         "source": "capture"
       },
@@ -72,6 +73,9 @@
   },
   "adopted": {
     "block:review": "a1"
+  },
+  "diffs": {
+    "a1": "block:diff"
   },
   "last_dir": "/src"
 }

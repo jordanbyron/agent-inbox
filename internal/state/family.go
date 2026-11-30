@@ -128,6 +128,18 @@ func (s *State) Forget(key string) {
 	delete(s.Records, key)
 	delete(s.Entries, key)
 	delete(s.PullRequests, key)
+	delete(s.Diffs, key)
+}
+
+// DiffBlocks returns the rexdiff blocks remembered for keys.
+func (s *State) DiffBlocks(keys []string) []string {
+	var blocks []string
+	for _, key := range keys {
+		if block, ok := s.Diffs[key]; ok {
+			blocks = append(blocks, block)
+		}
+	}
+	return blocks
 }
 
 // EditEntry runs fn on key's triage entry and stores the result back.

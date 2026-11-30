@@ -152,7 +152,7 @@ func (in *Inbox) Settle(ctx context.Context, t Target) (Agent, error) {
 	}
 	top := rootAgent(st, target)
 	members := familyAgents(st, top)
-	if err := in.closeBlocks(ctx, members); err != nil {
+	if err := in.closeBlocks(ctx, st, members); err != nil {
 		return Agent{}, fmt.Errorf("settling %s: %w", top.key, err)
 	}
 	var a Agent

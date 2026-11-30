@@ -33,8 +33,9 @@ func toAutoSettle(agents []sighting, st *state.State, now time.Time) []settling 
 		}
 		shown := false
 		var prs []state.PullRequest
-		var blocks []string
+		var blocks, keys []string
 		for _, a := range members {
+			keys = append(keys, a.key)
 			if a.launched {
 				prs = append(prs, st.EffectivePullRequests(a.key)...)
 			}
@@ -47,6 +48,7 @@ func toAutoSettle(agents []sighting, st *state.State, now time.Time) []settling 
 		if !tf.ShouldAutoSettle(now, shown) {
 			continue
 		}
+		blocks = append(blocks, st.DiffBlocks(keys)...)
 		out = append(out, settling{root: root.key, blocks: blocks, reason: "its pull requests resolved: " + resolved(prs)})
 	}
 	return out

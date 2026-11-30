@@ -73,6 +73,7 @@ func TestStateFileGolden(t *testing.T) {
 		UnresolvedThreads: 1,
 		ReviewActivityAt:  unixtime.At(halfPast.Add(9 * time.Minute)),
 		BaseRef:           "main",
+		HeadRef:           "retry-upload",
 		ResolvedAt:        unixtime.At(halfPast.Add(8 * time.Minute)),
 		Source:            state.SourceCapture,
 	}
@@ -91,6 +92,7 @@ func TestStateFileGolden(t *testing.T) {
 		Entries:      map[string]triage.Entry{"a1": entry, "a2": {}},
 		PullRequests: map[string][]state.PullRequest{"a1": {pr, {URL: "https://github.com/o/r/pull/8", Source: state.SourceBranch}}},
 		Adopted:      map[string]string{"block:review": "a1"},
+		Diffs:        map[string]string{"a1": "block:diff"},
 		LastDir:      "/src",
 	}
 	requireEveryField(t, *st)

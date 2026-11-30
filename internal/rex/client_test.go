@@ -320,17 +320,16 @@ func TestOpenBeside(t *testing.T) {
 	block, err := client.OpenBeside(t.Context(), rex.BesideOptions{
 		SessionID:     testSession,
 		BlockID:       testBlock,
-		Label:         rex.DiffLabel,
 		Command:       []string{"rexdiff", "-agent", testBlock},
 		Dir:           "/tmp/repo",
-		WidthFraction: 0.45,
+		WidthFraction: 0.75,
 	})
 
 	require.NoError(t, err)
 	require.Equal(t, "block:01a20f7c-b508-7cbd-8026-6fa4b0703cf1", block)
 	require.Equal(t, []string{"api call -s " + testSession + ` session.new_split {"anchor_id":"` + testBlock + `",` +
 		`"direction":"horizontal","focus":true,"layout":{"block":{"flavor":"com.superlogical.terminal.shell",` +
-		`"label":"rexdiff","options":{"command":["rexdiff","-agent","` + testBlock + `"],"cwd":"/tmp/repo"}}},"ratio":0.45,"side":"after"}`}, calls())
+		`"options":{"command":["rexdiff","-agent","` + testBlock + `"],"cwd":"/tmp/repo","interactive":true}}},"ratio":0.25,"side":"after"}`}, calls())
 }
 
 func TestClose(t *testing.T) {

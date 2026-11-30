@@ -75,6 +75,7 @@ func fullState() *state.State {
 			},
 		},
 		Adopted: map[string]string{"block:review": "a1"},
+		Diffs:   map[string]string{},
 	}
 }
 

@@ -234,21 +234,23 @@ func (p places) placeOf(a resolved) (rex.TabBlock, bool) {
 	return found, ok
 }
 
-func (in *Inbox) closeBlocks(ctx context.Context, members []resolved) error {
+func (in *Inbox) closeBlocks(ctx context.Context, st *state.State, members []resolved) error {
 	all, err := in.places(ctx)
 	if err != nil {
 		return err
 	}
-	return in.closeBlocksIn(ctx, all, members)
+	return in.closeBlocksIn(ctx, all, st, members)
 }
 
-func (in *Inbox) closeBlocksIn(ctx context.Context, all places, members []resolved) error {
-	var blocks []string
+func (in *Inbox) closeBlocksIn(ctx context.Context, all places, st *state.State, members []resolved) error {
+	var blocks, keys []string
 	for _, m := range members {
 		if p, ok := all.placeOf(m); ok {
 			blocks = append(blocks, p.BlockID)
 		}
+		keys = append(keys, m.key)
 	}
+	blocks = append(blocks, st.DiffBlocks(keys)...)
 	if _, err := rex.CloseAll(ctx, in.Rex, all.all, blocks); err != nil {
 		return fmt.Errorf("closing the tabs of %s: %w", members[0].key, err)
 	}

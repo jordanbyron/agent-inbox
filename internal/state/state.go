@@ -27,6 +27,9 @@ type State struct {
 	// its block id, the launched agent whose family took it, or "" for one
 	// left on its own.
 	Adopted map[string]string `json:"adopted,omitempty"`
+	// Diffs gives, for each agent key, the block of the rexdiff last opened
+	// beside it, which goes when the agent's tab closes.
+	Diffs map[string]string `json:"diffs,omitempty"`
 	// LastDir is the directory last chosen in the new-agent form, where the
 	// form starts next time.
 	LastDir string `json:"last_dir,omitempty"`
@@ -50,6 +53,9 @@ func (s *State) makeMaps() {
 	}
 	if s.Adopted == nil {
 		s.Adopted = map[string]string{}
+	}
+	if s.Diffs == nil {
+		s.Diffs = map[string]string{}
 	}
 }
 
@@ -125,6 +131,8 @@ type PullRequest struct {
 	// BaseRef is the branch it merges into, which for a stacked pull
 	// request is the layer below it rather than the default branch.
 	BaseRef string `json:"base_ref,omitempty"`
+	// HeadRef is the branch it merges from.
+	HeadRef string `json:"head_ref,omitempty"`
 	// ResolvedAt is when it was merged or closed, and zero while it is open
 	// or gh has not said when.
 	ResolvedAt unixtime.Time `json:"resolved_at,omitzero"`

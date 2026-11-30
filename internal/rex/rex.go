@@ -135,7 +135,6 @@ type ParkOptions struct {
 type BesideOptions struct {
 	SessionID string
 	BlockID   string
-	Label     string
 	Command   []string
 	Dir       string
 	// WidthFraction is the new pane's share of the block's width.

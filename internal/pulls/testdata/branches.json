@@ -12,6 +12,7 @@
             "closedAt": null,
             "reviewDecision": "CHANGES_REQUESTED",
             "baseRefName": "trunk",
+            "headRefName": "pr-15100",
             "mergeable": "MERGEABLE",
             "commits": {
               "nodes": [
@@ -67,6 +68,7 @@
             "closedAt": null,
             "reviewDecision": "REVIEW_REQUIRED",
             "baseRefName": "trunk",
+            "headRefName": "pr-13788",
             "mergeable": "MERGEABLE",
             "commits": {
               "nodes": [
@@ -161,6 +163,7 @@
             "closedAt": null,
             "reviewDecision": "APPROVED",
             "baseRefName": "trunk",
+            "headRefName": "pr-15108",
             "mergeable": "CONFLICTING",
             "commits": {
               "nodes": [
@@ -216,6 +219,7 @@
             "closedAt": "2026-11-23T18:24:26Z",
             "reviewDecision": "APPROVED",
             "baseRefName": "trunk",
+            "headRefName": "pr-15145",
             "mergeable": "UNKNOWN",
             "commits": {
               "nodes": [
@@ -271,6 +275,7 @@
             "closedAt": null,
             "reviewDecision": "REVIEW_REQUIRED",
             "baseRefName": "trunk",
+            "headRefName": "pr-15149",
             "mergeable": "MERGEABLE",
             "commits": {
               "nodes": [
