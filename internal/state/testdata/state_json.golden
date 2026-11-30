@@ -25,6 +25,7 @@
       "alias": "flaky",
       "wake_at": 1790003600,
       "until_woken": true,
+      "until_pr": true,
       "last_state": "done",
       "state_since": 1790000120,
       "pinned_at": 1790000180,
@@ -35,7 +36,8 @@
       "revived_prs": [
         "https://github.com/o/r/pull/7"
       ],
-      "pr_health": "FAILING"
+      "pr_health": "FAILING",
+      "pr_unresolved": 2
     },
     "a2": {}
   },
@@ -47,6 +49,7 @@
         "title": "Retry the \u003cupload\u003e",
         "state": "MERGED",
         "health": "CLEAN",
+        "unresolved_threads": 1,
         "resolved_at": 1790000480,
         "source": "capture"
       },

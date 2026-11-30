@@ -122,6 +122,7 @@ type Row struct {
 	PinnedAt      unixtime.Time `json:"pinned_at,omitzero"`
 	WakeAt        unixtime.Time `json:"wake_at,omitzero"`
 	UntilWoken    bool          `json:"until_woken,omitempty"`
+	UntilPR       bool          `json:"until_pr,omitempty"`
 	StateSince    unixtime.Time `json:"state_since,omitzero"`
 	Began         unixtime.Time `json:"began,omitzero"`
 	WaitingOnWork bool          `json:"waiting_on_work,omitempty"`

@@ -16,6 +16,7 @@
     "pinned_at": 1790000000,
     "wake_at": 1790003600,
     "until_woken": true,
+    "until_pr": true,
     "state_since": 1790000060,
     "began": 1789996400,
     "waiting_on_work": true,
@@ -26,6 +27,7 @@
         "title": "t",
         "state": "MERGED",
         "health": "CLEAN",
+        "unresolved_threads": 1,
         "resolved_at": 1790000000,
         "source": "branch"
       }

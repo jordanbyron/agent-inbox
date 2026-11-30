@@ -112,6 +112,7 @@ func TestTheVerbsEndToEnd(t *testing.T) {
 	require.Equal(t, []string{"fake", "--resume", st.Records[id].SessionID}, f.rex.Started()[1].Command)
 
 	require.Equal(t, "snoozed Fix the login until Mon Nov 23 11:00", f.must(t, "snooze", id, "1h"))
+	require.Equal(t, "snoozed Fix the login until PR changes", f.must(t, "snooze", id, "until-pr"))
 	require.Equal(t, "woke Fix the login", f.must(t, "wake", id))
 	require.Equal(t, "pinned Fix the login", f.must(t, "pin", id))
 	require.Equal(t, "aliased "+id+" to login", f.must(t, "alias", id, "login"))

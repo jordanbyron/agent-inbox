@@ -53,16 +53,38 @@ func (r *recorder) observe(st *state.State, agents []sighting, found []finding, 
 			f.mergeInto(st)
 		}
 	}
+	var wakeRoots []string
 	for _, a := range agents {
 		if !a.live() {
 			continue
 		}
+		wokePR := false
 		st.EditEntry(a.key, func(entry *triage.Entry) {
-			entry.Observe(a.triage(*entry, st.EffectivePullRequests(a.key)), now)
+			seen := entry.LastStatus != ""
+			prevHealth, prevUnresolved := entry.PRHealth, entry.PRUnresolved
+			ta := a.triage(*entry, st.EffectivePullRequests(a.key))
+			entry.Observe(ta, now)
+			if seen && a.launched {
+				if pr, ok := ta.Headline(); ok && pr.NeedsYou() && (entry.PRHealth != prevHealth || entry.PRUnresolved > prevUnresolved) {
+					wokePR = true
+				}
+			}
 			if a.seen && (!r.seen[a.key] || !entry.Acknowledged()) {
 				entry.Acknowledge(now)
 			}
 		})
+		if wokePR {
+			if root := st.Root(a.key); root != a.key {
+				wakeRoots = append(wakeRoots, root)
+			}
+		}
+	}
+	for _, root := range wakeRoots {
+		if st.Entries[root].UntilPR {
+			st.EditEntry(root, func(entry *triage.Entry) {
+				entry.UntilPR = false
+			})
+		}
 	}
 	return obs
 }

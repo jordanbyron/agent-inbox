@@ -200,7 +200,7 @@ func newOpenCommand(open inboxOpener) *cobra.Command {
 func newSnoozeCommand(open inboxOpener) *cobra.Command {
 	return verbCommand(open, verbSpec{
 		use:        "snooze [AGENT] DURATION",
-		short:      "Snooze an agent: 15m, 1h, tomorrow, until-woken, or a time such as fri 5pm",
+		short:      "Snooze an agent: 15m, 1h, tomorrow, until-pr, until-woken, or a time such as fri 5pm",
 		takesValue: true,
 		run: func(ctx context.Context, inbox *verbs.Inbox, t verbs.Target, text string) (string, error) {
 			s, err := verbs.ParseSnooze(text, inbox.Now())
@@ -211,10 +211,14 @@ func newSnoozeCommand(open inboxOpener) *cobra.Command {
 			if err != nil {
 				return "", err
 			}
-			if s.UntilWoken {
+			switch {
+			case s.UntilWoken:
 				return "snoozed " + a.Name + " until woken", nil
+			case s.UntilPR:
+				return "snoozed " + a.Name + " until PR changes", nil
+			default:
+				return "snoozed " + a.Name + " until " + s.Until.Format("Mon Jan 2 15:04"), nil
 			}
-			return "snoozed " + a.Name + " until " + s.Until.Format("Mon Jan 2 15:04"), nil
 		},
 	})
 }

@@ -42,9 +42,10 @@ func (GH) Run(ctx context.Context, dir string, args ...string) ([]byte, error) {
 
 const prFragment = `fragment pr on PullRequest {
   number url title state isDraft closedAt reviewDecision mergeable
+  reviewThreads(first: 100) { nodes { isResolved } }
   commits(last: 1) { nodes { commit { statusCheckRollup { contexts(first: 100) { nodes {
     __typename
-    ... on CheckRun { name conclusion startedAt checkSuite { workflowRun { workflow { name } } } }
+    ... on CheckRun { name status conclusion startedAt checkSuite { workflowRun { workflow { name } } } }
     ... on StatusContext { context state createdAt }
   } } } } } }
 }`
@@ -101,7 +102,12 @@ type prNode struct {
 	ClosedAt       *time.Time `json:"closedAt"`
 	ReviewDecision string     `json:"reviewDecision"`
 	Mergeable      string     `json:"mergeable"`
-	Commits        struct {
+	ReviewThreads  struct {
+		Nodes []struct {
+			IsResolved bool `json:"isResolved"`
+		} `json:"nodes"`
+	} `json:"reviewThreads"`
+	Commits struct {
 		Nodes []struct {
 			Commit struct {
 				StatusCheckRollup *struct {
@@ -116,6 +122,7 @@ type prNode struct {
 
 type checkNode struct {
 	Name       string `json:"name"`
+	Status     string `json:"status"`
 	Conclusion string `json:"conclusion"`
 	StartedAt  string `json:"startedAt"`
 	CheckSuite struct {
@@ -149,11 +156,36 @@ func (c checkNode) verdict() string {
 	return c.State
 }
 
+func (c checkNode) pending() bool {
+	if c.Status != "" && c.Status != "COMPLETED" {
+		return true
+	}
+	if c.Conclusion != "" {
+		return false
+	}
+	switch c.State {
+	case "SUCCESS", "FAILURE", "ERROR":
+		return false
+	default:
+		return true
+	}
+}
+
 func (n prNode) checks() []checkNode {
 	if len(n.Commits.Nodes) == 0 || n.Commits.Nodes[0].Commit.StatusCheckRollup == nil {
 		return nil
 	}
 	return n.Commits.Nodes[0].Commit.StatusCheckRollup.Contexts.Nodes
+}
+
+func (n prNode) unresolvedThreads() int {
+	count := 0
+	for _, t := range n.ReviewThreads.Nodes {
+		if !t.IsResolved {
+			count++
+		}
+	}
+	return count
 }
 
 func (n prNode) pullRequest(source state.Source) state.PullRequest {
@@ -167,6 +199,7 @@ func (n prNode) pullRequest(source state.Source) state.PullRequest {
 	switch pr.State {
 	case state.PRStateOpen:
 		pr.Health = health(n)
+		pr.UnresolvedThreads = n.unresolvedThreads()
 		if n.IsDraft {
 			pr.State = state.PRStateDraft
 		}
@@ -193,9 +226,13 @@ func health(n prNode) triage.Health {
 			latest[c.key()] = c
 		}
 	}
+	pending := false
 	for _, c := range latest {
 		if failedChecks[c.verdict()] {
 			return triage.HealthFailing
+		}
+		if c.pending() {
+			pending = true
 		}
 	}
 	switch {
@@ -203,6 +240,8 @@ func health(n prNode) triage.Health {
 		return triage.HealthChangesRequested
 	case n.Mergeable == "CONFLICTING":
 		return triage.HealthConflicting
+	case !n.IsDraft && n.ReviewDecision == "APPROVED" && !pending:
+		return triage.HealthApproved
 	default:
 		return triage.HealthClean
 	}

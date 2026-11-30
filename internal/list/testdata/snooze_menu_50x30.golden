@@ -12,12 +12,12 @@
  ● │   1  15 minutes                          │   
  ● │   2  1 hour                              │   
    │   3  tomorrow 9am                        │   
- ▎ │   4  until I wake it                     │6  
-   │   5  custom                              │   
-   │                                          │s… 
-   │   esc  cancel                            │   
- ● └──────────────────────────────────────────┘ts 
-   ✓ bump dependencies           #940 merged · +1 
+ ▎ │   4  until PR changes                    │6  
+   │   5  until I wake it                     │   
+   │   6  custom                              │s… 
+   │                                          │   
+ ● │   esc  cancel                            │ts 
+   └──────────────────────────────────────────┘+1 
    ■ triage github …  github.com/acme/app/pull/77 
                                                   
  ▎ WORKING ─────────────────────────────────── 1  

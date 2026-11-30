@@ -203,8 +203,11 @@ func TestListActions(t *testing.T) {
 	require.Equal(t, "https://github.com/o/r/pull/3", linked.URL)
 	require.Equal(t, later, e.WakeAt.Time)
 
+	require.NoError(t, actions.SnoozeUntilPR("a1"))
+	require.True(t, w.entry(t, "a1").UntilPR)
 	require.NoError(t, actions.SnoozeUntilWoken("a1"))
 	require.True(t, w.entry(t, "a1").UntilWoken)
+	require.False(t, w.entry(t, "a1").UntilPR)
 	require.NoError(t, actions.Wake("a1"))
 	require.False(t, w.entry(t, "a1").UntilWoken)
 

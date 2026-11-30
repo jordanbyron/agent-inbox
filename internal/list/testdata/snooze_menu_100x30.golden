@@ -12,12 +12,12 @@
  ● ?   queue names          │   1  15 minutes                          │n · codex · 5m  queue-names 
          ↳ Which queue shoul│   2  1 hour                              │                            
    ◦   audit the old cron jo│   3  tomorrow 9am                        │    closed · 1h  cron-audit 
-   ⠋   port the retry worker│   4  until I wake it                     │ working · 1m  retry-worker 
-         ↳ Running go test .│   5  custom                              │                            
- ● ✗ nightly import         │                                          │     failed · agy · 1h  etl 
-       ↳ exit status 1: conn│   esc  cancel                            │                            
- ● ? sync the team calendar └──────────────────────────────────────────┘ds you: auth · 2h  calendar 
-       ↳ Sign in to Google to continue                                                              
+   ⠋   port the retry worker│   4  until PR changes                    │ working · 1m  retry-worker 
+         ↳ Running go test .│   5  until I wake it                     │                            
+ ● ✗ nightly import         │   6  custom                              │     failed · agy · 1h  etl 
+       ↳ exit status 1: conn│                                          │                            
+ ● ? sync the team calendar │   esc  cancel                            │ds you: auth · 2h  calendar 
+       ↳ Sign in to Google t└──────────────────────────────────────────┘                            
                                                                                                     
  ▎ ACTIVE ────────────────────────────────────────────────────────────────────────────────────── 6  
    · claude                                                                  starting · 5s  scratch 

@@ -210,6 +210,20 @@ func TestSectionPullRequestRule(t *testing.T) {
 			want:           triage.SectionNeedsYou,
 		},
 		{
+			name:           "an approved pull request needs you to merge it",
+			agent:          triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{withHealth(triage.HealthApproved)}},
+			entry:          finished,
+			wantPRNeedsYou: true,
+			want:           triage.SectionNeedsYou,
+		},
+		{
+			name:           "unresolved review comments need you",
+			agent:          triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{{URL: "https://github.com/acme/app/pull/7", Known: true, Health: triage.HealthClean, UnresolvedThreads: 1}}},
+			entry:          finished,
+			wantPRNeedsYou: true,
+			want:           triage.SectionNeedsYou,
+		},
+		{
 			name:  "a conflict is Active",
 			agent: triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{withHealth(triage.HealthConflicting)}},
 			entry: finished,
@@ -407,6 +421,7 @@ func TestShouldAutoSettle(t *testing.T) {
 		{name: "not while pinned", agent: agent(triage.StatusDone, merged), entry: triage.Entry{PinnedAt: unixtime.At(now)}},
 		{name: "not while snoozed", agent: agent(triage.StatusDone, merged), entry: triage.Entry{WakeAt: unixtime.At(now.Add(15 * time.Minute))}},
 		{name: "not while snoozed until woken", agent: agent(triage.StatusDone, merged), entry: triage.Entry{UntilWoken: true}},
+		{name: "a pull request snooze auto-settles once merged", agent: agent(triage.StatusDone, merged), entry: triage.Entry{UntilPR: true}, want: true},
 		{name: "once a snooze has run out", agent: agent(triage.StatusDone, merged), entry: triage.Entry{WakeAt: unixtime.At(now.Add(-time.Second))}, want: true},
 		{name: "not while its tab is shown", agent: agent(triage.StatusDone, merged), entry: recent, shown: true},
 		{name: "not when it has no block to close", agent: triage.Agent{Status: triage.StatusDone, Began: began, PullRequests: []triage.PullRequest{merged}}},

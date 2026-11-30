@@ -35,6 +35,11 @@ func (l listActions) SnoozeUntilWoken(key string) error {
 	return err
 }
 
+func (l listActions) SnoozeUntilPR(key string) error {
+	_, err := l.inbox.Snooze(l.ctx, Target{Key: key}, Snooze{UntilPR: true})
+	return err
+}
+
 func (l listActions) Wake(key string) error {
 	_, _, err := l.inbox.Wake(l.ctx, Target{Key: key})
 	return err

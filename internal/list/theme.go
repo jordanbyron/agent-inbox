@@ -40,10 +40,20 @@ var prStateStyles = map[state.PRState]lipgloss.Style{
 	state.PRStateClosed: theme.Red,
 }
 
-var prTrouble = map[triage.Health]string{
-	triage.HealthFailing:          "✗ checks",
-	triage.HealthChangesRequested: "changes requested",
-	triage.HealthConflicting:      "conflicts",
+func prHealthNote(h triage.Health) (string, bool) {
+	switch h {
+	case triage.HealthFailing:
+		return theme.Red.Render("✗ checks"), true
+	case triage.HealthChangesRequested:
+		return theme.Red.Render("changes requested"), true
+	case triage.HealthApproved:
+		return theme.Green.Render("✓ approved"), true
+	case triage.HealthConflicting:
+		// A conflict dims: it waits on a rebase, not on you.
+		return theme.Faint.Render("conflicts"), true
+	default:
+		return "", false
+	}
 }
 
 func prName(pr state.PullRequest) string {
@@ -73,13 +83,17 @@ func prBadge(pr state.PullRequest, name string, quiet bool) string {
 		return badge
 	}
 	badge += hue.Render(" " + strings.ToLower(string(pr.State)))
-	if trouble, ok := prTrouble[pr.Health]; ok && !quiet {
-		// A conflict dims: it waits on a rebase, not on you.
-		troubleHue := theme.Faint
-		if pr.Health != triage.HealthConflicting {
-			troubleHue = theme.Red
+	if !quiet {
+		if note, ok := prHealthNote(pr.Health); ok {
+			badge += theme.Dim(" · ") + note
 		}
-		badge += theme.Dim(" · ") + troubleHue.Render(trouble)
+		if pr.UnresolvedThreads > 0 {
+			word := "comments"
+			if pr.UnresolvedThreads == 1 {
+				word = "comment"
+			}
+			badge += theme.Dim(" · ") + theme.Yellow.Render(strconv.Itoa(pr.UnresolvedThreads)+" "+word)
+		}
 	}
 	return badge
 }

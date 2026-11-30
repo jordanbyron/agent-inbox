@@ -65,14 +65,15 @@ func TestSortRows(t *testing.T) {
 			want:    []string{"b", "a"},
 		},
 		{
-			name:    "snoozed wakes soonest first, and until woken last",
+			name:    "snoozed wakes soonest first, then until PR, and until woken last",
 			section: triage.SectionSnoozed,
 			rows: []snapshot.Row{
 				{Key: "woken", UntilWoken: true},
+				{Key: "pr", UntilPR: true},
 				{Key: "later", WakeAt: unixtime.At(at(3600))},
 				{Key: "soon", WakeAt: unixtime.At(at(60))},
 			},
-			want: []string{"soon", "later", "woken"},
+			want: []string{"soon", "later", "pr", "woken"},
 		},
 		{
 			name:    "settled leads with the latest change",

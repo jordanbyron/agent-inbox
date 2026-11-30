@@ -148,6 +148,7 @@ local function snooze(ctx, duration)
       { id = "15m", title = "15 minutes" },
       { id = "1h", title = "1 hour" },
       { id = "tomorrow", title = "Until tomorrow at 9am" },
+      { id = "until-pr", title = "Until PR changes" },
       { id = "until-woken", title = "Until I wake it" },
     },
   }

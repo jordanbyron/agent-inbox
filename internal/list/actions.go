@@ -13,6 +13,7 @@ type Actions interface {
 	Open(key string) error
 	Snooze(key string, until time.Time) error
 	SnoozeUntilWoken(key string) error
+	SnoozeUntilPR(key string) error
 	Wake(key string) error
 	Settle(key string) error
 	TogglePin(key string) error
@@ -43,6 +44,7 @@ func errNotWired(verb string) error {
 func (notWired) Open(string) error              { return errNotWired("open") }
 func (notWired) Snooze(string, time.Time) error { return errNotWired("snooze") }
 func (notWired) SnoozeUntilWoken(string) error  { return errNotWired("snooze") }
+func (notWired) SnoozeUntilPR(string) error     { return errNotWired("snooze") }
 func (notWired) Wake(string) error              { return errNotWired("wake") }
 func (notWired) Settle(string) error            { return errNotWired("settle") }
 func (notWired) TogglePin(string) error         { return errNotWired("pin") }

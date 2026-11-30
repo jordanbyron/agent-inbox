@@ -12,21 +12,26 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
-// Snooze is when a snoozed agent wakes: at a time, or only when woken.
+// Snooze is when a snoozed agent wakes: at a time, on pull request changes,
+// or only when woken.
 type Snooze struct {
 	Until      time.Time
 	UntilWoken bool
+	UntilPR    bool
 }
 
-// ParseSnooze reads a snooze as typed: until-woken, or anything snoozetime
-// reads, such as 15m, 1h or tomorrow.
+// ParseSnooze reads a snooze as typed: until-pr, until-woken, or anything
+// snoozetime reads, such as 15m, 1h or tomorrow.
 func ParseSnooze(text string, now time.Time) (Snooze, error) {
-	if strings.TrimSpace(text) == "until-woken" {
+	switch strings.ToLower(strings.TrimSpace(text)) {
+	case "until-woken":
 		return Snooze{UntilWoken: true}, nil
+	case "until-pr":
+		return Snooze{UntilPR: true}, nil
 	}
 	until, ok := snoozetime.Parse(text, now)
 	if !ok {
-		return Snooze{}, fmt.Errorf("can't read %q as a snooze: try 15m, 1h, tomorrow, fri 5pm or until-woken", text)
+		return Snooze{}, fmt.Errorf("can't read %q as a snooze: try 15m, 1h, tomorrow, fri 5pm, until-pr or until-woken", text)
 	}
 	return Snooze{Until: until}, nil
 }
@@ -34,9 +39,12 @@ func ParseSnooze(text string, now time.Time) (Snooze, error) {
 // Snooze hides the target's family until s.
 func (in *Inbox) Snooze(ctx context.Context, t Target, s Snooze) (Agent, error) {
 	return in.editRoot(ctx, t, func(e *triage.Entry, _ []triage.PullRequest) {
-		if s.UntilWoken {
+		switch {
+		case s.UntilWoken:
 			e.SnoozeUntilWoken()
-		} else {
+		case s.UntilPR:
+			e.SnoozeUntilPR()
+		default:
 			e.Snooze(s.Until)
 		}
 	})

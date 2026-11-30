@@ -227,8 +227,123 @@ func TestSnooze(t *testing.T) {
 	require.True(t, entry.Snoozed(now.Add(365*24*time.Hour)))
 	require.False(t, entry.SnoozeExpired(now.Add(365*24*time.Hour)))
 
+	entry.SnoozeUntilPR()
+	require.Equal(t, triage.Entry{UntilPR: true}, entry)
+	require.True(t, entry.Snoozed(now.Add(365*24*time.Hour)))
+	require.False(t, entry.SnoozeExpired(now.Add(365*24*time.Hour)))
+
 	entry.Snooze(now.Add(time.Hour))
 	require.Equal(t, triage.Entry{WakeAt: unixtime.At(now.Add(time.Hour))}, entry)
+}
+
+func TestObserveSnoozeUntilPR(t *testing.T) {
+	pr := func(health triage.Health, unresolved int) triage.PullRequest {
+		return triage.PullRequest{URL: "https://github.com/acme/app/pull/7", Known: true, Health: health, UnresolvedThreads: unresolved}
+	}
+	done := func(prs ...triage.PullRequest) triage.Agent {
+		return triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: prs}
+	}
+
+	cases := []struct {
+		name        string
+		before      triage.Entry
+		agent       triage.Agent
+		wantSnoozed bool
+		wantHealth  triage.Health
+		wantThreads int
+	}{
+		{
+			name:        "a clean pull request keeps the snooze",
+			before:      triage.Entry{UntilPR: true, LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Minute))},
+			agent:       done(pr(triage.HealthClean, 0)),
+			wantSnoozed: true,
+		},
+		{
+			name:       "failing checks wake the snooze",
+			before:     triage.Entry{UntilPR: true, LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Minute))},
+			agent:      done(pr(triage.HealthFailing, 0)),
+			wantHealth: triage.HealthFailing,
+		},
+		{
+			name:       "changes requested wake the snooze",
+			before:     triage.Entry{UntilPR: true, LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Minute))},
+			agent:      done(pr(triage.HealthChangesRequested, 0)),
+			wantHealth: triage.HealthChangesRequested,
+		},
+		{
+			name:       "approval with passing checks wakes the snooze",
+			before:     triage.Entry{UntilPR: true, LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Minute))},
+			agent:      done(pr(triage.HealthApproved, 0)),
+			wantHealth: triage.HealthApproved,
+		},
+		{
+			name:        "a conflict keeps the snooze",
+			before:      triage.Entry{UntilPR: true, LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Minute))},
+			agent:       done(pr(triage.HealthConflicting, 0)),
+			wantSnoozed: true,
+			wantHealth:  triage.HealthConflicting,
+		},
+		{
+			name:        "trouble already present when snoozed keeps the snooze",
+			before:      triage.Entry{UntilPR: true, LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Minute)), PRHealth: triage.HealthFailing},
+			agent:       done(pr(triage.HealthFailing, 0)),
+			wantSnoozed: true,
+			wantHealth:  triage.HealthFailing,
+		},
+		{
+			name:        "a new unresolved review thread wakes the snooze",
+			before:      triage.Entry{UntilPR: true, LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Minute))},
+			agent:       done(pr(triage.HealthClean, 1)),
+			wantThreads: 1,
+		},
+		{
+			name:        "a second unresolved thread wakes the snooze",
+			before:      triage.Entry{UntilPR: true, LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Minute)), PRUnresolved: 1},
+			agent:       done(pr(triage.HealthClean, 2)),
+			wantThreads: 2,
+		},
+		{
+			name:        "resolving a thread keeps the snooze and lowers the count",
+			before:      triage.Entry{UntilPR: true, LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Minute)), PRUnresolved: 2},
+			agent:       done(pr(triage.HealthClean, 1)),
+			wantSnoozed: true,
+			wantThreads: 1,
+		},
+		{
+			name:   "merging the agent's pull request wakes the snooze",
+			before: triage.Entry{UntilPR: true, LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Minute)), PRHealth: triage.HealthApproved},
+			agent:  done(merged),
+		},
+		{
+			name:        "an already-revived merged pull request keeps the snooze",
+			before:      triage.Entry{UntilPR: true, LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Minute)), RevivedAt: unixtime.At(now.Add(-time.Minute)), RevivedPRs: []string{merged.URL}},
+			agent:       done(merged),
+			wantSnoozed: true,
+		},
+		{
+			name:        "a timed snooze stays snoozed when the pull request fails",
+			before:      triage.Entry{WakeAt: unixtime.At(now.Add(time.Hour)), LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Minute))},
+			agent:       done(pr(triage.HealthFailing, 0)),
+			wantSnoozed: true,
+			wantHealth:  triage.HealthFailing,
+		},
+		{
+			name:        "an until-woken snooze stays snoozed on a new comment",
+			before:      triage.Entry{UntilWoken: true, LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Minute))},
+			agent:       done(pr(triage.HealthClean, 1)),
+			wantSnoozed: true,
+			wantThreads: 1,
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			entry := tc.before
+			entry.Observe(tc.agent, now)
+			require.Equal(t, tc.wantSnoozed, entry.Snoozed(now))
+			require.Equal(t, tc.wantHealth, entry.PRHealth)
+			require.Equal(t, tc.wantThreads, entry.PRUnresolved)
+		})
+	}
 }
 
 func TestReviveEndsASnoozeAndASettleAndRemembersWhatHadResolved(t *testing.T) {
@@ -298,6 +413,7 @@ func TestEntryJSON(t *testing.T) {
 		RevivedAt:      unixtime.At(now.Add(5 * time.Second)),
 		RevivedPRs:     []string{merged.URL},
 		PRHealth:       triage.HealthFailing,
+		PRUnresolved:   2,
 	}
 
 	data, err := json.Marshal(entry)
@@ -313,7 +429,8 @@ func TestEntryJSON(t *testing.T) {
 		"last_visited_at": 1789600004,
 		"revived_at": 1789600005,
 		"revived_prs": ["https://github.com/acme/app/pull/1"],
-		"pr_health": "FAILING"
+		"pr_health": "FAILING",
+		"pr_unresolved": 2
 	}`, string(data))
 
 	var back triage.Entry
@@ -325,6 +442,10 @@ func TestEntryJSONLeavesOutWhatIsUnset(t *testing.T) {
 	data, err := json.Marshal(triage.Entry{UntilWoken: true})
 	require.NoError(t, err)
 	require.JSONEq(t, `{"until_woken": true}`, string(data))
+
+	data, err = json.Marshal(triage.Entry{UntilPR: true})
+	require.NoError(t, err)
+	require.JSONEq(t, `{"until_pr": true}`, string(data))
 
 	data, err = json.Marshal(triage.Entry{})
 	require.NoError(t, err)

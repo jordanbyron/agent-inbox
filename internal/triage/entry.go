@@ -13,11 +13,12 @@ type Entry struct {
 	Alias      string        `json:"alias,omitempty"`
 	WakeAt     unixtime.Time `json:"wake_at,omitzero"`
 	UntilWoken bool          `json:"until_woken,omitempty"`
+	UntilPR    bool          `json:"until_pr,omitempty"`
 	// LastStatus keeps the key last_state from before status and state were
 	// told apart; renaming it would take a new format version.
 	LastStatus Status `json:"last_state,omitempty"`
 	// StateSince is when the status or the headline pull request's health
-	// last changed. Both make up the agent's state.
+	// or unresolved review comments last changed.
 	StateSince unixtime.Time `json:"state_since,omitzero"`
 	PinnedAt   unixtime.Time `json:"pinned_at,omitzero"`
 	SettledAt  unixtime.Time `json:"settled_at,omitzero"`
@@ -30,30 +31,58 @@ type Entry struct {
 	// RevivedPRs are the URLs of the pull requests that had resolved when
 	// the agent was last woken or restored.
 	RevivedPRs []string `json:"revived_prs,omitempty"`
-	// PRHealth is empty while nothing is wrong.
+	// PRHealth is empty while nothing is wrong and the pull request is not
+	// approved.
 	PRHealth Health `json:"pr_health,omitempty"`
+	// PRUnresolved is the unresolved review thread count last seen on the
+	// headline pull request.
+	PRUnresolved int `json:"pr_unresolved,omitempty"`
 }
 
 // Observe records what the agent is doing now: a change of status or of
-// pull request trouble, and the end of any snooze that change or the clock
+// pull request state, and the end of any snooze that change or the clock
 // brings.
 func (e *Entry) Observe(a Agent, now time.Time) {
 	at := unixtime.At(now)
+	seen := e.LastStatus != ""
 	if e.LastStatus != a.Status {
-		// Only becoming blocked or failing wakes a snooze, not PR trouble:
-		// an agent blocked when you snoozed it stays snoozed.
-		if e.LastStatus != "" && a.NeedsYou() {
+		// Only becoming blocked or failing wakes a timed or until-woken
+		// snooze, not PR trouble: an agent blocked when you snoozed it stays
+		// snoozed.
+		if seen && a.NeedsYou() {
 			e.clearSnooze()
 		}
 		e.LastStatus = a.Status
 		e.StateSince = at
 	}
-	if pr, ok := a.Headline(); ok && pr.Health != HealthUnknown && pr.Health != e.prHealthOrClean() {
-		e.PRHealth = pr.Health
-		if pr.Health == HealthClean {
-			e.PRHealth = HealthUnknown
+	if pr, ok := a.Headline(); ok {
+		if pr.Health != HealthUnknown && pr.Health != e.prHealthOrClean() {
+			e.PRHealth = pr.Health
+			if pr.Health == HealthClean {
+				e.PRHealth = HealthUnknown
+			}
+			e.StateSince = at
+			if seen && e.UntilPR && pr.NeedsYou() {
+				e.clearSnooze()
+			}
 		}
-		e.StateSince = at
+		if pr.Known && !pr.Resolved() && pr.UnresolvedThreads != e.PRUnresolved {
+			grew := pr.UnresolvedThreads > e.PRUnresolved
+			e.PRUnresolved = pr.UnresolvedThreads
+			if grew {
+				e.StateSince = at
+				if seen && e.UntilPR {
+					e.clearSnooze()
+				}
+			}
+		}
+		if pr.Resolved() {
+			e.PRHealth = HealthUnknown
+			e.PRUnresolved = 0
+			if seen && e.UntilPR && e.allOwnResolved(a) {
+				e.clearSnooze()
+			}
+		}
 	}
 	if e.SnoozeExpired(now) {
 		e.clearSnooze()
@@ -65,14 +94,20 @@ func (e *Entry) Observe(a Agent, now time.Time) {
 
 // Snooze hides the agent until the given time.
 func (e *Entry) Snooze(until time.Time) {
+	e.clearSnooze()
 	e.WakeAt = unixtime.At(until)
-	e.UntilWoken = false
 }
 
 // SnoozeUntilWoken hides the agent until it is woken or needs you.
 func (e *Entry) SnoozeUntilWoken() {
-	e.WakeAt = unixtime.Time{}
+	e.clearSnooze()
 	e.UntilWoken = true
+}
+
+// SnoozeUntilPR hides the agent until its pull request needs you or resolves.
+func (e *Entry) SnoozeUntilPR() {
+	e.clearSnooze()
+	e.UntilPR = true
 }
 
 // Revive ends a snooze and a settle, and holds off auto-settle until a pull
@@ -125,7 +160,7 @@ func (e Entry) SnoozeExpired(now time.Time) bool {
 
 // Snoozed reports whether the agent is snoozed at now.
 func (e Entry) Snoozed(now time.Time) bool {
-	return e.UntilWoken || (!e.WakeAt.IsZero() && !e.SnoozeExpired(now))
+	return e.UntilWoken || e.UntilPR || (!e.WakeAt.IsZero() && !e.SnoozeExpired(now))
 }
 
 // Acknowledged reports whether the agent's tab was seen since its state
@@ -145,7 +180,24 @@ func (e Entry) prHealthOrClean() Health {
 	return e.PRHealth
 }
 
+func (e Entry) allOwnResolved(a Agent) bool {
+	if a.Began.IsZero() {
+		return false
+	}
+	own := a.ownPullRequests()
+	if len(own) == 0 {
+		return false
+	}
+	for _, pr := range own {
+		if !pr.ResolvedSince(a.Began) || slices.Contains(e.RevivedPRs, pr.URL) {
+			return false
+		}
+	}
+	return true
+}
+
 func (e *Entry) clearSnooze() {
 	e.WakeAt = unixtime.Time{}
 	e.UntilWoken = false
+	e.UntilPR = false
 }

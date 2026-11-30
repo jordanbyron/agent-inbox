@@ -75,8 +75,10 @@ func (c *manualClock) Advance(d time.Duration) {
 
 // ghPR is a pull request as the fake gh describes it.
 type ghPR struct {
-	state    string
-	closedAt time.Time
+	state          string
+	reviewDecision string
+	unresolved     int
+	closedAt       time.Time
 }
 
 // fakeGH answers the two graphql queries pulls sends, from pull requests a
@@ -142,6 +144,16 @@ func (g *fakeGH) node(n int) map[string]any {
 	node := map[string]any{
 		"number": n, "url": prURL(n), "title": "PR " + strconv.Itoa(n),
 		"state": pr.state, "mergeable": "MERGEABLE",
+	}
+	if pr.reviewDecision != "" {
+		node["reviewDecision"] = pr.reviewDecision
+	}
+	if pr.unresolved > 0 {
+		threads := make([]map[string]any, pr.unresolved)
+		for i := range threads {
+			threads[i] = map[string]any{"isResolved": false}
+		}
+		node["reviewThreads"] = map[string]any{"nodes": threads}
 	}
 	if !pr.closedAt.IsZero() {
 		node["closedAt"] = pr.closedAt.Format(time.RFC3339)

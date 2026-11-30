@@ -139,6 +139,52 @@ func TestHealth(t *testing.T) {
 			want:   state.PullRequest{State: state.PRStateOpen, Health: triage.HealthFailing},
 		},
 		{
+			name:   "approved with passing checks",
+			node:   `"state": "OPEN", "reviewDecision": "APPROVED", "mergeable": "MERGEABLE"`,
+			checks: success,
+			want:   state.PullRequest{State: state.PRStateOpen, Health: triage.HealthApproved},
+		},
+		{
+			name:   "approved while a check is still running waits",
+			node:   `"state": "OPEN", "reviewDecision": "APPROVED"`,
+			checks: `{"__typename": "CheckRun", "name": "test", "status": "IN_PROGRESS", "conclusion": null}`,
+			want:   state.PullRequest{State: state.PRStateOpen, Health: triage.HealthClean},
+		},
+		{
+			name:   "approved while a status context is pending waits",
+			node:   `"state": "OPEN", "reviewDecision": "APPROVED"`,
+			checks: `{"__typename": "StatusContext", "context": "ci", "state": "PENDING"}`,
+			want:   state.PullRequest{State: state.PRStateOpen, Health: triage.HealthClean},
+		},
+		{
+			name:   "approved draft stays clean",
+			node:   `"state": "OPEN", "isDraft": true, "reviewDecision": "APPROVED"`,
+			checks: success,
+			want:   state.PullRequest{State: state.PRStateDraft, Health: triage.HealthClean},
+		},
+		{
+			name:   "failing checks outrank approval",
+			node:   `"state": "OPEN", "reviewDecision": "APPROVED"`,
+			checks: failing,
+			want:   state.PullRequest{State: state.PRStateOpen, Health: triage.HealthFailing},
+		},
+		{
+			name:   "conflicts outrank approval",
+			node:   `"state": "OPEN", "reviewDecision": "APPROVED", "mergeable": "CONFLICTING"`,
+			checks: success,
+			want:   state.PullRequest{State: state.PRStateOpen, Health: triage.HealthConflicting},
+		},
+		{
+			name: "unresolved review threads are counted",
+			node: `"state": "OPEN", "reviewThreads": {"nodes": [{"isResolved": false}, {"isResolved": true}, {"isResolved": false}]}`,
+			want: state.PullRequest{State: state.PRStateOpen, Health: triage.HealthClean, UnresolvedThreads: 2},
+		},
+		{
+			name: "merged leaves unresolved threads zero",
+			node: `"state": "MERGED", "closedAt": "2026-09-28T14:00:00Z", "reviewThreads": {"nodes": [{"isResolved": false}]}`,
+			want: state.PullRequest{State: state.PRStateMerged, ResolvedAt: unixtime.At(merged)},
+		},
+		{
 			name: "a commit status a newer one replaced",
 			node: `"state": "OPEN"`,
 			checks: `{"__typename": "StatusContext", "context": "ci", "state": "ERROR", "createdAt": "2026-10-16T13:00:00Z"}, ` +

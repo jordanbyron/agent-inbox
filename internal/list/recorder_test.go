@@ -34,6 +34,10 @@ func (r *recorder) Snooze(key string, until time.Time) error {
 func (r *recorder) SnoozeUntilWoken(key string) error {
 	return r.record("snooze " + key + " until woken")
 }
+
+func (r *recorder) SnoozeUntilPR(key string) error {
+	return r.record("snooze " + key + " until PR")
+}
 func (r *recorder) Wake(key string) error            { return r.record("wake " + key) }
 func (r *recorder) Settle(key string) error          { return r.record("settle " + key) }
 func (r *recorder) TogglePin(key string) error       { return r.record("pin " + key) }

@@ -23,6 +23,7 @@ func TestParseSnooze(t *testing.T) {
 		{text: "1h", want: verbs.Snooze{Until: now.Add(time.Hour)}},
 		{text: "tomorrow", want: verbs.Snooze{Until: time.Date(2026, 11, 24, 9, 0, 0, 0, time.UTC)}},
 		{text: "fri 5pm", want: verbs.Snooze{Until: time.Date(2026, 11, 27, 17, 0, 0, 0, time.UTC)}},
+		{text: "until-pr", want: verbs.Snooze{UntilPR: true}},
 		{text: "until-woken", want: verbs.Snooze{UntilWoken: true}},
 	}
 	for _, c := range cases {
@@ -48,6 +49,13 @@ func TestSnooze(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, until, w.entry(t, "a1").WakeAt.Time)
+	require.False(t, w.entry(t, "a1").UntilWoken)
+	require.False(t, w.entry(t, "a1").UntilPR)
+
+	_, err = w.inbox.Snooze(t.Context(), verbs.Target{Key: "a1"}, verbs.Snooze{UntilPR: true})
+	require.NoError(t, err)
+	require.True(t, w.entry(t, "a1").UntilPR)
+	require.True(t, w.entry(t, "a1").WakeAt.IsZero())
 	require.False(t, w.entry(t, "a1").UntilWoken)
 }
 

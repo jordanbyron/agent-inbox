@@ -114,11 +114,12 @@ const (
 // PullRequest is what is remembered about one of an agent's pull requests,
 // so it outlives the block it was found in.
 type PullRequest struct {
-	URL    string        `json:"url"`
-	Number int           `json:"number,omitempty"`
-	Title  string        `json:"title,omitempty"`
-	State  PRState       `json:"state,omitempty"`
-	Health triage.Health `json:"health,omitempty"`
+	URL               string        `json:"url"`
+	Number            int           `json:"number,omitempty"`
+	Title             string        `json:"title,omitempty"`
+	State             PRState       `json:"state,omitempty"`
+	Health            triage.Health `json:"health,omitempty"`
+	UnresolvedThreads int           `json:"unresolved_threads,omitempty"`
 	// ResolvedAt is when it was merged or closed, and zero while it is open
 	// or gh has not said when.
 	ResolvedAt unixtime.Time `json:"resolved_at,omitzero"`
@@ -128,9 +129,10 @@ type PullRequest struct {
 // Triage returns what the triage rules need to know about the pull request.
 func (pr PullRequest) Triage() triage.PullRequest {
 	return triage.PullRequest{
-		URL:        pr.URL,
-		Known:      pr.State != PRStateUnknown,
-		Health:     pr.Health,
-		ResolvedAt: pr.ResolvedAt.Time,
+		URL:               pr.URL,
+		Known:             pr.State != PRStateUnknown,
+		Health:            pr.Health,
+		UnresolvedThreads: pr.UnresolvedThreads,
+		ResolvedAt:        pr.ResolvedAt.Time,
 	}
 }

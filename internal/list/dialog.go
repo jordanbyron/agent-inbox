@@ -53,8 +53,9 @@ var snoozeChoices = []snoozeChoice{
 	{"1", "15 minutes", "15m"},
 	{"2", "1 hour", "1h"},
 	{"3", "tomorrow 9am", "tomorrow"},
-	{"4", "until I wake it", ""},
-	{"5", "custom", ""},
+	{"4", "until PR changes", ""},
+	{"5", "until I wake it", ""},
+	{"6", "custom", ""},
 }
 
 type snoozeMenu struct {
@@ -84,8 +85,11 @@ func (d snoozeMenu) press(m *Model, msg tea.KeyPressMsg) tea.Cmd {
 		}
 	case "4":
 		m.dialog = nil
-		return m.run("snoozing", func(a Actions) error { return a.SnoozeUntilWoken(d.key) }, afterAction{leaving: d.key})
+		return m.run("snoozing", func(a Actions) error { return a.SnoozeUntilPR(d.key) }, afterAction{leaving: d.key})
 	case "5":
+		m.dialog = nil
+		return m.run("snoozing", func(a Actions) error { return a.SnoozeUntilWoken(d.key) }, afterAction{leaving: d.key})
+	case "6":
 		m.dialog = newPrompt(promptSnooze, d.key, "")
 	}
 	return nil
