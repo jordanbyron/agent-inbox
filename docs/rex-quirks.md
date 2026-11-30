@@ -216,6 +216,25 @@ each harness writes, matched on the agent's directory and start time:
   `Rex.app is not accepting actions. Turn on Remote Control in its Settings
   under Rex Server.`; its code is assumed to be `refused`, which
   `client.perform` documents for a declining client.
+- On 2026-11-29 (server 0.1.0-preview.25, app 0.1.0-preview.37), every
+  `client.perform` that `Show` makes failed with `Rex has no window to act
+  in.`, for a block in the session the app was attached to as much as for
+  one in a `rex new` session. agent-inbox 0.7.0's `open` failed the same way.
+  What the app lacked a window for wasn't found; the blocks themselves were
+  made and focused on the server.
+
+## rexdiff
+
+Seen with rexdiff 0.5.2 on 2026-11-29.
+
+- `-scope branch -base origin/feat-1` in a worktree on `feat-2` shows only
+  the commits above `feat-1`, as the header's `vs origin/…` says.
+- Started by `session.new_split` with no label, its block kept the default
+  label `shell`, though rexdiff's source calls `session.set_block_label` to
+  label it `rexdiff`. agent-inbox goes by the block id it remembers instead.
+- `-scope last-turn` has a turn to show only if this rexdiff, or one before
+  it in the worktree, watched the agent start that turn; it keeps the
+  turn's start in `refs/worktree/rexdiff/turn-base`.
 
 ## Which tab an app shows
 
