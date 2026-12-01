@@ -27,6 +27,9 @@ var RememberDir = rememberDir
 // FromForm is how new turns the form's result back into a request.
 var FromForm = fromForm
 
+// TrustRoot is how new has the harness trust the root the form agreed to.
+var TrustRoot = trustRoot
+
 // InRexEnv is how a pane Rex starts runs this binary: the form, the parked inbox.
 var InRexEnv = inRexEnv
 

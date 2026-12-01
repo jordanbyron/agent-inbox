@@ -13,6 +13,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/form"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/verbs"
+	"github.com/jordanbyron/agent-inbox/internal/worktree"
 )
 
 func TestFlagsPrefillTheForm(t *testing.T) {
@@ -116,4 +117,29 @@ func TestPanesInRexRunTheBinaryAloneWithoutTheVariables(t *testing.T) {
 	require.NoError(t, os.Unsetenv("XDG_STATE_HOME"))
 
 	require.Equal(t, []string{"/bin/agent-inbox"}, cli.InRexEnv("/bin/agent-inbox"))
+}
+
+func TestTheFormOffersToTrustTheRepositoryRootInAgy(t *testing.T) {
+	f := newFixture(t)
+	f.inbox.Home = t.TempDir()
+	f.inbox.Config.Harnesses = harness.Builtins()
+	repo, err := filepath.EvalSymlinks(t.TempDir())
+	require.NoError(t, err)
+	_, err = worktree.ExecGit{}.Run(t.Context(), repo, "init", "--quiet")
+	require.NoError(t, err)
+	sub := filepath.Join(repo, "sub")
+	require.NoError(t, os.Mkdir(sub, 0o755))
+	agy, _ := f.inbox.Config.Harnesses.Named("agy")
+	claude, _ := f.inbox.Config.Harnesses.Named("claude")
+
+	opts, err := cli.FormOptions(t.Context(), f.inbox, verbs.StartRequest{Dir: sub}, io.Discard)
+	require.NoError(t, err)
+
+	require.Equal(t, repo, opts.UntrustedRoot(agy, sub))
+	require.Empty(t, opts.UntrustedRoot(claude, sub), "only agy keeps folder trust")
+	require.Empty(t, opts.UntrustedRoot(agy, t.TempDir()), "outside a repository there is no root")
+
+	require.NoError(t, cli.TrustRoot(f.inbox, form.Result{Harness: "agy", TrustRoot: repo}))
+
+	require.Empty(t, opts.UntrustedRoot(agy, sub), "a trusted root is not asked about again")
 }

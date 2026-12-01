@@ -69,6 +69,9 @@ func (m *Model) press(msg tea.KeyPressMsg) tea.Cmd {
 	if m.confirmDiscard {
 		return m.pressConfirm(key)
 	}
+	if m.confirmTrust != "" {
+		return m.pressTrust(key)
+	}
 	m.problem = ""
 	before, hadQuery := m.menuQuery()
 	if m.pressMenu(key) || (m.focus == fieldDir && m.dir.Press(key, msg.Text)) {
@@ -163,6 +166,21 @@ func (m *Model) pressConfirm(key string) tea.Cmd {
 		return tea.Quit
 	case "n", "q", "esc":
 		m.confirmDiscard = false
+	}
+	return nil
+}
+
+func (m *Model) pressTrust(key string) tea.Cmd {
+	switch key {
+	case "y":
+		m.result.TrustRoot = m.confirmTrust
+		m.submitted = true
+		return tea.Quit
+	case "n":
+		m.submitted = true
+		return tea.Quit
+	case "q", "esc":
+		m.confirmTrust = ""
 	}
 	return nil
 }

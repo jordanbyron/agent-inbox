@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/jordanbyron/agent-inbox/internal/golden"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 )
 
 func skills(s *screen) {
@@ -29,6 +30,15 @@ func recents(s *screen) {
 }
 
 func toDirectory(s *screen) { s.typing("fix it").press("tab", "tab", "tab") }
+
+func untrustedRoot(s *screen) {
+	s.opts.UntrustedRoot = func(r harness.Harness, dir string) string {
+		if r.Name != "agy" {
+			return ""
+		}
+		return dir
+	}
+}
 
 func notInRepo(s *screen) {
 	s.repos = map[string]bool{}
@@ -59,6 +69,9 @@ var frames = []struct {
 	{name: "harness_claude", drive: func(s *screen) { s.press("tab") }},
 	{name: "harness_codex", drive: func(s *screen) { s.press("tab", "l") }},
 	{name: "harness_agy", drive: func(s *screen) { s.press("tab", "l", "l") }},
+	{name: "trust_root", configure: untrustedRoot, drive: func(s *screen) {
+		s.typing("fix it").press("tab", "l", "l", "ctrl+s")
+	}},
 	{name: "dir_browse", configure: projects, drive: func(s *screen) {
 		toDirectory(s)
 		s.press("enter", "left")

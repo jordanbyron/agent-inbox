@@ -1,0 +1,16 @@
+ agy doesn't trust ~/code/app. Trust it? (y/n)    
+ ┌─ Prompt ─────────────────────────────────────┐ 
+ │ fix it                                       │ 
+ │                                              │ 
+ │                                              │ 
+ └──────────────────────────────────────────────┘ 
+ ▶ Harness       claude   codex  [agy]            
+   Name         Fix it                            
+   Directory    ~/code/app                        
+   Rex session  [work]  side projects  …          
+   Model        [default]                         
+   Effort       [default]  low   medium   high  … 
+   Permissions  [default]  accept-edits   auto  … 
+   Worktree      no  [yes]                        
+   [ Start ]                                      
+ y trust & start  n start without                 

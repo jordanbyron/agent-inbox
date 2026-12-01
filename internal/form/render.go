@@ -1,6 +1,7 @@
 package form
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -116,6 +117,10 @@ func (m Model) promptWidth() int {
 func (m Model) title() string {
 	if m.confirmDiscard {
 		return " " + theme.Red.Bold(true).Render("Discard this prompt? (y/n)")
+	}
+	if m.confirmTrust != "" {
+		question := fmt.Sprintf("%s doesn't trust %s. Trust it? (y/n)", m.result.Harness, m.shortenHome(m.confirmTrust))
+		return " " + theme.Yellow.Bold(true).Render(theme.Truncate(question, max(m.width-1, 1)))
 	}
 	return " " + theme.Plain.Bold(true).Render("New agent")
 }
@@ -298,6 +303,8 @@ func (m Model) footer() string {
 	switch {
 	case m.confirmDiscard:
 		text = m.hints("y", "discard", "esc", "keep editing")
+	case m.confirmTrust != "":
+		text = m.hints("y", "trust & start", "n", "start without", "esc", "keep editing")
 	case m.problem != "":
 		text = theme.Red.Render(m.problem)
 	case len(m.menu()) > 0:
@@ -347,4 +354,11 @@ func (m Model) hints(pairs ...string) string {
 		out += next
 	}
 	return out
+}
+
+func (m Model) shortenHome(dir string) string {
+	if m.opts.Home != "" && (dir == m.opts.Home || strings.HasPrefix(dir, m.opts.Home+"/")) {
+		return "~" + strings.TrimPrefix(dir, m.opts.Home)
+	}
+	return dir
 }

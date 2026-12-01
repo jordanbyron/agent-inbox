@@ -35,6 +35,7 @@ func (refusingPark) Park(context.Context, rex.ParkOptions) (string, error) {
 func TestStartInAWorktree(t *testing.T) {
 	w := newWorld(t)
 	repo := newRepo(t)
+	w.truster.roots = []string{repo}
 
 	a, err := w.inbox.Start(t.Context(), verbs.StartRequest{
 		Prompt:   "Fix the login page",
@@ -71,7 +72,7 @@ func TestStartInAWorktree(t *testing.T) {
 	}}, w.rex.Started())
 	require.Empty(t, w.rex.Shown())
 	require.Empty(t, w.rex.Parked(), "no parked command, so nothing parked")
-	require.Equal(t, []trustPair{{root: repo, worktree: path}}, w.truster.trusted)
+	require.Equal(t, []string{path}, w.truster.trusted)
 	require.Empty(t, w.truster.untrusted)
 }
 
@@ -254,6 +255,7 @@ func TestStartWorktreeTrust(t *testing.T) {
 	t.Run("uses repo root when started from another worktree", func(t *testing.T) {
 		w := newWorld(t)
 		repo := newRepo(t)
+		w.truster.roots = []string{repo}
 		parent, err := w.inbox.Start(t.Context(), verbs.StartRequest{Prompt: "parent task", Dir: repo, Session: w.session, Worktree: true})
 		require.NoError(t, err)
 		parentDir := w.state(t).Records[parent.Key].Worktree
@@ -261,22 +263,44 @@ func TestStartWorktreeTrust(t *testing.T) {
 		_, err = w.inbox.Start(t.Context(), verbs.StartRequest{Prompt: "child task", Dir: parentDir, Session: w.session, Worktree: true})
 
 		require.NoError(t, err)
-		require.Equal(t, []trustPair{
-			{root: repo, worktree: filepath.Join(repo, ".worktrees", "parent-task")},
-			{root: repo, worktree: filepath.Join(repo, ".worktrees", "child-task")},
+		require.Equal(t, []string{
+			filepath.Join(repo, ".worktrees", "parent-task"),
+			filepath.Join(repo, ".worktrees", "child-task"),
 		}, w.truster.trusted)
+	})
+
+	t.Run("leaves the worktree untrusted under an untrusted root", func(t *testing.T) {
+		w := newWorld(t)
+		repo := newRepo(t)
+
+		_, err := w.inbox.Start(t.Context(), verbs.StartRequest{Prompt: "fix login", Dir: repo, Session: w.session, Worktree: true})
+
+		require.NoError(t, err)
+		require.Empty(t, w.truster.trusted)
+	})
+
+	t.Run("trusts nothing for a harness without a trust prompt", func(t *testing.T) {
+		w := newWorld(t)
+		repo := newRepo(t)
+		w.truster.roots = []string{repo}
+
+		_, err := w.inbox.Start(t.Context(), verbs.StartRequest{Prompt: "fix login", Harness: "titled", Dir: repo, Session: w.session, Worktree: true})
+
+		require.NoError(t, err)
+		require.Empty(t, w.truster.trusted)
 	})
 
 	t.Run("untrusts on Rex failure", func(t *testing.T) {
 		w := newWorld(t)
 		w.inbox.Rex = refusingRex{w.rex}
 		repo := newRepo(t)
+		w.truster.roots = []string{repo}
 
 		_, err := w.inbox.Start(t.Context(), verbs.StartRequest{Prompt: "fix login", Dir: repo, Session: w.session, Worktree: true})
 
 		require.ErrorContains(t, err, "no room")
 		path := filepath.Join(repo, ".worktrees", "fix-login")
-		require.Equal(t, []trustPair{{root: repo, worktree: path}}, w.truster.trusted)
+		require.Equal(t, []string{path}, w.truster.trusted)
 		require.Equal(t, []string{path}, w.truster.untrusted)
 	})
 
