@@ -26,7 +26,6 @@ type world struct {
 }
 
 type session struct {
-	id       string
 	revision int
 	blocks   map[string]*block
 }
@@ -54,7 +53,7 @@ func newWorld() *world {
 func (w *world) setView(view rex.View) (added []*block) {
 	s := w.sessions[view.SessionID]
 	if s == nil {
-		s = &session{id: view.SessionID, blocks: map[string]*block{}}
+		s = &session{blocks: map[string]*block{}}
 		w.sessions[view.SessionID] = s
 	}
 	s.revision = view.Revision
@@ -214,9 +213,9 @@ type located struct {
 // yields the same agents.
 func (w *world) blocks() []located {
 	var all []located
-	for _, s := range w.sessions {
+	for sessionID, s := range w.sessions {
 		for _, b := range s.blocks {
-			all = append(all, located{sessionID: s.id, block: b})
+			all = append(all, located{sessionID: sessionID, block: b})
 		}
 	}
 	slices.SortFunc(all, func(a, b located) int {
