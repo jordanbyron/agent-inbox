@@ -58,21 +58,15 @@ func (pr PullRequest) MissingLabel() string {
 	if label := labelFor(pr.Title); label != "" {
 		return label
 	}
-	for _, t := range typeLabels {
-		for _, c := range pr.CommitSubjects {
-			if prefixOf(c) == t.prefix {
-				return t.label
-			}
-		}
-	}
-	return ""
+	return labelFor(pr.CommitSubjects...)
 }
 
-func labelFor(title string) string {
-	p := prefixOf(title)
+func labelFor(subjects ...string) string {
 	for _, t := range typeLabels {
-		if p == t.prefix {
-			return t.label
+		for _, s := range subjects {
+			if prefixOf(s) == t.prefix {
+				return t.label
+			}
 		}
 	}
 	return ""
