@@ -21,9 +21,8 @@ type Picker struct {
 	start string
 	text  editor.Buffer
 
-	recents          []string
-	liveRecents      []entry
-	recentsUnchecked bool
+	recents     []string
+	liveRecents []entry
 
 	listing   listed
 	requested string
@@ -49,7 +48,7 @@ func New(dir, home string, recents []string, dirs FS) Picker {
 	start := shortenHome(dir, home)
 	return Picker{
 		dirs: dirs, base: dir, home: home, start: start, text: editor.New(start),
-		recents: recents, recentsUnchecked: len(recents) > 0,
+		recents: recents,
 	}
 }
 
@@ -72,9 +71,9 @@ func (p *Picker) Sync(open bool) tea.Cmd {
 		return nil
 	}
 	var cmds []tea.Cmd
-	if p.recentsUnchecked {
-		p.recentsUnchecked = false
+	if len(p.recents) > 0 {
 		cmds = append(cmds, checkRecents(p.dirs, p.recents, p.home))
+		p.recents = nil
 	}
 	if dir := p.Dir(); dir != p.requested {
 		p.requested = dir
