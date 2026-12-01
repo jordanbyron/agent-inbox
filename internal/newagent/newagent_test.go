@@ -1,4 +1,4 @@
-package form_test
+package newagent_test
 
 import (
 	"os"
@@ -10,8 +10,8 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/require"
 
-	"github.com/jordanbyron/agent-inbox/internal/form"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
+	"github.com/jordanbyron/agent-inbox/internal/newagent"
 )
 
 func TestMovingBetweenFields(t *testing.T) {
@@ -91,7 +91,7 @@ func TestChoicesCycle(t *testing.T) {
 
 func TestStartsWithTheDefaults(t *testing.T) {
 	s := newScreen(t, 100, 30).typing("do it").press("ctrl+s")
-	require.Equal(t, form.Result{
+	require.Equal(t, newagent.Result{
 		Prompt: "do it", Harness: "claude", Dir: s.dir, Session: "s1",
 		Model: "default", Effort: "default", Permissions: "default", Worktree: true,
 	}, s.result())
@@ -584,7 +584,7 @@ func TestTheFrameFitsItsLayer(t *testing.T) {
 }
 
 func TestNoFrameBeforeTheSizeIsKnown(t *testing.T) {
-	m := form.New(form.Options{Harnesses: harness.Builtins(), Dir: os.TempDir()})
+	m := newagent.New(newagent.Options{Harnesses: harness.Builtins(), Dir: os.TempDir()})
 	require.Empty(t, m.View().Content)
 }
 
@@ -594,7 +594,7 @@ func TestAWrappedRowsTrailingSpaceIsNotCut(t *testing.T) {
 }
 
 func TestNoHarnessesIsNoPanic(t *testing.T) {
-	m := form.New(form.Options{Dir: os.TempDir()})
+	m := newagent.New(newagent.Options{Dir: os.TempDir()})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
 	require.Contains(t, ansi.Strip(next.View().Content), "New agent")
 }

@@ -16,9 +16,9 @@ import (
 	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
 
-	"github.com/jordanbyron/agent-inbox/internal/form"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/images"
+	"github.com/jordanbyron/agent-inbox/internal/newagent"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/verbs"
@@ -49,7 +49,7 @@ func newFormCommand(open inboxOpener) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			result, ok, err := form.Run(cmd.Context(), opts)
+			result, ok, err := newagent.Run(cmd.Context(), opts)
 			if err != nil || !ok {
 				return err
 			}
@@ -66,15 +66,15 @@ func newFormCommand(open inboxOpener) *cobra.Command {
 // formOptions starts the form from what the request already says, so flags
 // given to new pre-fill it. With no Dir it starts in the directory last
 // chosen in the form, or the current one when that is gone.
-func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest, output io.Writer) (form.Options, error) {
+func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest, output io.Writer) (newagent.Options, error) {
 	listed, err := inbox.Rex.Sessions(ctx)
 	if err != nil {
-		return form.Options{}, fmt.Errorf("listing Rex sessions: %w", err)
+		return newagent.Options{}, fmt.Errorf("listing Rex sessions: %w", err)
 	}
-	var sessions []form.Session
+	var sessions []newagent.Session
 	current := ""
 	for _, s := range listed {
-		sessions = append(sessions, form.Session{ID: s.ID, Label: s.Label})
+		sessions = append(sessions, newagent.Session{ID: s.ID, Label: s.Label})
 		if req.Session != "" && (s.ID == req.Session || s.Label == req.Session) {
 			current = s.ID
 		}
@@ -82,9 +82,9 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 	st, _ := inbox.Store.Read()
 	dir, err := filepath.Abs(cmp.Or(req.Dir, lastDir(st), "."))
 	if err != nil {
-		return form.Options{}, fmt.Errorf("reading the directory: %w", err)
+		return newagent.Options{}, fmt.Errorf("reading the directory: %w", err)
 	}
-	return form.Options{
+	return newagent.Options{
 		Harnesses:       preferred(inbox.Config.Harnesses, req),
 		Sessions:        sessions,
 		CurrentSession:  current,
@@ -185,7 +185,7 @@ func first(values []string, value string) []string {
 
 // trustRoot has the harness trust the repository root the user agreed to in
 // the form, so the worktree made from it is trusted too.
-func trustRoot(inbox *verbs.Inbox, result form.Result) error {
+func trustRoot(inbox *verbs.Inbox, result newagent.Result) error {
 	if result.TrustRoot == "" {
 		return nil
 	}
@@ -198,7 +198,7 @@ func trustRoot(inbox *verbs.Inbox, result form.Result) error {
 
 // fromForm is what to start: the form's choices, with the name and --show
 // from the flags when the form left them unset.
-func fromForm(result form.Result, flags verbs.StartRequest) verbs.StartRequest {
+func fromForm(result newagent.Result, flags verbs.StartRequest) verbs.StartRequest {
 	req := verbs.StartRequest{
 		Prompt:      result.Prompt,
 		Harness:     result.Harness,

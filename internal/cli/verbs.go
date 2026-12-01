@@ -15,7 +15,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/jordanbyron/agent-inbox/internal/config"
-	"github.com/jordanbyron/agent-inbox/internal/form"
+	"github.com/jordanbyron/agent-inbox/internal/newagent"
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
@@ -148,7 +148,7 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			result, ok, err := form.Run(cmd.Context(), opts)
+			result, ok, err := newagent.Run(cmd.Context(), opts)
 			if err != nil || !ok {
 				return err
 			}
