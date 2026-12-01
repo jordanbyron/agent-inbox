@@ -1,4 +1,4 @@
-package recipe_test
+package harness_test
 
 import (
 	"encoding/json"
@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 )
 
 func TestWorktreeTrust(t *testing.T) {
@@ -90,7 +90,7 @@ func TestWorktreeTrust(t *testing.T) {
 				writeAgySettings(t, settingsPath, c.initial)
 			}
 
-			err := recipe.WorktreeTrust{Home: home}.Trust(t.Context(), c.root, c.wt)
+			err := harness.WorktreeTrust{Home: home}.Trust(t.Context(), c.root, c.wt)
 
 			require.NoError(t, err)
 			if c.initial == "" {
@@ -131,7 +131,7 @@ func TestWorktreeTrustErrorsOnMalformedSettings(t *testing.T) {
 			settingsPath := filepath.Join(home, ".gemini", "antigravity-cli", "settings.json")
 			writeAgySettings(t, settingsPath, c.initial)
 
-			err := recipe.WorktreeTrust{Home: home}.Trust(t.Context(), "/repo", "/repo/.worktrees/a")
+			err := harness.WorktreeTrust{Home: home}.Trust(t.Context(), "/repo", "/repo/.worktrees/a")
 
 			require.Error(t, err)
 			got, readErr := os.ReadFile(settingsPath)
@@ -181,7 +181,7 @@ func TestWorktreeUntrust(t *testing.T) {
 				writeAgySettings(t, settingsPath, c.initial)
 			}
 
-			err := recipe.WorktreeTrust{Home: home}.Untrust(t.Context(), wt)
+			err := harness.WorktreeTrust{Home: home}.Untrust(t.Context(), wt)
 
 			require.NoError(t, err)
 			if c.initial == "" {

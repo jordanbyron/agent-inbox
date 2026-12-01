@@ -1,4 +1,4 @@
-package recipe_test
+package harness_test
 
 import (
 	"regexp"
@@ -6,68 +6,68 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 )
 
 func TestStartArgs(t *testing.T) {
 	cases := []struct {
 		name     string
 		template []string
-		values   recipe.Values
+		values   harness.Values
 		want     []string
 	}{
 		{
 			name:     "fills every placeholder",
 			template: []string{"x", "--id", "{session_id}", "--name", "{name}", "--cd", "{dir}", "--", "{prompt}"},
-			values:   recipe.Values{SessionID: "s1", Name: "fix-login", Dir: "/repo", Prompt: "fix it"},
+			values:   harness.Values{SessionID: "s1", Name: "fix-login", Dir: "/repo", Prompt: "fix it"},
 			want:     []string{"x", "--id", "s1", "--name", "fix-login", "--cd", "/repo", "--", "fix it"},
 		},
 		{
 			name:     "leaves out a choice set to default with its flag",
 			template: []string{"x", "--model", "{model}", "--effort", "{effort}", "--mode", "{permissions}"},
-			values:   recipe.Values{Model: "default", Effort: "high", Permissions: "default"},
+			values:   harness.Values{Model: "default", Effort: "high", Permissions: "default"},
 			want:     []string{"x", "--effort", "high"},
 		},
 		{
 			name:     "leaves out an empty value with its flag",
 			template: []string{"x", "--name", "{name}", "--", "{prompt}"},
-			values:   recipe.Values{},
+			values:   harness.Values{},
 			want:     []string{"x"},
 		},
 		{
 			name:     "keeps a prompt that says default",
 			template: []string{"x", "--", "{prompt}"},
-			values:   recipe.Values{Prompt: "default"},
+			values:   harness.Values{Prompt: "default"},
 			want:     []string{"x", "--", "default"},
 		},
 		{
 			name:     "leaves out a value inside a longer argument with its flag",
 			template: []string{"x", "-c", "effort={effort}", "-c", "model={model}"},
-			values:   recipe.Values{Effort: "default", Model: "o9"},
+			values:   harness.Values{Effort: "default", Model: "o9"},
 			want:     []string{"x", "-c", "model=o9"},
 		},
 		{
 			name:     "leaves out a flag that carries its own value alone",
 			template: []string{"x", "--search", "--model={model}"},
-			values:   recipe.Values{},
+			values:   harness.Values{},
 			want:     []string{"x", "--search"},
 		},
 		{
 			name:     "leaves out a bare argument without touching the one before",
 			template: []string{"x", "resume", "{session_id}"},
-			values:   recipe.Values{},
+			values:   harness.Values{},
 			want:     []string{"x", "resume"},
 		},
 		{
 			name:     "does not expand a placeholder inside a value",
 			template: []string{"x", "{prompt}"},
-			values:   recipe.Values{Prompt: "say {name}", Name: "n"},
+			values:   harness.Values{Prompt: "say {name}", Name: "n"},
 			want:     []string{"x", "say {name}"},
 		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			r := recipe.Recipe{Start: c.template}
+			r := harness.Harness{Start: c.template}
 
 			require.Equal(t, c.want, r.StartArgs(c.values))
 		})
@@ -76,55 +76,55 @@ func TestStartArgs(t *testing.T) {
 
 func TestBuiltinStartArgs(t *testing.T) {
 	cases := []struct {
-		recipe string
-		values recipe.Values
-		want   []string
+		harness string
+		values  harness.Values
+		want    []string
 	}{
 		{
-			recipe: "claude",
-			values: recipe.Values{SessionID: "u1", Name: "fix-login", Model: "opus", Effort: "high", Permissions: "plan", Prompt: "-fix it"},
+			harness: "claude",
+			values:  harness.Values{SessionID: "u1", Name: "fix-login", Model: "opus", Effort: "high", Permissions: "plan", Prompt: "-fix it"},
 			want: []string{
 				"claude", "--session-id", "u1", "--name", "fix-login", "--model", "opus",
 				"--effort", "high", "--permission-mode", "plan", "--", "-fix it",
 			},
 		},
 		{
-			recipe: "claude",
-			values: recipe.Values{SessionID: "u1", Name: "n", Model: "default", Effort: "default", Permissions: "default"},
-			want:   []string{"claude", "--session-id", "u1", "--name", "n"},
+			harness: "claude",
+			values:  harness.Values{SessionID: "u1", Name: "n", Model: "default", Effort: "default", Permissions: "default"},
+			want:    []string{"claude", "--session-id", "u1", "--name", "n"},
 		},
 		{
-			recipe: "codex",
-			values: recipe.Values{Name: "n", Model: "gpt-6-luna", Effort: "xhigh", Permissions: "workspace-write", Prompt: "fix it"},
+			harness: "codex",
+			values:  harness.Values{Name: "n", Model: "gpt-6-luna", Effort: "xhigh", Permissions: "workspace-write", Prompt: "fix it"},
 			want: []string{
 				"codex", "--model", "gpt-6-luna", "-c", "model_reasoning_effort=xhigh",
 				"--sandbox", "workspace-write", "--ask-for-approval", "on-request", "--", "fix it",
 			},
 		},
 		{
-			recipe: "codex",
-			values: recipe.Values{Permissions: "danger-full-access", Prompt: "fix it"},
-			want:   []string{"codex", "--sandbox", "danger-full-access", "--ask-for-approval", "never", "--", "fix it"},
+			harness: "codex",
+			values:  harness.Values{Permissions: "danger-full-access", Prompt: "fix it"},
+			want:    []string{"codex", "--sandbox", "danger-full-access", "--ask-for-approval", "never", "--", "fix it"},
 		},
 		{
-			recipe: "codex",
-			values: recipe.Values{Permissions: "read-only", Prompt: "fix it"},
-			want:   []string{"codex", "--sandbox", "read-only", "--ask-for-approval", "on-request", "--", "fix it"},
+			harness: "codex",
+			values:  harness.Values{Permissions: "read-only", Prompt: "fix it"},
+			want:    []string{"codex", "--sandbox", "read-only", "--ask-for-approval", "on-request", "--", "fix it"},
 		},
 		{
-			recipe: "codex",
-			values: recipe.Values{Model: "default", Effort: "default", Permissions: "default", Prompt: "fix it"},
-			want:   []string{"codex", "--", "fix it"},
+			harness: "codex",
+			values:  harness.Values{Model: "default", Effort: "default", Permissions: "default", Prompt: "fix it"},
+			want:    []string{"codex", "--", "fix it"},
 		},
 		{
-			recipe: "agy",
-			values: recipe.Values{Effort: "low", Permissions: "accept-edits", Prompt: "fix it"},
-			want:   []string{"agy", "--effort", "low", "--mode", "accept-edits", "--prompt-interactive", "fix it"},
+			harness: "agy",
+			values:  harness.Values{Effort: "low", Permissions: "accept-edits", Prompt: "fix it"},
+			want:    []string{"agy", "--effort", "low", "--mode", "accept-edits", "--prompt-interactive", "fix it"},
 		},
 	}
 	for _, c := range cases {
-		t.Run(c.recipe, func(t *testing.T) {
-			r, ok := recipe.Builtins().Named(c.recipe)
+		t.Run(c.harness, func(t *testing.T) {
+			r, ok := harness.Builtins().Named(c.harness)
 			require.True(t, ok)
 
 			require.Equal(t, c.want, r.StartArgs(c.values))
@@ -168,37 +168,37 @@ func TestPermissionArgs(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			r := recipe.Recipe{Start: c.template, PermissionArgs: c.args}
+			r := harness.Harness{Start: c.template, PermissionArgs: c.args}
 
-			require.Equal(t, c.want, r.StartArgs(recipe.Values{Permissions: c.choice, Prompt: "p"}))
+			require.Equal(t, c.want, r.StartArgs(harness.Values{Permissions: c.choice, Prompt: "p"}))
 		})
 	}
 }
 
 func TestBuiltinResumeArgs(t *testing.T) {
 	cases := []struct {
-		recipe    string
+		harness   string
 		sessionID string
 		want      []string
 	}{
-		{recipe: "claude", sessionID: "u1", want: []string{"claude", "--resume", "u1"}},
-		{recipe: "codex", sessionID: "c1", want: []string{"codex", "resume", "c1"}},
-		{recipe: "codex", sessionID: "", want: []string{"codex", "resume", "--last"}},
-		{recipe: "agy", sessionID: "a1", want: []string{"agy", "--conversation", "a1"}},
-		{recipe: "agy", sessionID: "", want: []string{"agy", "--continue"}},
+		{harness: "claude", sessionID: "u1", want: []string{"claude", "--resume", "u1"}},
+		{harness: "codex", sessionID: "c1", want: []string{"codex", "resume", "c1"}},
+		{harness: "codex", sessionID: "", want: []string{"codex", "resume", "--last"}},
+		{harness: "agy", sessionID: "a1", want: []string{"agy", "--conversation", "a1"}},
+		{harness: "agy", sessionID: "", want: []string{"agy", "--continue"}},
 	}
 	for _, c := range cases {
-		t.Run(c.recipe+" "+c.sessionID, func(t *testing.T) {
-			r, ok := recipe.Builtins().Named(c.recipe)
+		t.Run(c.harness+" "+c.sessionID, func(t *testing.T) {
+			r, ok := harness.Builtins().Named(c.harness)
 			require.True(t, ok)
 
-			require.Equal(t, c.want, r.ResumeArgs(recipe.Values{SessionID: c.sessionID, Name: "n"}))
+			require.Equal(t, c.want, r.ResumeArgs(harness.Values{SessionID: c.sessionID, Name: "n"}))
 		})
 	}
 }
 
 func TestTakesSessionID(t *testing.T) {
-	set := recipe.Builtins()
+	set := harness.Builtins()
 	for name, want := range map[string]bool{"claude": true, "codex": false, "agy": false} {
 		r, ok := set.Named(name)
 		require.True(t, ok)
@@ -207,18 +207,18 @@ func TestTakesSessionID(t *testing.T) {
 }
 
 func TestBuiltinsSessionFinders(t *testing.T) {
-	set := recipe.Builtins()
+	set := harness.Builtins()
 	claude, _ := set.Named("claude")
 	codex, _ := set.Named("codex")
 	agy, _ := set.Named("agy")
 
 	require.Nil(t, claude.Sessions)
-	require.Equal(t, recipe.CodexSessions{}, codex.Sessions)
-	require.Equal(t, recipe.AgySessions{}, agy.Sessions)
+	require.Equal(t, harness.CodexSessions{}, codex.Sessions)
+	require.Equal(t, harness.AgySessions{}, agy.Sessions)
 }
 
 func TestForApp(t *testing.T) {
-	set, err := recipe.WithBuiltins(map[string]recipe.Recipe{
+	set, err := harness.WithBuiltins(map[string]harness.Harness{
 		"aider":  {App: "aider", Start: []string{"aider"}, Resume: []string{"aider"}},
 		"claude": {App: "claude-code", Start: []string{"my-claude"}, Resume: []string{"my-claude"}},
 	})
@@ -248,47 +248,47 @@ func TestForApp(t *testing.T) {
 
 func TestWithBuiltinsChecksPlaceholders(t *testing.T) {
 	cases := []struct {
-		name   string
-		recipe recipe.Recipe
-		want   string
+		name    string
+		harness harness.Harness
+		want    string
 	}{
 		{
-			name:   "in start",
-			recipe: recipe.Recipe{App: "x", Start: []string{"x", "--m={size}"}, Resume: []string{"x"}},
-			want:   "recipes.x.start: unknown placeholder {size}",
+			name:    "in start",
+			harness: harness.Harness{App: "x", Start: []string{"x", "--m={size}"}, Resume: []string{"x"}},
+			want:    "harnesses.x.start: unknown placeholder {size}",
 		},
 		{
-			name:   "in resume",
-			recipe: recipe.Recipe{App: "x", Start: []string{"x"}, Resume: []string{"x", "{path}"}},
-			want:   "recipes.x.resume: unknown placeholder {path}",
+			name:    "in resume",
+			harness: harness.Harness{App: "x", Start: []string{"x"}, Resume: []string{"x", "{path}"}},
+			want:    "harnesses.x.resume: unknown placeholder {path}",
 		},
 		{
-			name:   "in mention",
-			recipe: recipe.Recipe{App: "x", Start: []string{"x"}, Resume: []string{"x"}, Mention: "@{name}"},
-			want:   "recipes.x.mention: unknown placeholder {name}",
+			name:    "in mention",
+			harness: harness.Harness{App: "x", Start: []string{"x"}, Resume: []string{"x"}, Mention: "@{name}"},
+			want:    "harnesses.x.mention: unknown placeholder {name}",
 		},
 		{
 			name: "in permission_args",
-			recipe: recipe.Recipe{
+			harness: harness.Harness{
 				App: "x", Start: []string{"x"}, Resume: []string{"x"},
 				PermissionArgs: map[string][]string{"full": {"--dir", "{dir}"}},
 			},
-			want: "recipes.x.permission_args.full: unknown placeholder {dir}",
+			want: "harnesses.x.permission_args.full: unknown placeholder {dir}",
 		},
 		{
-			name:   "no start",
-			recipe: recipe.Recipe{App: "x", Resume: []string{"x"}},
-			want:   "recipes.x.start: is empty",
+			name:    "no start",
+			harness: harness.Harness{App: "x", Resume: []string{"x"}},
+			want:    "harnesses.x.start: is empty",
 		},
 		{
-			name:   "no resume",
-			recipe: recipe.Recipe{App: "x", Start: []string{"x"}},
-			want:   "recipes.x.resume: is empty",
+			name:    "no resume",
+			harness: harness.Harness{App: "x", Start: []string{"x"}},
+			want:    "harnesses.x.resume: is empty",
 		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			_, err := recipe.WithBuiltins(map[string]recipe.Recipe{"x": c.recipe})
+			_, err := harness.WithBuiltins(map[string]harness.Harness{"x": c.harness})
 
 			require.EqualError(t, err, c.want)
 		})
@@ -298,7 +298,7 @@ func TestWithBuiltinsChecksPlaceholders(t *testing.T) {
 func TestNewSessionID(t *testing.T) {
 	uuid := regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`)
 
-	a, b := recipe.NewSessionID(), recipe.NewSessionID()
+	a, b := harness.NewSessionID(), harness.NewSessionID()
 
 	require.Regexp(t, uuid, a)
 	require.NotEqual(t, a, b)

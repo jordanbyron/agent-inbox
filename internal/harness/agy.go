@@ -1,4 +1,4 @@
-package recipe
+package harness
 
 import (
 	"bufio"

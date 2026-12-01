@@ -63,7 +63,7 @@ path    = "{repo}/.worktrees/{name}"
 branch  = "{name}"
 base    = "fresh"           # or "head"
 
-[recipes.NAME]              # a harness of your own, or one replacing claude, codex or agy
+[harnesses.NAME]            # a harness of your own, or one replacing claude, codex or agy
 app     = "my-agent"        # the app its OSC 7501 status names
 start   = ["my-agent", "--", "{prompt}"]
 resume  = ["my-agent", "--resume", "{session_id}"]

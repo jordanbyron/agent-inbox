@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
@@ -16,8 +16,8 @@ type Identity struct {
 	Harness  string
 }
 
-func Identify(blockID, label string, records []rex.StatusRecord, held map[string]state.Record, recipes recipe.Set) (Identity, bool) {
-	id, ok := identify(blockID, label, records, held, recipes)
+func Identify(blockID, label string, records []rex.StatusRecord, held map[string]state.Record, harnesses harness.Set) (Identity, bool) {
+	id, ok := identify(blockID, label, records, held, harnesses)
 	return Identity{Key: id.key, Launched: id.launched, Harness: id.harness}, ok
 }
 

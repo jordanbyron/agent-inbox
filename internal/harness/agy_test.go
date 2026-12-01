@@ -1,4 +1,4 @@
-package recipe_test
+package harness_test
 
 import (
 	"os"
@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 )
 
 // agyLog is a run's log: a fixture under testdata/agy, made from agy
@@ -73,7 +73,7 @@ func TestAgySessions(t *testing.T) {
 				writeAgyLog(t, home, l)
 			}
 
-			id, ok, err := recipe.AgySessions{}.FindSessionID(t.Context(), recipe.SessionQuery{Home: home, Dir: dir, Began: began})
+			id, ok, err := harness.AgySessions{}.FindSessionID(t.Context(), harness.SessionQuery{Home: home, Dir: dir, Began: began})
 
 			require.NoError(t, err)
 			require.Equal(t, c.want != "", ok)
@@ -91,7 +91,7 @@ func TestAgySessionsIgnoresOtherFiles(t *testing.T) {
 		require.NoError(t, os.WriteFile(filepath.Join(logs, name), []byte("workspaceDirs=["+dir+"] \n"), 0o600))
 	}
 
-	_, ok, err := recipe.AgySessions{}.FindSessionID(t.Context(), recipe.SessionQuery{Home: home, Dir: dir, Began: time.Time{}})
+	_, ok, err := harness.AgySessions{}.FindSessionID(t.Context(), harness.SessionQuery{Home: home, Dir: dir, Began: time.Time{}})
 
 	require.NoError(t, err)
 	require.False(t, ok)

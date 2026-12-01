@@ -12,7 +12,7 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 )
 
 // Config is everything config.toml can set, with the defaults filled in.
@@ -25,9 +25,9 @@ type Config struct {
 	Reap bool `toml:"reap"`
 	// Worktree is how agent-inbox makes an agent's worktree.
 	Worktree Worktree `toml:"worktree"`
-	// Recipes are the built-in recipes with the config file's own laid
+	// Harnesses are the built-in harnesses with the config file's own laid
 	// over them.
-	Recipes recipe.Set `toml:"-"`
+	Harnesses harness.Set `toml:"-"`
 }
 
 // Worktree is the [worktree] table.
@@ -59,7 +59,7 @@ func Default() Config {
 			Branch:  "{name}",
 			Base:    BaseFresh,
 		},
-		Recipes: recipe.Builtins(),
+		Harnesses: harness.Builtins(),
 	}
 }
 
@@ -80,7 +80,7 @@ func Path() (string, error) {
 
 type file struct {
 	Config
-	Recipes map[string]recipe.Recipe `toml:"recipes"`
+	Harnesses map[string]harness.Harness `toml:"harnesses"`
 }
 
 // Load reads the config file at path. A missing file is the defaults. An
@@ -105,7 +105,7 @@ func Load(path string) (Config, error) {
 		return Config{}, fmt.Errorf("reading %s: %w", path, err)
 	}
 	cfg := f.Config
-	cfg.Recipes, err = recipe.WithBuiltins(f.Recipes)
+	cfg.Harnesses, err = harness.WithBuiltins(f.Harnesses)
 	if err != nil {
 		return Config{}, fmt.Errorf("reading %s: %w", path, err)
 	}

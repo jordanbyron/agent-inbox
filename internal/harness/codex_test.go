@@ -1,4 +1,4 @@
-package recipe_test
+package harness_test
 
 import (
 	"fmt"
@@ -9,7 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 )
 
 func TestCodexSessions(t *testing.T) {
@@ -82,7 +82,7 @@ func TestCodexSessions(t *testing.T) {
 				agentDir = c.dir
 			}
 
-			id, ok, err := recipe.CodexSessions{}.FindSessionID(t.Context(), recipe.SessionQuery{Home: home, Dir: agentDir, Began: began})
+			id, ok, err := harness.CodexSessions{}.FindSessionID(t.Context(), harness.SessionQuery{Home: home, Dir: agentDir, Began: began})
 
 			require.NoError(t, err)
 			require.Equal(t, c.want != "", ok)

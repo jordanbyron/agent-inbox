@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/config"
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 )
 
 func TestPath(t *testing.T) {
@@ -48,7 +48,7 @@ func TestLoadMissingFileIsTheDefaults(t *testing.T) {
 		Branch:  "{name}",
 		Base:    "fresh",
 	}, cfg.Worktree)
-	require.Equal(t, []string{"claude", "codex", "agy"}, names(cfg.Recipes))
+	require.Equal(t, []string{"claude", "codex", "agy"}, names(cfg.Harnesses))
 }
 
 func TestLoadOverrides(t *testing.T) {
@@ -77,48 +77,48 @@ base = "head"
 	}, cfg.Worktree)
 }
 
-func TestLoadRecipes(t *testing.T) {
+func TestLoadHarnesses(t *testing.T) {
 	path := write(t, `
-[recipes.codex]
+[harnesses.codex]
 app = "codex"
 start = ["codex", "{prompt}"]
 resume = ["codex", "resume", "{session_id}"]
 
-[recipes.aider]
+[harnesses.aider]
 app = "aider"
 start = ["aider", "--model", "{model}"]
 resume = ["aider", "--restore-chat-history"]
 mention = "/add {path}"
 commands = ["~/.aider/commands"]
 
-[recipes.aider.choices]
+[harnesses.aider.choices]
 model = ["default", "sonnet"]
 permissions = ["default", "yolo"]
 
-[recipes.aider.permission_args]
+[harnesses.aider.permission_args]
 yolo = ["--yes-always", "--no-git"]
 `)
 
 	cfg, err := config.Load(path)
 
 	require.NoError(t, err)
-	require.Equal(t, []string{"claude", "codex", "agy", "aider"}, names(cfg.Recipes))
-	codex, ok := cfg.Recipes.Named("codex")
+	require.Equal(t, []string{"claude", "codex", "agy", "aider"}, names(cfg.Harnesses))
+	codex, ok := cfg.Harnesses.Named("codex")
 	require.True(t, ok)
 	require.Equal(t, []string{"codex", "{prompt}"}, codex.Start)
 	require.Nil(t, codex.Sessions)
 	require.Nil(t, codex.ResumeLatest)
 	require.Nil(t, codex.PermissionArgs, "a replaced built-in keeps none of its own")
-	aider, ok := cfg.Recipes.Named("aider")
+	aider, ok := cfg.Harnesses.Named("aider")
 	require.True(t, ok)
-	require.Equal(t, recipe.Recipe{
+	require.Equal(t, harness.Harness{
 		Name:           "aider",
 		App:            "aider",
 		Start:          []string{"aider", "--model", "{model}"},
 		Resume:         []string{"aider", "--restore-chat-history"},
 		Mention:        "/add {path}",
 		Commands:       []string{"~/.aider/commands"},
-		Choices:        recipe.Choices{Model: []string{"default", "sonnet"}, Permissions: []string{"default", "yolo"}},
+		Choices:        harness.Choices{Model: []string{"default", "sonnet"}, Permissions: []string{"default", "yolo"}},
 		PermissionArgs: map[string][]string{"yolo": {"--yes-always", "--no-git"}},
 	}, aider)
 }
@@ -131,14 +131,14 @@ func TestLoadErrors(t *testing.T) {
 	}{
 		{name: "unknown key", toml: `color = true`, want: "unknown key color"},
 		{name: "unknown worktree key", toml: "[worktree]\nroot = \"x\"", want: "unknown key worktree.root"},
-		{name: "unknown recipe key", toml: "[recipes.x]\napp = \"x\"\nstart = [\"x\"]\nresume = [\"x\"]\nbegin = []", want: "unknown key recipes.x.begin"},
+		{name: "unknown harness key", toml: "[harnesses.x]\napp = \"x\"\nstart = [\"x\"]\nresume = [\"x\"]\nbegin = []", want: "unknown key harnesses.x.begin"},
 		{name: "bad sort", toml: `sort = "newest"`, want: `sort: "newest" is not one of`},
 		{name: "bad base", toml: "[worktree]\nbase = \"main\"", want: `worktree.base: "main" is not one of`},
 		{name: "wrong type", toml: `reap = "yes"`, want: "reap"},
 		{name: "bad path placeholder", toml: "[worktree]\npath = \"{root}/{name}\"", want: "worktree.path: unknown placeholder {root}"},
 		{name: "empty branch", toml: "[worktree]\nbranch = \"\"", want: "worktree.branch: is empty"},
-		{name: "bad recipe placeholder", toml: "[recipes.x]\napp = \"x\"\nstart = [\"x\", \"{sesion_id}\"]\nresume = [\"x\"]", want: "recipes.x.start: unknown placeholder {sesion_id}"},
-		{name: "recipe without app", toml: "[recipes.x]\nstart = [\"x\"]\nresume = [\"x\"]", want: "recipes.x.app: is empty"},
+		{name: "bad harness placeholder", toml: "[harnesses.x]\napp = \"x\"\nstart = [\"x\", \"{sesion_id}\"]\nresume = [\"x\"]", want: "harnesses.x.start: unknown placeholder {sesion_id}"},
+		{name: "harness without app", toml: "[harnesses.x]\nstart = [\"x\"]\nresume = [\"x\"]", want: "harnesses.x.app: is empty"},
 		{name: "not TOML", toml: `sort = `, want: "toml"},
 	}
 	for _, c := range cases {
@@ -160,7 +160,7 @@ func write(t *testing.T, content string) string {
 	return path
 }
 
-func names(set recipe.Set) []string {
+func names(set harness.Set) []string {
 	var out []string
 	for _, r := range set {
 		out = append(out, r.Name)

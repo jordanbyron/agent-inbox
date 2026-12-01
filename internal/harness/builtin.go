@@ -1,8 +1,8 @@
-package recipe
+package harness
 
 var efforts = []string{"default", "low", "medium", "high", "xhigh", "max"}
 
-// Builtins returns the recipes agent-inbox ships, each checked against its
+// Builtins returns the harnesses agent-inbox ships, each checked against its
 // harness's --help.
 func Builtins() Set {
 	return Set{

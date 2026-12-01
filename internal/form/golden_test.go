@@ -56,9 +56,9 @@ var frames = []struct {
 		s.typing("done")
 	}},
 	{name: "not_a_repo", configure: notInRepo},
-	{name: "recipe_claude", drive: func(s *screen) { s.press("tab") }},
-	{name: "recipe_codex", drive: func(s *screen) { s.press("tab", "l") }},
-	{name: "recipe_agy", drive: func(s *screen) { s.press("tab", "l", "l") }},
+	{name: "harness_claude", drive: func(s *screen) { s.press("tab") }},
+	{name: "harness_codex", drive: func(s *screen) { s.press("tab", "l") }},
+	{name: "harness_agy", drive: func(s *screen) { s.press("tab", "l", "l") }},
 	{name: "dir_browse", configure: projects, drive: func(s *screen) {
 		toDirectory(s)
 		s.press("enter", "left")

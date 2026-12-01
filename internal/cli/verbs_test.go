@@ -12,7 +12,7 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/cli"
 	"github.com/jordanbyron/agent-inbox/internal/config"
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/rex/rextest"
 	"github.com/jordanbyron/agent-inbox/internal/state"
@@ -43,7 +43,7 @@ func newFixture(t *testing.T) *fixture {
 		env:     map[string]string{},
 	}
 	cfg := config.Default()
-	cfg.Recipes = recipe.Set{{
+	cfg.Harnesses = harness.Set{{
 		Name:   "fake",
 		App:    "fake",
 		Start:  []string{"fake", "--session-id", "{session_id}", "--", "{prompt}"},

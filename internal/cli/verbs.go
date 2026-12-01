@@ -16,8 +16,8 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/config"
 	"github.com/jordanbyron/agent-inbox/internal/form"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
@@ -81,7 +81,7 @@ func newInbox(srv server) (*verbs.Inbox, error) {
 		Git:    worktree.ExecGit{},
 		GH:     pulls.GH{},
 		System: verbs.ExecSystem{},
-		Trust:  recipe.WorktreeTrust{Home: home},
+		Trust:  harness.WorktreeTrust{Home: home},
 		Now:    time.Now,
 		Snapshot: func() (snapshot.Snapshot, error) {
 			var snap snapshot.Snapshot
@@ -167,13 +167,13 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 	}
 	flags := cmd.Flags()
 	flags.StringVar(&req.Prompt, "prompt", "", "what to ask the agent")
-	flags.StringVar(&req.Harness, "harness", "", "the recipe to start (default: the first, claude)")
+	flags.StringVar(&req.Harness, "harness", "", "the harness to start (default: the first, claude)")
 	flags.StringVar(&req.Name, "name", "", "the agent's name (default: from the prompt)")
 	flags.StringVar(&req.Dir, "cwd", ".", "the directory to start in (the form defaults to the one last chosen in it)")
 	flags.StringVar(&req.Session, "session", "", "the Rex session's id or label (default: this pane's, else a new one)")
-	flags.StringVar(&req.Model, "model", "", "the model, as the recipe lists them")
-	flags.StringVar(&req.Effort, "effort", "", "the effort, as the recipe lists them")
-	flags.StringVar(&req.Permissions, "permissions", "", "the permission mode, as the recipe lists them")
+	flags.StringVar(&req.Model, "model", "", "the model, as the harness lists them")
+	flags.StringVar(&req.Effort, "effort", "", "the effort, as the harness lists them")
+	flags.StringVar(&req.Permissions, "permissions", "", "the permission mode, as the harness lists them")
 	flags.BoolVar(&req.Worktree, "worktree", true, "make a worktree when the directory is in a git repository (default from the config)")
 	flags.BoolVar(&req.Show, "show", false, "show the new tab")
 	return cmd

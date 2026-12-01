@@ -204,9 +204,9 @@ func (b *syncBuffer) String() string {
 	return b.buf.String()
 }
 
-// harness is one watcher running against a fake Rex server, a fake gh, a
+// testWatcher is one watcher running against a fake Rex server, a fake gh, a
 // manual clock and a temporary state directory.
-type harness struct {
+type testWatcher struct {
 	t       *testing.T
 	rex     *rextest.Fake
 	gh      *fakeGH
@@ -222,10 +222,10 @@ type harness struct {
 	releases watcher.Releases
 }
 
-func newHarness(t *testing.T) *harness {
+func newTestWatcher(t *testing.T) *testWatcher {
 	t.Helper()
 	dir := t.TempDir()
-	return &harness{
+	return &testWatcher{
 		t:     t,
 		rex:   rextest.New(rex.Server{HostID: "host"}),
 		gh:    newFakeGH(),
@@ -239,61 +239,61 @@ func newHarness(t *testing.T) *harness {
 }
 
 // start runs the watcher and waits for its first snapshot.
-func (h *harness) start() {
-	h.t.Helper()
+func (tw *testWatcher) start() {
+	tw.t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
-	h.done = make(chan error, 1)
+	tw.done = make(chan error, 1)
 	opts := watcher.Options{
-		Rex:      h.rex,
-		GH:       h.gh,
+		Rex:      tw.rex,
+		GH:       tw.gh,
 		Git:      worktree.ExecGit{},
-		Clock:    h.clock,
-		StateDir: h.dir,
-		Home:     h.home,
-		Config:   h.cfg,
+		Clock:    tw.clock,
+		StateDir: tw.dir,
+		Home:     tw.home,
+		Config:   tw.cfg,
 		Version:  "v-test",
-		Log:      slog.New(slog.NewTextHandler(h.log, nil)),
-		Deleter:  h.deleter,
-		Releases: h.releases,
+		Log:      slog.New(slog.NewTextHandler(tw.log, nil)),
+		Deleter:  tw.deleter,
+		Releases: tw.releases,
 	}
-	go func() { h.done <- watcher.Run(ctx, opts) }()
-	h.t.Cleanup(func() {
+	go func() { tw.done <- watcher.Run(ctx, opts) }()
+	tw.t.Cleanup(func() {
 		cancel()
 		select {
-		case err := <-h.done:
-			require.NoError(h.t, err)
+		case err := <-tw.done:
+			require.NoError(tw.t, err)
 		case <-time.After(waitFor):
-			h.t.Error("the watcher did not stop")
+			tw.t.Error("the watcher did not stop")
 		}
 	})
-	h.waitSnapshot(func(snapshot.Snapshot) bool { return true })
+	tw.waitSnapshot(func(snapshot.Snapshot) bool { return true })
 }
 
-func (h *harness) readSnapshot() (snapshot.Snapshot, time.Time, bool) {
+func (tw *testWatcher) readSnapshot() (snapshot.Snapshot, time.Time, bool) {
 	var snap snapshot.Snapshot
-	writtenAt, err := h.store.ReadSnapshot(&snap)
+	writtenAt, err := tw.store.ReadSnapshot(&snap)
 	return snap, writtenAt, err == nil
 }
 
 // waitSnapshot waits for a snapshot that satisfies ok, and returns it.
-func (h *harness) waitSnapshot(ok func(snapshot.Snapshot) bool) snapshot.Snapshot {
-	h.t.Helper()
+func (tw *testWatcher) waitSnapshot(ok func(snapshot.Snapshot) bool) snapshot.Snapshot {
+	tw.t.Helper()
 	var last snapshot.Snapshot
-	require.Eventually(h.t, func() bool {
-		snap, _, read := h.readSnapshot()
+	require.Eventually(tw.t, func() bool {
+		snap, _, read := tw.readSnapshot()
 		last = snap
 		return read && ok(snap)
-	}, waitFor, time.Millisecond, "the snapshot never got there; the last one:\n%s\nlog:\n%s", describe(last), h.log)
+	}, waitFor, time.Millisecond, "the snapshot never got there; the last one:\n%s\nlog:\n%s", describe(last), tw.log)
 	return last
 }
 
 // waitRow waits for the row with key to satisfy ok, and returns it with
 // the section it is in.
-func (h *harness) waitRow(key string, ok func(snapshot.Row) bool) (snapshot.Row, string) {
-	h.t.Helper()
+func (tw *testWatcher) waitRow(key string, ok func(snapshot.Row) bool) (snapshot.Row, string) {
+	tw.t.Helper()
 	var row snapshot.Row
 	var section string
-	h.waitSnapshot(func(snap snapshot.Snapshot) bool {
+	tw.waitSnapshot(func(snap snapshot.Snapshot) bool {
 		for _, sec := range snap.Sections {
 			for _, r := range sec.Rows {
 				if r.Key == key && ok(r) {
@@ -308,10 +308,10 @@ func (h *harness) waitRow(key string, ok func(snapshot.Row) bool) (snapshot.Row,
 }
 
 // waitSection waits for the row with key to be listed in section.
-func (h *harness) waitSection(key, section string) snapshot.Row {
-	h.t.Helper()
+func (tw *testWatcher) waitSection(key, section string) snapshot.Row {
+	tw.t.Helper()
 	var row snapshot.Row
-	h.waitSnapshot(func(snap snapshot.Snapshot) bool {
+	tw.waitSnapshot(func(snap snapshot.Snapshot) bool {
 		for _, sec := range snap.Sections {
 			if string(sec.Name) != section {
 				continue
@@ -328,31 +328,31 @@ func (h *harness) waitSection(key, section string) snapshot.Row {
 	return row
 }
 
-func (h *harness) waitLog(text string) {
-	h.t.Helper()
-	require.Eventually(h.t, func() bool { return strings.Contains(h.log.String(), text) },
-		waitFor, time.Millisecond, "the log never said %q:\n%s", text, h.log)
+func (tw *testWatcher) waitLog(text string) {
+	tw.t.Helper()
+	require.Eventually(tw.t, func() bool { return strings.Contains(tw.log.String(), text) },
+		waitFor, time.Millisecond, "the log never said %q:\n%s", text, tw.log)
 }
 
-func (h *harness) state() *state.State {
-	h.t.Helper()
-	st, err := h.store.Read()
-	require.NoError(h.t, err)
+func (tw *testWatcher) state() *state.State {
+	tw.t.Helper()
+	st, err := tw.store.Read()
+	require.NoError(tw.t, err)
 	return st
 }
 
 // edit changes state.json as a verb would.
-func (h *harness) edit(change func(*state.State)) {
-	h.t.Helper()
-	require.NoError(h.t, h.store.Update(func(st *state.State) error {
+func (tw *testWatcher) edit(change func(*state.State)) {
+	tw.t.Helper()
+	require.NoError(tw.t, tw.store.Update(func(st *state.State) error {
 		change(st)
 		return nil
 	}))
 }
 
-func (h *harness) entry(key string, change func(e *triage.Entry)) {
-	h.t.Helper()
-	h.edit(func(st *state.State) {
+func (tw *testWatcher) entry(key string, change func(e *triage.Entry)) {
+	tw.t.Helper()
+	tw.edit(func(st *state.State) {
 		e := st.Entries[key]
 		change(&e)
 		st.Entries[key] = e
@@ -360,18 +360,18 @@ func (h *harness) entry(key string, change func(e *triage.Entry)) {
 }
 
 // tab adds a window holding one block with label, and returns both ids.
-func (h *harness) tab(session, label string) (window, block string) {
-	h.t.Helper()
-	window, err := h.rex.AddWindow(session, label)
-	require.NoError(h.t, err)
-	block, err = h.rex.AddBlock(session, window, label)
-	require.NoError(h.t, err)
+func (tw *testWatcher) tab(session, label string) (window, block string) {
+	tw.t.Helper()
+	window, err := tw.rex.AddWindow(session, label)
+	require.NoError(tw.t, err)
+	block, err = tw.rex.AddBlock(session, window, label)
+	require.NoError(tw.t, err)
 	return window, block
 }
 
-func (h *harness) status(session, block string, record rex.StatusRecord) {
-	h.t.Helper()
-	require.NoError(h.t, h.rex.SetStatus(session, block, record))
+func (tw *testWatcher) status(session, block string, record rex.StatusRecord) {
+	tw.t.Helper()
+	require.NoError(tw.t, tw.rex.SetStatus(session, block, record))
 }
 
 func describe(snap snapshot.Snapshot) string {
@@ -414,12 +414,12 @@ const heardApp = "heard which tab a Rex app shows"
 
 // heartbeat moves the clock to the next heartbeat and waits for its
 // snapshot, which comes after everything the watcher had heard by then.
-func (h *harness) heartbeat() {
-	h.t.Helper()
-	h.clock.Advance(watcher.HeartbeatEvery)
-	now := h.clock.Now()
-	require.Eventually(h.t, func() bool {
-		_, at, ok := h.readSnapshot()
+func (tw *testWatcher) heartbeat() {
+	tw.t.Helper()
+	tw.clock.Advance(watcher.HeartbeatEvery)
+	now := tw.clock.Now()
+	require.Eventually(tw.t, func() bool {
+		_, at, ok := tw.readSnapshot()
 		return ok && !at.Before(now)
 	}, waitFor, time.Millisecond, "no heartbeat at %s", now)
 }

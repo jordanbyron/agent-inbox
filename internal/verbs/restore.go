@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
@@ -66,9 +66,9 @@ func (in *Inbox) restore(ctx context.Context, a resolved) (Agent, error) {
 // resumed elsewhere would find no conversation, or the wrong one.
 func (in *Inbox) resume(ctx context.Context, a resolved) (Agent, rex.Started, error) {
 	rec := a.record
-	r, ok := in.Config.Recipes.Named(rec.Harness)
+	r, ok := in.Config.Harnesses.Named(rec.Harness)
 	if !ok {
-		return Agent{}, rex.Started{}, fmt.Errorf("restoring %s: no recipe for harness %q", rec.Label(), rec.Harness)
+		return Agent{}, rex.Started{}, fmt.Errorf("restoring %s: no harness named %q", rec.Label(), rec.Harness)
 	}
 	if _, err := os.Stat(rec.Dir); err != nil {
 		what := "directory"
@@ -79,7 +79,7 @@ func (in *Inbox) resume(ctx context.Context, a resolved) (Agent, rex.Started, er
 	}
 	sessionID := rec.SessionID
 	if sessionID == "" {
-		found, ok, err := r.FindSessionID(ctx, recipe.SessionQuery{Home: in.Home, Dir: rec.Dir, Began: rec.Began.Time})
+		found, ok, err := r.FindSessionID(ctx, harness.SessionQuery{Home: in.Home, Dir: rec.Dir, Began: rec.Began.Time})
 		if err != nil {
 			return Agent{}, rex.Started{}, fmt.Errorf("restoring %s: %w", rec.Label(), err)
 		}
@@ -89,7 +89,7 @@ func (in *Inbox) resume(ctx context.Context, a resolved) (Agent, rex.Started, er
 	}
 	opts := rex.StartOptions{
 		SessionID:   rec.RexSession,
-		Command:     r.ResumeArgs(recipe.Values{SessionID: sessionID, Name: rec.Name, Dir: rec.Dir}),
+		Command:     r.ResumeArgs(harness.Values{SessionID: sessionID, Name: rec.Name, Dir: rec.Dir}),
 		Dir:         rec.Dir,
 		BlockLabel:  rex.AgentLabel(a.key),
 		WindowLabel: rec.Label(),

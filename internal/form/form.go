@@ -15,8 +15,8 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/dirpicker"
 	"github.com/jordanbyron/agent-inbox/internal/editor"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/images"
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
 	"github.com/jordanbyron/agent-inbox/internal/slash"
 )
 
@@ -28,8 +28,8 @@ type Session struct {
 
 // Options is what the form needs from outside.
 type Options struct {
-	// Recipes are the harnesses offered, the first one chosen.
-	Recipes recipe.Set
+	// Harnesses are the harnesses offered, the first one chosen.
+	Harnesses harness.Set
 	// Sessions are the Rex sessions offered besides a new one.
 	Sessions []Session
 	// CurrentSession is the id of the session the form starts on; with
@@ -71,7 +71,7 @@ type Result struct {
 	Dir string `json:"dir"`
 	// Session is the Rex session's id, or "" for a new session.
 	Session string `json:"session"`
-	// Model, Effort and Permissions are "" when the recipe offers none.
+	// Model, Effort and Permissions are "" when the harness offers none.
 	Model       string `json:"model"`
 	Effort      string `json:"effort"`
 	Permissions string `json:"permissions"`
@@ -83,8 +83,8 @@ type Result struct {
 // Run shows the form until the user starts the agent or cancels, and
 // reports false when they canceled.
 func Run(ctx context.Context, opts Options) (Result, bool, error) {
-	if len(opts.Recipes) == 0 {
-		return Result{}, false, errors.New("starting the form: no recipes")
+	if len(opts.Harnesses) == 0 {
+		return Result{}, false, errors.New("starting the form: no harnesses")
 	}
 	// The program detects the terminal's color profile and NO_COLOR, and
 	// brings the form's colors down to match.
@@ -184,7 +184,7 @@ func New(opts Options) Model {
 			fieldWorktree:    {values: []string{"no", "yes"}},
 		},
 	}
-	for _, r := range opts.Recipes {
+	for _, r := range opts.Harnesses {
 		m.choices[fieldHarness].values = append(m.choices[fieldHarness].values, r.Name)
 	}
 	m.chooseHarness()
@@ -243,7 +243,7 @@ func (m *Model) refresh() {
 		}
 	}
 	if _, open := m.menuQuery(); open {
-		r := m.recipe()
+		r := m.harness()
 		key := r.Name + "\x00" + m.dir.Dir()
 		if key != m.commandsFor {
 			m.commandsFor = key
@@ -261,11 +261,11 @@ func boolIndex(b bool) int {
 	return 0
 }
 
-func (m Model) recipe() recipe.Recipe {
-	if pick := m.choices[fieldHarness].pick; pick < len(m.opts.Recipes) {
-		return m.opts.Recipes[pick]
+func (m Model) harness() harness.Harness {
+	if pick := m.choices[fieldHarness].pick; pick < len(m.opts.Harnesses) {
+		return m.opts.Harnesses[pick]
 	}
-	return recipe.Recipe{}
+	return harness.Harness{}
 }
 
 func (m Model) fields() []fieldKey {
@@ -281,7 +281,7 @@ func (m Model) fields() []fieldKey {
 func (m Model) fieldShown(key fieldKey) bool {
 	switch key {
 	case fieldHarness:
-		return len(m.opts.Recipes) > 1
+		return len(m.opts.Harnesses) > 1
 	case fieldWorktree:
 		return m.inRepo
 	case fieldModel, fieldEffort, fieldPermissions:
@@ -291,10 +291,10 @@ func (m Model) fieldShown(key fieldKey) bool {
 	}
 }
 
-// chooseHarness offers the recipe's values, keeping each pick the new
-// recipe also offers and starting the rest on the first.
+// chooseHarness offers the harness's values, keeping each pick the new
+// harness also offers and starting the rest on the first.
 func (m *Model) chooseHarness() {
-	offered := m.recipe().Choices
+	offered := m.harness().Choices
 	for key, values := range map[fieldKey][]string{
 		fieldModel: offered.Model, fieldEffort: offered.Effort, fieldPermissions: offered.Permissions,
 	} {
@@ -314,10 +314,10 @@ func isDir(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// mention writes a file the way the recipe's harness mentions one. Claude
+// mention writes a file the way the chosen harness mentions one. Claude
 // Code reads an @ mention up to a space unless the space is escaped.
 func (m Model) mention(chip editor.Chip) string {
-	format := m.recipe().Mention
+	format := m.harness().Mention
 	if format == "" {
 		format = "{path}"
 	}
@@ -331,7 +331,7 @@ func (m Model) mention(chip editor.Chip) string {
 func (m *Model) submit(showTab bool) tea.Cmd {
 	r := Result{
 		Prompt:      strings.TrimSpace(m.prompt.Expand(m.mention)),
-		Harness:     m.recipe().Name,
+		Harness:     m.harness().Name,
 		Name:        strings.TrimSpace(m.name.String()),
 		Dir:         m.dir.Dir(),
 		Session:     m.choices[fieldSession].value(),

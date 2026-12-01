@@ -1,5 +1,5 @@
 // Package slash finds the slash commands a harness offers at its own
-// prompt: its skills and commands, read from the directories its recipe
+// prompt: its skills and commands, read from the directories its harness
 // names. Built-in commands live inside the harness and are not listed;
 // typing one still works, since the prompt goes to the harness verbatim.
 package slash
@@ -28,7 +28,7 @@ func (c Command) String() string {
 
 // Where says where to look for commands.
 type Where struct {
-	// Dirs are the recipe's command directories. A directory named skills
+	// Dirs are the harness's command directories. A directory named skills
 	// holds one skill per subdirectory; any other holds command files.
 	Dirs []string
 	// Project is the directory the agent will run in. A directory under ~

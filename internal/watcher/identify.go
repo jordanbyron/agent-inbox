@@ -1,7 +1,7 @@
 package watcher
 
 import (
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 )
@@ -16,9 +16,9 @@ type identity struct {
 
 // identify says whether a block is an agent, and which. A block labeled
 // for a record we hold is that launched agent; any other block whose root
-// status record names a recipe's app is a found agent. The rest, such as a
+// status record names a harness's app is a found agent. The rest, such as a
 // build tool reporting its progress, are not agents.
-func identify(blockID, label string, records []rex.StatusRecord, held map[string]state.Record, recipes recipe.Set) (identity, bool) {
+func identify(blockID, label string, records []rex.StatusRecord, held map[string]state.Record, harnesses harness.Set) (identity, bool) {
 	if id, ok := rex.ParseAgentLabel(label); ok {
 		if record, ok := held[id]; ok {
 			return identity{key: id, launched: true, harness: record.Harness}, true
@@ -32,7 +32,7 @@ func identify(blockID, label string, records []rex.StatusRecord, held map[string
 	if app == "" {
 		app = root.EffectiveApp
 	}
-	r, ok := recipes.ForApp(app)
+	r, ok := harnesses.ForApp(app)
 	if !ok || app == "" {
 		return identity{}, false
 	}
