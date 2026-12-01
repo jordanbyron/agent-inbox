@@ -40,35 +40,35 @@ func (r *fakeReleases) asks() int {
 }
 
 func TestTheSnapshotCarriesTheLatestRelease(t *testing.T) {
-	h := newRig(t)
+	tw := newTestWatcher(t)
 	releases := &fakeReleases{tag: "v0.3.0"}
-	h.releases = releases
-	h.start()
+	tw.releases = releases
+	tw.start()
 
 	t.Run("it asks at the start", func(t *testing.T) {
-		h.waitSnapshot(func(s snapshot.Snapshot) bool { return s.Latest == "v0.3.0" })
+		tw.waitSnapshot(func(s snapshot.Snapshot) bool { return s.Latest == "v0.3.0" })
 		require.Equal(t, 1, releases.asks())
 	})
 
 	t.Run("and not again within the hour", func(t *testing.T) {
 		releases.set("v0.4.0", nil)
-		h.clock.Advance(30 * time.Minute)
-		h.heartbeat()
+		tw.clock.Advance(30 * time.Minute)
+		tw.heartbeat()
 		require.Equal(t, 1, releases.asks())
 	})
 
 	t.Run("a failed ask keeps the last release", func(t *testing.T) {
 		releases.set("", errors.New("403 Forbidden"))
-		h.clock.Advance(31 * time.Minute)
-		h.waitLog("asking for the latest release")
-		h.heartbeat()
-		snap, _, _ := h.readSnapshot()
+		tw.clock.Advance(31 * time.Minute)
+		tw.waitLog("asking for the latest release")
+		tw.heartbeat()
+		snap, _, _ := tw.readSnapshot()
 		require.Equal(t, "v0.3.0", snap.Latest)
 	})
 
 	t.Run("the next hour brings the new one", func(*testing.T) {
 		releases.set("v0.4.0", nil)
-		h.clock.Advance(time.Hour)
-		h.waitSnapshot(func(s snapshot.Snapshot) bool { return s.Latest == "v0.4.0" })
+		tw.clock.Advance(time.Hour)
+		tw.waitSnapshot(func(s snapshot.Snapshot) bool { return s.Latest == "v0.4.0" })
 	})
 }

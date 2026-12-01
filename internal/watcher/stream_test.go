@@ -17,66 +17,66 @@ import (
 )
 
 func TestReconnectsWhenStreamEndsAndServerStays(t *testing.T) {
-	h := newRig(t)
-	work := h.rex.AddSession("work")
-	_, block := h.tab(work, "agent-inbox:a1")
-	h.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
-	h.start()
-	h.status(work, block, working)
-	h.waitRow("a1", hasStatus(triage.StatusWorking))
+	tw := newTestWatcher(t)
+	work := tw.rex.AddSession("work")
+	_, block := tw.tab(work, "agent-inbox:a1")
+	tw.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
+	tw.start()
+	tw.status(work, block, working)
+	tw.waitRow("a1", hasStatus(triage.StatusWorking))
 
-	h.rex.GoAway()
-	h.waitLog("reconnecting")
+	tw.rex.GoAway()
+	tw.waitLog("reconnecting")
 	// Lost with the stream, and found again by the scan after reconnecting.
-	h.status(work, block, blocked)
-	h.clock.Advance(time.Second)
-	h.waitSection("a1", needsYou)
+	tw.status(work, block, blocked)
+	tw.clock.Advance(time.Second)
+	tw.waitSection("a1", needsYou)
 
-	h.status(work, block, idle)
-	h.waitRow("a1", hasStatus(triage.StatusIdle))
+	tw.status(work, block, idle)
+	tw.waitRow("a1", hasStatus(triage.StatusIdle))
 }
 
 func TestExitsWhenServerGoes(t *testing.T) {
-	h := newRig(t)
-	h.rex.AddSession("work")
-	h.start()
+	tw := newTestWatcher(t)
+	tw.rex.AddSession("work")
+	tw.start()
 
-	h.rex.Shutdown()
+	tw.rex.Shutdown()
 	for failed := 1; failed < watcher.ServerProbes; failed++ {
-		require.Eventually(t, func() bool { return strings.Count(h.log.String(), "didn't answer") >= failed },
-			waitFor, time.Millisecond, "probe %d:\n%s", failed, h.log)
-		h.clock.Advance(time.Second)
+		require.Eventually(t, func() bool { return strings.Count(tw.log.String(), "didn't answer") >= failed },
+			waitFor, time.Millisecond, "probe %d:\n%s", failed, tw.log)
+		tw.clock.Advance(time.Second)
 	}
 	select {
-	case err := <-h.done:
+	case err := <-tw.done:
 		require.NoError(t, err)
-		h.done <- nil
+		tw.done <- nil
 	case <-time.After(waitFor):
 		require.FailNow(t, "the watcher kept running without its server")
 	}
-	require.Contains(t, h.log.String(), "the Rex server is gone")
+	require.Contains(t, tw.log.String(), "the Rex server is gone")
 }
 
 func TestHeartbeatRewritesUnchangedSnapshot(t *testing.T) {
-	h := newRig(t)
-	work := h.rex.AddSession("work")
-	_, block := h.tab(work, "agent-inbox:a1")
-	h.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
-	require.NoError(t, h.rex.SetStatus(work, block, idle))
-	h.start()
-	first := h.waitSnapshot(func(s snapshot.Snapshot) bool { return len(s.Rows()) == 1 })
+	tw := newTestWatcher(t)
+	work := tw.rex.AddSession("work")
+	_, block := tw.tab(work, "agent-inbox:a1")
+	tw.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
+	require.NoError(t, tw.rex.SetStatus(work, block, idle))
+	tw.start()
+	first := tw.waitSnapshot(func(s snapshot.Snapshot) bool { return len(s.Rows()) == 1 })
 	require.Equal(t, "v-test", first.WatcherVersion)
-	statePath := filepath.Join(h.dir, "state.json")
+	statePath := filepath.Join(tw.dir, "state.json")
 	before, err := os.ReadFile(statePath)
 	require.NoError(t, err)
 	written := fileInfo(t, statePath).ModTime()
 
-	h.clock.Advance(watcher.HeartbeatEvery)
+	tw.clock.Advance(watcher.HeartbeatEvery)
 	require.Eventually(t, func() bool {
-		_, at, ok := h.readSnapshot()
+		_, at, ok := tw.readSnapshot()
 		return ok && at.Equal(t0.Add(watcher.HeartbeatEvery))
 	}, waitFor, time.Millisecond)
-	again, _, _ := h.readSnapshot()
+	again, _, _ := tw.readSnapshot()
 	require.Equal(t, first, again)
 
 	after, err := os.ReadFile(statePath)
@@ -87,32 +87,32 @@ func TestHeartbeatRewritesUnchangedSnapshot(t *testing.T) {
 
 // A block that isn't a terminal has no program status to give.
 func TestStartsBesideABlockWithNoStatus(t *testing.T) {
-	h := newRig(t)
-	work := h.rex.AddSession("work")
-	_, other := h.tab(work, "")
-	h.rex.NoStatus(other)
-	_, block := h.tab(work, "agent-inbox:a1")
-	require.NoError(t, h.rex.SetStatus(work, block, idle))
-	h.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
+	tw := newTestWatcher(t)
+	work := tw.rex.AddSession("work")
+	_, other := tw.tab(work, "")
+	tw.rex.NoStatus(other)
+	_, block := tw.tab(work, "agent-inbox:a1")
+	require.NoError(t, tw.rex.SetStatus(work, block, idle))
+	tw.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
 
-	h.start()
+	tw.start()
 
-	h.waitRow("a1", hasStatus(triage.StatusIdle))
+	tw.waitRow("a1", hasStatus(triage.StatusIdle))
 }
 
 func TestOutlastsABriefOutage(t *testing.T) {
-	h := newRig(t)
-	work := h.rex.AddSession("work")
-	_, block := h.tab(work, "agent-inbox:a1")
-	h.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
-	h.start()
+	tw := newTestWatcher(t)
+	work := tw.rex.AddSession("work")
+	_, block := tw.tab(work, "agent-inbox:a1")
+	tw.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
+	tw.start()
 
-	h.rex.Shutdown()
-	h.waitLog("the Rex server didn't answer")
-	h.rex.Recover()
-	h.clock.Advance(time.Second)
-	h.waitLog("reconnected")
+	tw.rex.Shutdown()
+	tw.waitLog("the Rex server didn't answer")
+	tw.rex.Recover()
+	tw.clock.Advance(time.Second)
+	tw.waitLog("reconnected")
 
-	h.status(work, block, idle)
-	h.waitRow("a1", hasStatus(triage.StatusIdle))
+	tw.status(work, block, idle)
+	tw.waitRow("a1", hasStatus(triage.StatusIdle))
 }
