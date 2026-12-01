@@ -5,7 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/watcher"
@@ -42,7 +42,7 @@ func TestIdentify(t *testing.T) {
 			ok:      true,
 		},
 		{
-			name:    "a block whose root names a recipe's app is a found agent",
+			name:    "a block whose root names a harness's app is a found agent",
 			records: claude,
 			want:    watcher.Identity{Key: "block:1", Harness: "claude"},
 			ok:      true,
@@ -67,7 +67,7 @@ func TestIdentify(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got, ok := watcher.Identify("block:1", c.label, c.records, held, recipe.Builtins())
+			got, ok := watcher.Identify("block:1", c.label, c.records, held, harness.Builtins())
 			require.Equal(t, c.ok, ok)
 			require.Equal(t, c.want, got)
 		})

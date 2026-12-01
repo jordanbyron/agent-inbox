@@ -40,7 +40,7 @@ func (r *fakeReleases) asks() int {
 }
 
 func TestTheSnapshotCarriesTheLatestRelease(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	releases := &fakeReleases{tag: "v0.3.0"}
 	h.releases = releases
 	h.start()

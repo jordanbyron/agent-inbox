@@ -20,8 +20,8 @@ import (
 // mergedAgent starts a watcher on one launched agent, idle in its own tab
 // with pull request 912 already found and open, and the app showing
 // another tab.
-func mergedAgent(t *testing.T) (h *harness, app, work, editor, tab string) {
-	h = newHarness(t)
+func mergedAgent(t *testing.T) (h *rig, app, work, editor, tab string) {
+	h = newRig(t)
 	work = h.rex.AddSession("work")
 	editor, _ = h.tab(work, "")
 	tab, block := h.tab(work, "agent-inbox:a1")
@@ -70,7 +70,7 @@ func TestAutoSettleHeldWhilePinned(t *testing.T) {
 }
 
 func TestAutoSettleNeverClosesFoundAgent(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	editor, _ := h.tab(work, "")
 	_, block := h.tab(work, "")
@@ -104,7 +104,7 @@ func TestAutoSettleHeldWhileAnyRecordWorksOrFails(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			h := newHarness(t)
+			h := newRig(t)
 			work := h.rex.AddSession("work")
 			editor, _ := h.tab(work, "")
 			tab, block := h.tab(work, "agent-inbox:a1")
@@ -136,7 +136,7 @@ func TestAutoSettleHeldWhileAnyRecordWorksOrFails(t *testing.T) {
 }
 
 func TestAutoSettleClosesTheTabWithItsParkedInbox(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	editor, _ := h.tab(work, "")
 	tab, block := h.tab(work, "agent-inbox:a1")
@@ -173,7 +173,7 @@ func TestAutoSettleAdoptsASubAgentSplitIntoTheTab(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			h := newHarness(t)
+			h := newRig(t)
 			work := h.rex.AddSession("work")
 			editor, _ := h.tab(work, "")
 			tab, block := h.tab(work, "agent-inbox:a1")
@@ -229,7 +229,7 @@ func TestAutoSettleAdoptsASubAgentSplitIntoTheTab(t *testing.T) {
 }
 
 func TestAnAdoptedSubAgentOutlivesTheAgentOnItsOwn(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	tab, block := h.tab(work, "agent-inbox:a1")
 	sub, err := h.rex.AddBlock(work, tab, "opus-review")
@@ -250,7 +250,7 @@ func TestAnAdoptedSubAgentOutlivesTheAgentOnItsOwn(t *testing.T) {
 }
 
 func TestASubAgentIsAdoptedOnceRexSaysWhereItWorks(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	tab, block := h.tab(work, "agent-inbox:a1")
 	sub, err := h.rex.AddBlock(work, tab, "opus-review")
@@ -274,7 +274,7 @@ func TestASubAgentIsAdoptedOnceRexSaysWhereItWorks(t *testing.T) {
 }
 
 func TestAutoSettleClosesOnlyTheAgentInASplitTab(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	editor, _ := h.tab(work, "")
 	tab, block := h.tab(work, "agent-inbox:a1")
@@ -305,12 +305,12 @@ func TestAutoSettleClosesOnlyTheAgentInASplitTab(t *testing.T) {
 func TestAutoSettleWaitsToHearWhatEachAppShows(t *testing.T) {
 	cases := []struct {
 		name   string
-		before func(h *harness, app, work, editor string)
+		before func(h *rig, app, work, editor string)
 	}{
 		{name: "a watcher just started"},
 		{
 			name: "a watcher that lost its event stream",
-			before: func(h *harness, app, work, editor string) {
+			before: func(h *rig, app, work, editor string) {
 				require.NoError(h.t, h.rex.Display(app, work, editor))
 				h.rex.GoAway()
 				h.waitLog("reconnecting")
@@ -321,7 +321,7 @@ func TestAutoSettleWaitsToHearWhatEachAppShows(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			h := newHarness(t)
+			h := newRig(t)
 			work := h.rex.AddSession("work")
 			editor, _ := h.tab(work, "")
 			tab, block := h.tab(work, "agent-inbox:a1")
@@ -362,7 +362,7 @@ func heldBy(apps string) string {
 }
 
 func TestAutoSettleLogsAHoldAgainWhenWhatHoldsItChanges(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	editor, _ := h.tab(work, "")
 	tab, block := h.tab(work, "agent-inbox:a1")
@@ -397,8 +397,8 @@ func TestAutoSettleLogsAHoldAgainWhenWhatHoldsItChanges(t *testing.T) {
 
 // restoredAgent starts a watcher on a launched agent restored after its
 // pull request merged, idle in tab old, with the app showing another tab.
-func restoredAgent(t *testing.T) (h *harness, app, work, editor, old string) {
-	h = newHarness(t)
+func restoredAgent(t *testing.T) (h *rig, app, work, editor, old string) {
+	h = newRig(t)
 	work = h.rex.AddSession("work")
 	editor, _ = h.tab(work, "")
 	_, old = h.tab(work, "agent-inbox:a1")
@@ -450,7 +450,7 @@ func TestARestoredAgentWhoseTabClosesSettles(t *testing.T) {
 }
 
 func TestAutoSettleHoldsForARestoredChild(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	editor, _ := h.tab(work, "")
 	_, rootBlock := h.tab(work, "agent-inbox:a1")

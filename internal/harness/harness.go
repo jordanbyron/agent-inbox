@@ -1,6 +1,7 @@
-// Package recipe holds what agent-inbox knows about each harness: how to
-// start and resume it, and what its new-agent form offers.
-package recipe
+// Package harness holds what agent-inbox knows about each coding agent
+// harness it runs: how to start and resume it, and what its new-agent form
+// offers.
+package harness
 
 import (
 	"context"
@@ -11,9 +12,10 @@ import (
 	"strings"
 )
 
-// Recipe is what agent-inbox knows about one harness.
-type Recipe struct {
-	// Name is the recipe's key under [recipes].
+// Harness is what agent-inbox knows about one coding agent harness, such as
+// Claude Code, Codex or agy.
+type Harness struct {
+	// Name is the harness's key under [harnesses].
 	Name string `toml:"-"`
 	// App is the `app` the harness reports in its Rex status record.
 	App string `toml:"app"`
@@ -36,10 +38,10 @@ type Recipe struct {
 	// flag before it; a choice it doesn't list adds nothing.
 	PermissionArgs map[string][]string `toml:"permission_args"`
 	// Sessions learns the session id of a harness that cannot be given one
-	// at start. It is nil for a recipe from the config file.
+	// at start. It is nil for a harness from the config file.
 	Sessions SessionFinder `toml:"-"`
 	// Titles reads the title the harness gives a conversation. It is nil
-	// for a recipe from the config file.
+	// for a harness from the config file.
 	Titles TitleFinder `toml:"-"`
 }
 
@@ -50,7 +52,7 @@ type Choices struct {
 	Permissions []string `toml:"permissions"`
 }
 
-// Values fill a recipe's placeholders.
+// Values fill a harness's placeholders.
 type Values struct {
 	SessionID   string
 	Name        string
@@ -62,11 +64,11 @@ type Values struct {
 }
 
 // StartArgs returns the argv that starts an agent.
-func (r Recipe) StartArgs(v Values) []string {
+func (r Harness) StartArgs(v Values) []string {
 	return render(r.withPermissions(r.Start, v.Permissions), v)
 }
 
-func (r Recipe) withPermissions(template []string, choice string) []string {
+func (r Harness) withPermissions(template []string, choice string) []string {
 	i := slices.IndexFunc(template, func(arg string) bool { return strings.Contains(arg, "{permissions}") })
 	if r.PermissionArgs == nil || i < 0 {
 		return template
@@ -83,8 +85,8 @@ func isFlag(arg string) bool {
 }
 
 // ResumeArgs returns the argv that resumes an agent, falling back to
-// ResumeLatest when v has no session id and the recipe has one.
-func (r Recipe) ResumeArgs(v Values) []string {
+// ResumeLatest when v has no session id and the harness has one.
+func (r Harness) ResumeArgs(v Values) []string {
 	if v.SessionID == "" && r.ResumeLatest != nil {
 		return render(r.ResumeLatest, v)
 	}
@@ -93,15 +95,15 @@ func (r Recipe) ResumeArgs(v Values) []string {
 
 // TakesSessionID reports whether Start passes a session id, which the
 // caller then makes with NewSessionID.
-func (r Recipe) TakesSessionID() bool {
+func (r Harness) TakesSessionID() bool {
 	return slices.ContainsFunc(r.Start, func(arg string) bool {
 		return strings.Contains(arg, "{session_id}")
 	})
 }
 
-// FindSessionID asks the recipe's SessionFinder for the agent's session id.
+// FindSessionID asks the harness's SessionFinder for the agent's session id.
 // It reports false when there is none to ask or it found nothing.
-func (r Recipe) FindSessionID(ctx context.Context, q SessionQuery) (string, bool, error) {
+func (r Harness) FindSessionID(ctx context.Context, q SessionQuery) (string, bool, error) {
 	if r.Sessions == nil {
 		return "", false, nil
 	}
@@ -160,31 +162,31 @@ func fill(arg string, fields map[string]string) (string, bool) {
 	return value, keep
 }
 
-func (r Recipe) check() error {
+func (r Harness) check() error {
 	if r.App == "" {
-		return fmt.Errorf("recipes.%s.app: is empty", r.Name)
+		return fmt.Errorf("harnesses.%s.app: is empty", r.Name)
 	}
 	if len(r.Start) == 0 {
-		return fmt.Errorf("recipes.%s.start: is empty", r.Name)
+		return fmt.Errorf("harnesses.%s.start: is empty", r.Name)
 	}
 	if len(r.Resume) == 0 {
-		return fmt.Errorf("recipes.%s.resume: is empty", r.Name)
+		return fmt.Errorf("harnesses.%s.resume: is empty", r.Name)
 	}
 	known := slices.Collect(maps.Keys(Values{}.fields()))
 	for key, template := range map[string][]string{"start": r.Start, "resume": r.Resume} {
 		for _, arg := range template {
 			if err := checkPlaceholders(arg, known); err != nil {
-				return fmt.Errorf("recipes.%s.%s: %w", r.Name, key, err)
+				return fmt.Errorf("harnesses.%s.%s: %w", r.Name, key, err)
 			}
 		}
 	}
 	if err := checkPlaceholders(r.Mention, []string{"{path}"}); err != nil {
-		return fmt.Errorf("recipes.%s.mention: %w", r.Name, err)
+		return fmt.Errorf("harnesses.%s.mention: %w", r.Name, err)
 	}
 	for choice, args := range r.PermissionArgs {
 		for _, arg := range args {
 			if err := checkPlaceholders(arg, nil); err != nil {
-				return fmt.Errorf("recipes.%s.permission_args.%s: %w", r.Name, choice, err)
+				return fmt.Errorf("harnesses.%s.permission_args.%s: %w", r.Name, choice, err)
 			}
 		}
 	}
@@ -200,13 +202,13 @@ func checkPlaceholders(s string, known []string) error {
 	return nil
 }
 
-// Set is the recipes agent-inbox knows, built-ins first.
-type Set []Recipe
+// Set is the harnesses agent-inbox knows, built-ins first.
+type Set []Harness
 
-// WithBuiltins checks the recipes read from the config file and returns
+// WithBuiltins checks the harnesses read from the config file and returns
 // them with the built-ins. One with a built-in's name replaces it; the
 // rest follow in name order.
-func WithBuiltins(configured map[string]Recipe) (Set, error) {
+func WithBuiltins(configured map[string]Harness) (Set, error) {
 	set := Builtins()
 	for _, name := range slices.Sorted(maps.Keys(configured)) {
 		r := configured[name]
@@ -223,25 +225,25 @@ func WithBuiltins(configured map[string]Recipe) (Set, error) {
 	return set, nil
 }
 
-// Named returns the recipe with the given name.
-func (s Set) Named(name string) (Recipe, bool) {
+// Named returns the harness with the given name.
+func (s Set) Named(name string) (Harness, bool) {
 	if i := s.index(name); i >= 0 {
 		return s[i], true
 	}
-	return Recipe{}, false
+	return Harness{}, false
 }
 
-// ForApp returns the recipe for the app a Rex status record names. When
-// two recipes share an app, the first wins.
-func (s Set) ForApp(app string) (Recipe, bool) {
+// ForApp returns the harness for the app a Rex status record names. When
+// two harnesses share an app, the first wins.
+func (s Set) ForApp(app string) (Harness, bool) {
 	for _, r := range s {
 		if r.App == app {
 			return r, true
 		}
 	}
-	return Recipe{}, false
+	return Harness{}, false
 }
 
 func (s Set) index(name string) int {
-	return slices.IndexFunc(s, func(r Recipe) bool { return r.Name == name })
+	return slices.IndexFunc(s, func(r Harness) bool { return r.Name == name })
 }

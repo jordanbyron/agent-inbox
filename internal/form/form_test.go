@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/form"
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 )
 
 func TestMovingBetweenFields(t *testing.T) {
@@ -142,16 +142,16 @@ func TestChangingHarness(t *testing.T) {
 	require.Equal(t, "default", r.Permissions)
 }
 
-func TestHarnessHiddenWithOneRecipe(t *testing.T) {
-	s := newScreen(t, 100, 30, func(s *screen) { s.opts.Recipes = recipe.Builtins()[:1] })
+func TestHarnessHiddenWithOneHarness(t *testing.T) {
+	s := newScreen(t, 100, 30, func(s *screen) { s.opts.Harnesses = harness.Builtins()[:1] })
 	require.Empty(t, s.lineWith("Harness"))
 	s.press("tab")
 	require.Equal(t, "Name", s.focusedLabel())
 }
 
-func TestPickerHiddenWhenTheRecipeOffersNothing(t *testing.T) {
-	bare := recipe.Recipe{Name: "bare", App: "bare", Start: []string{"bare"}, Resume: []string{"bare"}}
-	s := newScreen(t, 100, 30, func(s *screen) { s.opts.Recipes = recipe.Set{bare} })
+func TestPickerHiddenWhenTheHarnessOffersNothing(t *testing.T) {
+	bare := harness.Harness{Name: "bare", App: "bare", Start: []string{"bare"}, Resume: []string{"bare"}}
+	s := newScreen(t, 100, 30, func(s *screen) { s.opts.Harnesses = harness.Set{bare} })
 	require.Empty(t, s.lineWith("Model"))
 	s.typing("go").press("ctrl+s")
 	require.Empty(t, s.result().Model)
@@ -584,7 +584,7 @@ func TestTheFrameFitsItsLayer(t *testing.T) {
 }
 
 func TestNoFrameBeforeTheSizeIsKnown(t *testing.T) {
-	m := form.New(form.Options{Recipes: recipe.Builtins(), Dir: os.TempDir()})
+	m := form.New(form.Options{Harnesses: harness.Builtins(), Dir: os.TempDir()})
 	require.Empty(t, m.View().Content)
 }
 
@@ -593,7 +593,7 @@ func TestAWrappedRowsTrailingSpaceIsNotCut(t *testing.T) {
 	require.Contains(t, s.frame(), "│ ten Xeleven twelve thirteen fourteen fifteen │")
 }
 
-func TestNoRecipesIsNoPanic(t *testing.T) {
+func TestNoHarnessesIsNoPanic(t *testing.T) {
 	m := form.New(form.Options{Dir: os.TempDir()})
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
 	require.Contains(t, ansi.Strip(next.View().Content), "New agent")

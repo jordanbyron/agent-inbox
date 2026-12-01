@@ -53,7 +53,7 @@ func TestWatcherReapsWhatIsDue(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			h := newHarness(t)
+			h := newRig(t)
 			deleter := &fakeDeleter{refuse: map[string]bool{"old": c.refuse}}
 			h.cfg.Reap, h.deleter = c.reap, deleter
 			h.edit(func(st *state.State) {
@@ -82,7 +82,7 @@ func (hungDeleter) DeleteFamily(ctx context.Context, _ string) error {
 
 func TestAHungReapGivesUpAndTheWatcherGoesOn(t *testing.T) {
 	watcher.ShortenTimeouts(t, 10*time.Millisecond)
-	h := newHarness(t)
+	h := newRig(t)
 	h.cfg.Reap, h.deleter = true, hungDeleter{}
 	h.edit(func(st *state.State) {
 		st.Records["old"] = launched("work", "/r/old")

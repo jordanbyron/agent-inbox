@@ -312,7 +312,7 @@ func (w *watcher) record(ctx context.Context, now time.Time) bool {
 	var agents []sighting
 	var obs observation
 	err := w.update(func(st *state.State) {
-		agents = collectAgents(w.world, st, w.cfg.Recipes)
+		agents = collectAgents(w.world, st, w.cfg.Harnesses)
 		obs = w.rec.observe(st, agents, found, now)
 	})
 	if err != nil {

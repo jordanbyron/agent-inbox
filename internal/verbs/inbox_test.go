@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/config"
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/rex/rextest"
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
@@ -60,10 +60,10 @@ func (tr *truster) Untrust(_ context.Context, wt string) error {
 
 type finder struct {
 	id    string
-	asked []recipe.SessionQuery
+	asked []harness.SessionQuery
 }
 
-func (f *finder) FindSessionID(_ context.Context, q recipe.SessionQuery) (string, bool, error) {
+func (f *finder) FindSessionID(_ context.Context, q harness.SessionQuery) (string, bool, error) {
 	f.asked = append(f.asked, q)
 	return f.id, f.id != "", nil
 }
@@ -99,7 +99,7 @@ func newWorld(t *testing.T) *world {
 	}
 	now := began.Add(time.Hour)
 	cfg := config.Default()
-	cfg.Recipes = recipe.Set{
+	cfg.Harnesses = harness.Set{
 		{
 			Name:   "fake",
 			App:    "fake",
@@ -119,7 +119,7 @@ func newWorld(t *testing.T) *world {
 			App:    "titled",
 			Start:  []string{"titled", "--name", "{name}", "--", "{prompt}"},
 			Resume: []string{"titled", "--resume"},
-			Titles: recipe.ClaudeTitles{},
+			Titles: harness.ClaudeTitles{},
 		},
 	}
 	w.inbox = &verbs.Inbox{

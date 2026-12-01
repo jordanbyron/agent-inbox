@@ -51,7 +51,7 @@ func headline(state state.PRState) func(snapshot.Row) bool {
 
 // The spec's "one agent's life", steps 3 to 6.
 func TestOneAgentsLife(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	repo := newRepo(t, "fix-login")
 	work := h.rex.AddSession("work")
 	editor, _ := h.tab(work, "")
@@ -115,7 +115,7 @@ func TestOneAgentsLife(t *testing.T) {
 // Rex.app attaches to every session, so the active window of a session it
 // isn't displaying must not count as seen.
 func TestSeenIsTheTabAnAppDisplays(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	tab, block := h.tab(work, "agent-inbox:a1")
 	other := h.rex.AddSession("other")
@@ -148,7 +148,7 @@ func TestSeenIsTheTabAnAppDisplays(t *testing.T) {
 }
 
 func TestFoundAgentComesAndGoes(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	_, shell := h.tab(work, "")
 	h.start()
@@ -171,7 +171,7 @@ func TestFoundAgentComesAndGoes(t *testing.T) {
 }
 
 func TestBuildToolIsNoAgent(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	_, build := h.tab(work, "")
 	_, agent := h.tab(work, "")
@@ -184,7 +184,7 @@ func TestBuildToolIsNoAgent(t *testing.T) {
 }
 
 func TestSnoozeWakesByTimer(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	_, block := h.tab(work, "agent-inbox:a1")
 	h.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
@@ -201,7 +201,7 @@ func TestSnoozeWakesByTimer(t *testing.T) {
 }
 
 func TestSnoozeWakesWhenBlocked(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	_, block := h.tab(work, "agent-inbox:a1")
 	h.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
@@ -218,7 +218,7 @@ func TestSnoozeWakesWhenBlocked(t *testing.T) {
 }
 
 func TestSnoozeUntilPRWakesOnPRChanges(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	app := h.rex.AddApp(work)
 	editor, _ := h.tab(work, "editor")
@@ -276,7 +276,7 @@ func TestSnoozeUntilPRWakesOnPRChanges(t *testing.T) {
 }
 
 func TestSnoozeUntilPRWakesRootWhenChildPRNeedsYou(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	_, rootBlock := h.tab(work, "agent-inbox:a1")
 	_, childBlock := h.tab(work, "agent-inbox:a2")
@@ -311,7 +311,7 @@ func TestSnoozeUntilPRWakesRootWhenChildPRNeedsYou(t *testing.T) {
 }
 
 func TestVerbEditReachesSnapshot(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	_, block := h.tab(work, "agent-inbox:a1")
 	h.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
@@ -328,7 +328,7 @@ func TestVerbEditReachesSnapshot(t *testing.T) {
 }
 
 func TestFamilyWithBlockedChild(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	_, rootBlock := h.tab(work, "agent-inbox:a1")
 	_, childBlock := h.tab(work, "agent-inbox:a2")

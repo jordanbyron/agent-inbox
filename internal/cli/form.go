@@ -17,8 +17,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/jordanbyron/agent-inbox/internal/form"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/images"
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/verbs"
@@ -85,7 +85,7 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 		return form.Options{}, fmt.Errorf("reading the directory: %w", err)
 	}
 	return form.Options{
-		Recipes:         preferred(inbox.Config.Recipes, req),
+		Harnesses:       preferred(inbox.Config.Harnesses, req),
 		Sessions:        sessions,
 		CurrentSession:  current,
 		Dir:             dir,
@@ -152,9 +152,9 @@ func recentDirs(ctx context.Context, git worktree.Git, st *state.State) []string
 // preferred puts the harness the request names first, and its model,
 // effort and permissions first among their choices, since the form starts
 // on whatever comes first.
-func preferred(recipes recipe.Set, req verbs.StartRequest) recipe.Set {
-	out := slices.Clone(recipes)
-	if i := slices.IndexFunc(out, func(r recipe.Recipe) bool { return r.Name == req.Harness }); i > 0 {
+func preferred(harnesses harness.Set, req verbs.StartRequest) harness.Set {
+	out := slices.Clone(harnesses)
+	if i := slices.IndexFunc(out, func(r harness.Harness) bool { return r.Name == req.Harness }); i > 0 {
 		chosen := out[i]
 		out = slices.Insert(slices.Delete(out, i, i+1), 0, chosen)
 	}

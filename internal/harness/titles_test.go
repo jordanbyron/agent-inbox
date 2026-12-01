@@ -1,4 +1,4 @@
-package recipe_test
+package harness_test
 
 import (
 	"os"
@@ -8,7 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 )
 
 const titledSession = "4b7c533a-1f64-4467-9f3c-316f4f695756"
@@ -56,7 +56,7 @@ func TestClaudeTitles(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			home := t.TempDir()
 			writeTranscript(t, home, c.lines...)
-			title, titled, err := recipe.ClaudeTitles{}.FindTitle(t.Context(), recipe.TitleQuery{Home: home, SessionID: titledSession})
+			title, titled, err := harness.ClaudeTitles{}.FindTitle(t.Context(), harness.TitleQuery{Home: home, SessionID: titledSession})
 			require.NoError(t, err)
 			require.Equal(t, c.titled, titled)
 			require.Equal(t, c.want, title)
@@ -64,7 +64,7 @@ func TestClaudeTitles(t *testing.T) {
 	}
 
 	t.Run("no transcript", func(t *testing.T) {
-		_, titled, err := recipe.ClaudeTitles{}.FindTitle(t.Context(), recipe.TitleQuery{Home: t.TempDir(), SessionID: titledSession})
+		_, titled, err := harness.ClaudeTitles{}.FindTitle(t.Context(), harness.TitleQuery{Home: t.TempDir(), SessionID: titledSession})
 		require.NoError(t, err)
 		require.False(t, titled)
 	})

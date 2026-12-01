@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/rex/rextest"
 	"github.com/jordanbyron/agent-inbox/internal/state"
@@ -61,7 +61,7 @@ func TestRestoreLooksTheSessionIDUp(t *testing.T) {
 			_, err := w.inbox.Restore(t.Context(), verbs.Target{Key: "a1"})
 
 			require.NoError(t, err)
-			require.Equal(t, []recipe.SessionQuery{{Home: "/home/test", Dir: dir, Began: began}}, w.finder.asked)
+			require.Equal(t, []harness.SessionQuery{{Home: "/home/test", Dir: dir, Began: began}}, w.finder.asked)
 			require.Equal(t, c.want, w.rex.Started()[0].Command)
 			require.Equal(t, c.found, w.state(t).Records["a1"].SessionID)
 		})

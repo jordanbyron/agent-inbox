@@ -4,7 +4,7 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
@@ -72,10 +72,10 @@ func triagePulls(prs []state.PullRequest) []triage.PullRequest {
 // collectAgents lists every agent in the world and every launched agent in
 // st, sorted by key. When two blocks carry the same agent's label, the
 // first in the world's order speaks for it.
-func collectAgents(w *world, st *state.State, recipes recipe.Set) []sighting {
+func collectAgents(w *world, st *state.State, harnesses harness.Set) []sighting {
 	byKey := map[string]sighting{}
 	for _, b := range w.blocks() {
-		id, ok := identify(b.id, b.label, b.records, st.Records, recipes)
+		id, ok := identify(b.id, b.label, b.records, st.Records, harnesses)
 		if !ok {
 			continue
 		}

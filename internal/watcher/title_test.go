@@ -14,7 +14,7 @@ import (
 
 const claudeSession = "0e5f3c2a-7d41-4c1b-9a8e-2f6b1d0c9e73"
 
-func (h *harness) claudeTitles(titles ...string) {
+func (h *rig) claudeTitles(titles ...string) {
 	h.t.Helper()
 	dir := filepath.Join(h.home, ".claude", "projects", "-work")
 	require.NoError(h.t, os.MkdirAll(dir, 0o755))
@@ -25,7 +25,7 @@ func (h *harness) claudeTitles(titles ...string) {
 	require.NoError(h.t, os.WriteFile(filepath.Join(dir, claudeSession+".jsonl"), []byte(body), 0o600))
 }
 
-func (h *harness) windowLabel(session, window string) string {
+func (h *rig) windowLabel(session, window string) string {
 	h.t.Helper()
 	view, err := h.rex.View(h.t.Context(), session)
 	require.NoError(h.t, err)
@@ -42,7 +42,7 @@ func labeled(label string) func(snapshot.Row) bool {
 }
 
 func TestALaunchedAgentTakesClaudesTitle(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	tab, err := h.rex.AddWindow(work, "fix-login")
 	require.NoError(t, err)

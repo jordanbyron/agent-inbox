@@ -17,7 +17,7 @@ import (
 )
 
 func TestReconnectsWhenStreamEndsAndServerStays(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	_, block := h.tab(work, "agent-inbox:a1")
 	h.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
@@ -37,7 +37,7 @@ func TestReconnectsWhenStreamEndsAndServerStays(t *testing.T) {
 }
 
 func TestExitsWhenServerGoes(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	h.rex.AddSession("work")
 	h.start()
 
@@ -58,7 +58,7 @@ func TestExitsWhenServerGoes(t *testing.T) {
 }
 
 func TestHeartbeatRewritesUnchangedSnapshot(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	_, block := h.tab(work, "agent-inbox:a1")
 	h.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
@@ -87,7 +87,7 @@ func TestHeartbeatRewritesUnchangedSnapshot(t *testing.T) {
 
 // A block that isn't a terminal has no program status to give.
 func TestStartsBesideABlockWithNoStatus(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	_, other := h.tab(work, "")
 	h.rex.NoStatus(other)
@@ -101,7 +101,7 @@ func TestStartsBesideABlockWithNoStatus(t *testing.T) {
 }
 
 func TestOutlastsABriefOutage(t *testing.T) {
-	h := newHarness(t)
+	h := newRig(t)
 	work := h.rex.AddSession("work")
 	_, block := h.tab(work, "agent-inbox:a1")
 	h.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })

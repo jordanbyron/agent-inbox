@@ -13,7 +13,7 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/dirpicker"
 	"github.com/jordanbyron/agent-inbox/internal/form"
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 )
 
 var now = time.Date(2026, 11, 23, 9, 30, 0, 0, time.UTC)
@@ -65,7 +65,7 @@ func newScreen(t *testing.T, width, height int, configure ...func(s *screen)) *s
 	s.mkdir("code/app", "code/site", "notes")
 	s.repos = map[string]bool{s.dir: true, filepath.Join(home, "code", "site"): true}
 	s.opts = form.Options{
-		Recipes:         recipe.Builtins(),
+		Harnesses:       harness.Builtins(),
 		Sessions:        []form.Session{{ID: "s1", Label: "work"}, {ID: "s2", Label: "side projects"}},
 		CurrentSession:  "s1",
 		Dir:             s.dir,

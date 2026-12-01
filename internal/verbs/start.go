@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/unixtime"
@@ -20,8 +20,8 @@ import (
 // StartRequest is what a new agent is started with.
 type StartRequest struct {
 	Prompt string
-	// Harness names the recipe. Empty is the first recipe, Claude's unless
-	// the config replaces it.
+	// Harness names the harness to start. Empty is the first one, Claude's
+	// unless the config replaces it.
 	Harness string
 	// Name is filled from the prompt when empty.
 	Name string
@@ -43,7 +43,7 @@ type StartRequest struct {
 // only trusting the worktree, parking the inbox or showing the tab fails,
 // the agent is running and returned along with the error.
 func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
-	r, err := in.recipe(req.Harness)
+	r, err := in.harness(req.Harness)
 	if err != nil {
 		return Agent{}, err
 	}
@@ -74,7 +74,7 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 		rec.Name = worktree.NameFromPrompt(req.Prompt)
 	}
 	if r.TakesSessionID() {
-		rec.SessionID = recipe.NewSessionID()
+		rec.SessionID = harness.NewSessionID()
 	}
 	// A harness that titles its own conversations does it only when not
 	// given a name, so it gets one only when the user typed it.
@@ -121,7 +121,7 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 
 	started, err := in.Rex.Start(ctx, rex.StartOptions{
 		SessionID: sessionID,
-		Command: r.StartArgs(recipe.Values{
+		Command: r.StartArgs(harness.Values{
 			SessionID:   rec.SessionID,
 			Name:        harnessName,
 			Model:       req.Model,
@@ -169,20 +169,20 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 // the init.lua snippet's.
 const ParkedWidth = 0.16
 
-func (in *Inbox) recipe(name string) (recipe.Recipe, error) {
+func (in *Inbox) harness(name string) (harness.Harness, error) {
 	if name == "" {
-		if len(in.Config.Recipes) == 0 {
-			return recipe.Recipe{}, errors.New("no recipes: the config has none and the built-ins are gone")
+		if len(in.Config.Harnesses) == 0 {
+			return harness.Harness{}, errors.New("no harnesses: the config has none and the built-ins are gone")
 		}
-		return in.Config.Recipes[0], nil
+		return in.Config.Harnesses[0], nil
 	}
-	r, ok := in.Config.Recipes.Named(name)
+	r, ok := in.Config.Harnesses.Named(name)
 	if !ok {
 		var names []string
-		for _, known := range in.Config.Recipes {
+		for _, known := range in.Config.Harnesses {
 			names = append(names, known.Name)
 		}
-		return recipe.Recipe{}, fmt.Errorf("no harness %q: the recipes are %s", name, strings.Join(names, ", "))
+		return harness.Harness{}, fmt.Errorf("no harness %q: the harnesses are %s", name, strings.Join(names, ", "))
 	}
 	return r, nil
 }

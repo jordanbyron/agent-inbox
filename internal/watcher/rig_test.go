@@ -204,9 +204,9 @@ func (b *syncBuffer) String() string {
 	return b.buf.String()
 }
 
-// harness is one watcher running against a fake Rex server, a fake gh, a
+// rig is one watcher running against a fake Rex server, a fake gh, a
 // manual clock and a temporary state directory.
-type harness struct {
+type rig struct {
 	t       *testing.T
 	rex     *rextest.Fake
 	gh      *fakeGH
@@ -222,10 +222,10 @@ type harness struct {
 	releases watcher.Releases
 }
 
-func newHarness(t *testing.T) *harness {
+func newRig(t *testing.T) *rig {
 	t.Helper()
 	dir := t.TempDir()
-	return &harness{
+	return &rig{
 		t:     t,
 		rex:   rextest.New(rex.Server{HostID: "host"}),
 		gh:    newFakeGH(),
@@ -239,7 +239,7 @@ func newHarness(t *testing.T) *harness {
 }
 
 // start runs the watcher and waits for its first snapshot.
-func (h *harness) start() {
+func (h *rig) start() {
 	h.t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	h.done = make(chan error, 1)
@@ -269,14 +269,14 @@ func (h *harness) start() {
 	h.waitSnapshot(func(snapshot.Snapshot) bool { return true })
 }
 
-func (h *harness) readSnapshot() (snapshot.Snapshot, time.Time, bool) {
+func (h *rig) readSnapshot() (snapshot.Snapshot, time.Time, bool) {
 	var snap snapshot.Snapshot
 	writtenAt, err := h.store.ReadSnapshot(&snap)
 	return snap, writtenAt, err == nil
 }
 
 // waitSnapshot waits for a snapshot that satisfies ok, and returns it.
-func (h *harness) waitSnapshot(ok func(snapshot.Snapshot) bool) snapshot.Snapshot {
+func (h *rig) waitSnapshot(ok func(snapshot.Snapshot) bool) snapshot.Snapshot {
 	h.t.Helper()
 	var last snapshot.Snapshot
 	require.Eventually(h.t, func() bool {
@@ -289,7 +289,7 @@ func (h *harness) waitSnapshot(ok func(snapshot.Snapshot) bool) snapshot.Snapsho
 
 // waitRow waits for the row with key to satisfy ok, and returns it with
 // the section it is in.
-func (h *harness) waitRow(key string, ok func(snapshot.Row) bool) (snapshot.Row, string) {
+func (h *rig) waitRow(key string, ok func(snapshot.Row) bool) (snapshot.Row, string) {
 	h.t.Helper()
 	var row snapshot.Row
 	var section string
@@ -308,7 +308,7 @@ func (h *harness) waitRow(key string, ok func(snapshot.Row) bool) (snapshot.Row,
 }
 
 // waitSection waits for the row with key to be listed in section.
-func (h *harness) waitSection(key, section string) snapshot.Row {
+func (h *rig) waitSection(key, section string) snapshot.Row {
 	h.t.Helper()
 	var row snapshot.Row
 	h.waitSnapshot(func(snap snapshot.Snapshot) bool {
@@ -328,13 +328,13 @@ func (h *harness) waitSection(key, section string) snapshot.Row {
 	return row
 }
 
-func (h *harness) waitLog(text string) {
+func (h *rig) waitLog(text string) {
 	h.t.Helper()
 	require.Eventually(h.t, func() bool { return strings.Contains(h.log.String(), text) },
 		waitFor, time.Millisecond, "the log never said %q:\n%s", text, h.log)
 }
 
-func (h *harness) state() *state.State {
+func (h *rig) state() *state.State {
 	h.t.Helper()
 	st, err := h.store.Read()
 	require.NoError(h.t, err)
@@ -342,7 +342,7 @@ func (h *harness) state() *state.State {
 }
 
 // edit changes state.json as a verb would.
-func (h *harness) edit(change func(*state.State)) {
+func (h *rig) edit(change func(*state.State)) {
 	h.t.Helper()
 	require.NoError(h.t, h.store.Update(func(st *state.State) error {
 		change(st)
@@ -350,7 +350,7 @@ func (h *harness) edit(change func(*state.State)) {
 	}))
 }
 
-func (h *harness) entry(key string, change func(e *triage.Entry)) {
+func (h *rig) entry(key string, change func(e *triage.Entry)) {
 	h.t.Helper()
 	h.edit(func(st *state.State) {
 		e := st.Entries[key]
@@ -360,7 +360,7 @@ func (h *harness) entry(key string, change func(e *triage.Entry)) {
 }
 
 // tab adds a window holding one block with label, and returns both ids.
-func (h *harness) tab(session, label string) (window, block string) {
+func (h *rig) tab(session, label string) (window, block string) {
 	h.t.Helper()
 	window, err := h.rex.AddWindow(session, label)
 	require.NoError(h.t, err)
@@ -369,7 +369,7 @@ func (h *harness) tab(session, label string) (window, block string) {
 	return window, block
 }
 
-func (h *harness) status(session, block string, record rex.StatusRecord) {
+func (h *rig) status(session, block string, record rex.StatusRecord) {
 	h.t.Helper()
 	require.NoError(h.t, h.rex.SetStatus(session, block, record))
 }
@@ -414,7 +414,7 @@ const heardApp = "heard which tab a Rex app shows"
 
 // heartbeat moves the clock to the next heartbeat and waits for its
 // snapshot, which comes after everything the watcher had heard by then.
-func (h *harness) heartbeat() {
+func (h *rig) heartbeat() {
 	h.t.Helper()
 	h.clock.Advance(watcher.HeartbeatEvery)
 	now := h.clock.Now()

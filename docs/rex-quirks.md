@@ -69,7 +69,7 @@ All three report OSC 7501 with no hook or setting.
   session id or a session name.
 - agy resumes with `--conversation ID` and has no start flag for choosing it.
 
-For Codex and agy the recipe learns the id after the start, from the files
+For Codex and agy the harness learns the id after the start, from the files
 each harness writes, matched on the agent's directory and start time:
 
 - Codex writes `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`, whose first

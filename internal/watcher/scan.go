@@ -169,7 +169,7 @@ func (w *watcher) fillDirs(ctx context.Context, now time.Time) {
 		if b.dir != "" || now.Before(b.dirRetryAt) {
 			continue
 		}
-		id, ok := identify(b.id, b.label, b.records, w.st.Records, w.cfg.Recipes)
+		id, ok := identify(b.id, b.label, b.records, w.st.Records, w.cfg.Harnesses)
 		if !ok || id.launched {
 			continue
 		}

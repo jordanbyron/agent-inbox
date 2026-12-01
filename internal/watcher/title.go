@@ -3,15 +3,15 @@ package watcher
 import (
 	"context"
 
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 )
 
 // titleJob reads the title a launched agent's harness has given its
 // conversation, and retitles the agent's tab to match.
 type titleJob struct {
 	key    string
-	titles recipe.TitleFinder
-	query  recipe.TitleQuery
+	titles harness.TitleFinder
+	query  harness.TitleQuery
 	// had is the title the record holds, and shown the tab label it was
 	// given, which a tab still wearing it can be retitled from.
 	had, shown string
@@ -25,14 +25,14 @@ func (w *watcher) titleJob(a sighting) (titleJob, bool) {
 	if !a.live() || !a.launched || a.record.SessionID == "" {
 		return titleJob{}, false
 	}
-	r, ok := w.cfg.Recipes.Named(a.harness)
+	r, ok := w.cfg.Harnesses.Named(a.harness)
 	if !ok || r.Titles == nil {
 		return titleJob{}, false
 	}
 	return titleJob{
 		key:       a.key,
 		titles:    r.Titles,
-		query:     recipe.TitleQuery{Home: w.home, SessionID: a.record.SessionID},
+		query:     harness.TitleQuery{Home: w.home, SessionID: a.record.SessionID},
 		had:       a.record.Title,
 		shown:     a.record.Label(),
 		sessionID: a.sessionID,

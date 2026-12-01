@@ -11,13 +11,13 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/cli"
 	"github.com/jordanbyron/agent-inbox/internal/form"
-	"github.com/jordanbyron/agent-inbox/internal/recipe"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/verbs"
 )
 
 func TestFlagsPrefillTheForm(t *testing.T) {
 	f := newFixture(t)
-	f.inbox.Config.Recipes = recipe.Builtins()
+	f.inbox.Config.Harnesses = harness.Builtins()
 	other := f.rex.AddSession("other")
 	dir := t.TempDir()
 
@@ -32,13 +32,13 @@ func TestFlagsPrefillTheForm(t *testing.T) {
 	require.Equal(t, dir, opts.Dir)
 	require.False(t, opts.WorktreeDefault)
 	require.Equal(t, filepath.Join(f.store.Dir(), "images"), opts.ImageDir)
-	codex := opts.Recipes[0]
+	codex := opts.Harnesses[0]
 	require.Equal(t, "codex", codex.Name, "the harness given comes first, where the form starts")
 	require.Equal(t, "gpt-5.6-terra", codex.Choices.Model[0])
 	require.Equal(t, "default", codex.Choices.Effort[0])
 	require.Equal(t, "danger-full-access", codex.Choices.Permissions[0])
-	require.Equal(t, "default", recipe.Builtins()[1].Choices.Model[0], "the built-ins are left as they were")
-	require.Len(t, opts.Recipes, len(recipe.Builtins()))
+	require.Equal(t, "default", harness.Builtins()[1].Choices.Model[0], "the built-ins are left as they were")
+	require.Len(t, opts.Harnesses, len(harness.Builtins()))
 }
 
 func TestTheFormStartsInThePanesSession(t *testing.T) {
@@ -48,7 +48,7 @@ func TestTheFormStartsInThePanesSession(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, f.session, opts.CurrentSession)
-	require.Equal(t, "fake", opts.Recipes[0].Name)
+	require.Equal(t, "fake", opts.Harnesses[0].Name)
 }
 
 func TestTheFormStartsInTheLastDirectoryChosen(t *testing.T) {
