@@ -1,6 +1,7 @@
 package verbs
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -25,7 +26,7 @@ func (in *Inbox) OpenForm(ctx context.Context) (*exec.Cmd, error) {
 	if err != nil {
 		return nil, fmt.Errorf("opening the form: %w", err)
 	}
-	pane, inRex, err := rex.FindPane(ctx, in.Rex, in.Getenv)
+	tab, inRex, err := in.currentTab(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("opening the form: %w", err)
 	}
@@ -34,13 +35,9 @@ func (in *Inbox) OpenForm(ctx context.Context) (*exec.Cmd, error) {
 		cmd.Dir = dir
 		return cmd, nil
 	}
-	windowID, err := in.windowOf(ctx, pane)
-	if err != nil {
-		return nil, fmt.Errorf("opening the form: %w", err)
-	}
 	_, err = in.Rex.OpenLayer(ctx, rex.LayerOptions{
-		SessionID: pane.SessionID,
-		WindowID:  windowID,
+		SessionID: tab.SessionID,
+		WindowID:  tab.WindowID,
 		Command:   in.Form,
 		Dir:       dir,
 		Bounds:    formBounds,
@@ -53,26 +50,28 @@ func (in *Inbox) OpenForm(ctx context.Context) (*exec.Cmd, error) {
 
 // Tab returns the window of the Rex block this runs in, or "" outside Rex.
 func (in *Inbox) Tab(ctx context.Context) (string, error) {
-	pane, inRex, err := rex.FindPane(ctx, in.Rex, in.Getenv)
-	if err != nil || !inRex {
-		return "", err
-	}
-	return in.windowOf(ctx, pane)
+	tab, _, err := in.currentTab(ctx)
+	return tab.WindowID, err
 }
 
 // The layer has to name the pane's own window: the session's active window
 // is the server's idea, which an app switching tabs doesn't change.
-func (in *Inbox) windowOf(ctx context.Context, pane rex.Pane) (string, error) {
-	view, err := in.Rex.View(ctx, pane.SessionID)
+func (in *Inbox) currentTab(ctx context.Context) (rex.Tab, bool, error) {
+	pane, ok := rex.PaneFromEnv(in.Getenv)
+	if !ok {
+		return rex.Tab{}, false, nil
+	}
+	// Rex takes the block for its session when REX_SESSION is unset.
+	view, err := in.Rex.View(ctx, cmp.Or(pane.SessionID, pane.BlockID))
 	if err != nil {
-		return "", fmt.Errorf("reading the Rex session this runs in: %w", err)
+		return rex.Tab{}, false, fmt.Errorf("reading the Rex session this runs in: %w", err)
 	}
 	for _, w := range view.Windows {
 		for _, b := range w.Blocks {
 			if b.ID == pane.BlockID {
-				return w.ID, nil
+				return rex.Tab{SessionID: cmp.Or(pane.SessionID, view.SessionID), WindowID: w.ID}, true, nil
 			}
 		}
 	}
-	return "", fmt.Errorf("block %s is in no window of its session", pane.BlockID)
+	return rex.Tab{}, false, fmt.Errorf("block %s is in no window of its session", pane.BlockID)
 }
