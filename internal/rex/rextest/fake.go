@@ -332,6 +332,8 @@ func (f *Fake) FocusedBlocks() []string {
 
 // Server returns the identity New was given.
 func (f *Fake) Server(ctx context.Context) (rex.Server, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return rex.Server{}, err
 	}
@@ -340,11 +342,11 @@ func (f *Fake) Server(ctx context.Context) (rex.Server, error) {
 
 // Sessions lists the sessions in the order they were added.
 func (f *Fake) Sessions(ctx context.Context) ([]rex.Session, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return nil, err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	sessions := make([]rex.Session, 0, len(f.sessions))
 	for _, s := range f.sessions {
 		sessions = append(sessions, rex.Session{ID: s.id, Label: s.label})
@@ -354,11 +356,11 @@ func (f *Fake) Sessions(ctx context.Context) ([]rex.Session, error) {
 
 // View returns a session's windows and blocks.
 func (f *Fake) View(ctx context.Context, sessionID string) (rex.View, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return rex.View{}, err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	s, err := f.session(sessionID)
 	if err != nil {
 		return rex.View{}, err
@@ -382,11 +384,11 @@ func (f *Fake) View(ctx context.Context, sessionID string) (rex.View, error) {
 // Status returns a block's records in the order they were first set, and
 // fails as Rex does for a block NoStatus made.
 func (f *Fake) Status(ctx context.Context, sessionID, blockID string) ([]rex.StatusRecord, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return nil, err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	_, _, b, err := f.block(sessionID, blockID)
 	if err != nil {
 		return nil, err
@@ -408,11 +410,11 @@ func (f *Fake) NoStatus(blockID string) {
 // Process reports every block as alive, since a block closes when its
 // program exits; Dir is the one Start was given, if any.
 func (f *Fake) Process(ctx context.Context, sessionID, blockID string) (rex.Process, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return rex.Process{}, err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	_, _, b, err := f.block(sessionID, blockID)
 	if err != nil {
 		return rex.Process{}, err
@@ -433,21 +435,21 @@ func (f *Fake) ProcessAsked(blockID string) int {
 
 // Apps lists the apps AddApp connected.
 func (f *Fake) Apps(ctx context.Context) ([]rex.App, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return nil, err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	return slices.Clone(f.apps), nil
 }
 
 // Start records opts and adds the window and block they describe.
 func (f *Fake) Start(ctx context.Context, opts rex.StartOptions) (rex.Started, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return rex.Started{}, err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	var s *session
 	if opts.SessionID == "" {
 		s = f.addSession(opts.SessionLabel)
@@ -468,11 +470,11 @@ func (f *Fake) Start(ctx context.Context, opts rex.StartOptions) (rex.Started, e
 
 // OpenLayer records opts and adds a block for the layer to the window.
 func (f *Fake) OpenLayer(ctx context.Context, opts rex.LayerOptions) (rex.Layer, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return rex.Layer{}, err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	s, w, err := f.window(opts.SessionID, opts.WindowID)
 	if err != nil {
 		return rex.Layer{}, err
@@ -484,11 +486,11 @@ func (f *Fake) OpenLayer(ctx context.Context, opts rex.LayerOptions) (rex.Layer,
 
 // Park records opts and adds the parked block to the anchor block's window.
 func (f *Fake) Park(ctx context.Context, opts rex.ParkOptions) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return "", err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	s, w, _, err := f.block(opts.SessionID, opts.BlockID)
 	if err != nil {
 		return "", err
@@ -513,11 +515,11 @@ func (f *Fake) Layers() []rex.LayerOptions {
 
 // CloseBlock records the request and closes the block.
 func (f *Fake) CloseBlock(ctx context.Context, sessionID, blockID string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	s, w, b, err := f.block(sessionID, blockID)
 	if err != nil {
 		return err
@@ -529,11 +531,11 @@ func (f *Fake) CloseBlock(ctx context.Context, sessionID, blockID string) error 
 
 // CloseWindow records the request and closes the window and its blocks.
 func (f *Fake) CloseWindow(ctx context.Context, sessionID, windowID string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	s, w, err := f.window(sessionID, windowID)
 	if err != nil {
 		return err
@@ -545,11 +547,11 @@ func (f *Fake) CloseWindow(ctx context.Context, sessionID, windowID string) erro
 
 // SetWindowLabel relabels a window.
 func (f *Fake) SetWindowLabel(ctx context.Context, sessionID, windowID, label string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	s, w, err := f.window(sessionID, windowID)
 	if err != nil {
 		return err
@@ -561,11 +563,11 @@ func (f *Fake) SetWindowLabel(ctx context.Context, sessionID, windowID, label st
 
 // FocusBlock records the request, focuses the block, and makes its window active.
 func (f *Fake) FocusBlock(ctx context.Context, sessionID, blockID string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	s, w, _, err := f.block(sessionID, blockID)
 	if err != nil {
 		return err
@@ -584,11 +586,11 @@ func (f *Fake) FocusBlock(ctx context.Context, sessionID, blockID string) error 
 // app attached to the session displays it. With Remote Control off and an
 // app attached, it fails as Rex does instead.
 func (f *Fake) Show(ctx context.Context, sessionID, blockID string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	s, w, _, err := f.block(sessionID, blockID)
 	if err != nil {
 		return err
@@ -629,11 +631,11 @@ func (f *Fake) display(clientID string, s *session, w *window) {
 
 // Capture returns what SetCapture set for the block.
 func (f *Fake) Capture(ctx context.Context, sessionID, blockID string) (string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
 		return "", err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	if _, _, _, err := f.block(sessionID, blockID); err != nil {
 		return "", err
 	}
@@ -654,13 +656,12 @@ func (f *Fake) Events(ctx context.Context) (<-chan rex.Event, <-chan error) {
 	return st.events, st.errs
 }
 
-// reachable is the error a call gets before it reaches the server.
+// reachable is the error a call gets before it reaches the server; the
+// caller holds f.mu.
 func (f *Fake) reachable(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
 	if f.down {
 		return ErrDown
 	}
