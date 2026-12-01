@@ -1,9 +1,6 @@
 package watcher
 
 import (
-	"maps"
-	"slices"
-
 	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
@@ -99,7 +96,7 @@ func collectAgents(w *world, st *state.State, harnesses harness.Set) []sighting 
 		}
 	}
 	agents := make([]sighting, 0, len(byKey))
-	for _, key := range slices.Sorted(maps.Keys(byKey)) {
+	for _, key := range sortedKeys(byKey) {
 		agents = append(agents, byKey[key])
 	}
 	return agents
