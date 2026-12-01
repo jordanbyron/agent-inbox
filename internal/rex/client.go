@@ -213,21 +213,15 @@ func (c *Client) createSession(ctx context.Context, label string) (string, error
 }
 
 func (c *Client) newWindow(ctx context.Context, sessionID string, opts StartOptions) (Started, error) {
-	options := map[string]any{}
-	if len(opts.Command) > 0 {
-		// A login shell alone misses PATH set in ~/.zshrc, where installers
-		// such as Claude Code's put their bin directory.
-		options["command"] = opts.Command
-		options["interactive"] = true
-	}
-	if opts.Dir != "" {
-		options["cwd"] = opts.Dir
-	}
-	block := map[string]any{"flavor": "com.superlogical.terminal.shell", "options": options}
-	if opts.BlockLabel != "" {
-		block["label"] = opts.BlockLabel
-	}
-	args := map[string]any{"focus": opts.Focus, "layout": map[string]any{"block": block}}
+	// A login shell alone misses PATH set in ~/.zshrc, where installers
+	// such as Claude Code's put their bin directory.
+	layout := shellLayout(shellBlock{
+		command:     opts.Command,
+		interactive: len(opts.Command) > 0,
+		dir:         opts.Dir,
+		label:       opts.BlockLabel,
+	})
+	args := map[string]any{"focus": opts.Focus, "layout": layout}
 	if opts.WindowLabel != "" {
 		args["window_label"] = opts.WindowLabel
 	}
@@ -238,26 +232,23 @@ func (c *Client) newWindow(ctx context.Context, sessionID string, opts StartOpti
 	if err := c.call(ctx, sessionID, "session.new_window", args, &out); err != nil {
 		return Started{}, err
 	}
-	if len(out.BlockIDs) != 1 {
-		return Started{}, fmt.Errorf("rex session.new_window: made %d blocks, want 1", len(out.BlockIDs))
+	blockID, err := singleBlock("session.new_window", out.BlockIDs)
+	if err != nil {
+		return Started{}, err
 	}
-	return Started{SessionID: sessionID, WindowID: out.WindowID, BlockID: out.BlockIDs[0]}, nil
+	return Started{SessionID: sessionID, WindowID: out.WindowID, BlockID: blockID}, nil
 }
 
 // OpenLayer runs a command in a new floating layer at the front of a window,
 // focused. The layer closes with its block when the command exits.
 func (c *Client) OpenLayer(ctx context.Context, opts LayerOptions) (Layer, error) {
-	options := map[string]any{"command": opts.Command}
-	if opts.Dir != "" {
-		options["cwd"] = opts.Dir
-	}
 	// The block is this call's until the CLI exits, which lets it go, so
 	// the app sizes it as soon as the call returns.
 	args := map[string]any{
 		"window_id": opts.WindowID,
 		"bounds":    opts.Bounds,
 		"focus":     true,
-		"layout":    map[string]any{"block": map[string]any{"flavor": "com.superlogical.terminal.shell", "options": options}},
+		"layout":    shellLayout(shellBlock{command: opts.Command, dir: opts.Dir}),
 	}
 	var out struct {
 		LayerID  string   `json:"layer_id"`
@@ -266,10 +257,11 @@ func (c *Client) OpenLayer(ctx context.Context, opts LayerOptions) (Layer, error
 	if err := c.call(ctx, opts.SessionID, "session.new_layer", args, &out); err != nil {
 		return Layer{}, err
 	}
-	if len(out.BlockIDs) != 1 {
-		return Layer{}, fmt.Errorf("rex session.new_layer: made %d blocks, want 1", len(out.BlockIDs))
+	blockID, err := singleBlock("session.new_layer", out.BlockIDs)
+	if err != nil {
+		return Layer{}, err
 	}
-	return Layer{ID: out.LayerID, BlockID: out.BlockIDs[0]}, nil
+	return Layer{ID: out.LayerID, BlockID: blockID}, nil
 }
 
 // Park runs a command in a pane split off the left of a block, without taking focus.
@@ -280,11 +272,7 @@ func (c *Client) Park(ctx context.Context, opts ParkOptions) (string, error) {
 		"side":      "before",
 		"ratio":     opts.WidthFraction,
 		"focus":     false,
-		"layout": map[string]any{"block": map[string]any{
-			"flavor":  "com.superlogical.terminal.shell",
-			"label":   ParkedLabel,
-			"options": map[string]any{"command": opts.Command},
-		}},
+		"layout":    shellLayout(shellBlock{command: opts.Command, label: ParkedLabel}),
 	}
 	var out struct {
 		BlockIDs []string `json:"block_ids"`
@@ -292,10 +280,39 @@ func (c *Client) Park(ctx context.Context, opts ParkOptions) (string, error) {
 	if err := c.call(ctx, opts.SessionID, "session.new_split", args, &out); err != nil {
 		return "", err
 	}
-	if len(out.BlockIDs) != 1 {
-		return "", fmt.Errorf("rex session.new_split: made %d blocks, want 1", len(out.BlockIDs))
+	return singleBlock("session.new_split", out.BlockIDs)
+}
+
+type shellBlock struct {
+	command     []string
+	interactive bool
+	dir         string
+	label       string
+}
+
+func shellLayout(b shellBlock) map[string]any {
+	options := map[string]any{}
+	if len(b.command) > 0 {
+		options["command"] = b.command
 	}
-	return out.BlockIDs[0], nil
+	if b.interactive {
+		options["interactive"] = true
+	}
+	if b.dir != "" {
+		options["cwd"] = b.dir
+	}
+	block := map[string]any{"flavor": "com.superlogical.terminal.shell", "options": options}
+	if b.label != "" {
+		block["label"] = b.label
+	}
+	return map[string]any{"block": block}
+}
+
+func singleBlock(method string, ids []string) (string, error) {
+	if len(ids) != 1 {
+		return "", fmt.Errorf("rex %s: made %d blocks, want 1", method, len(ids))
+	}
+	return ids[0], nil
 }
 
 // CloseBlock closes a block, ending its program. Rex closes the window too
