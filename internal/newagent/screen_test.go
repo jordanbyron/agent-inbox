@@ -1,4 +1,4 @@
-package form_test
+package newagent_test
 
 import (
 	"os"
@@ -12,8 +12,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/dirpicker"
-	"github.com/jordanbyron/agent-inbox/internal/form"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
+	"github.com/jordanbyron/agent-inbox/internal/newagent"
 )
 
 var now = time.Date(2026, 11, 23, 9, 30, 0, 0, time.UTC)
@@ -42,8 +42,8 @@ type screen struct {
 	dir   string
 	clip  *fakeClipboard
 	repos map[string]bool
-	opts  form.Options
-	model form.Model
+	opts  newagent.Options
+	model newagent.Model
 	quit  bool
 }
 
@@ -64,9 +64,9 @@ func newScreen(t *testing.T, width, height int, configure ...func(s *screen)) *s
 	s := &screen{t: t, home: home, dir: filepath.Join(home, "code", "app"), clip: &fakeClipboard{}}
 	s.mkdir("code/app", "code/site", "notes")
 	s.repos = map[string]bool{s.dir: true, filepath.Join(home, "code", "site"): true}
-	s.opts = form.Options{
+	s.opts = newagent.Options{
 		Harnesses:       harness.Builtins(),
-		Sessions:        []form.Session{{ID: "s1", Label: "work"}, {ID: "s2", Label: "side projects"}},
+		Sessions:        []newagent.Session{{ID: "s1", Label: "work"}, {ID: "s2", Label: "side projects"}},
 		CurrentSession:  "s1",
 		Dir:             s.dir,
 		WorktreeDefault: true,
@@ -80,7 +80,7 @@ func newScreen(t *testing.T, width, height int, configure ...func(s *screen)) *s
 	for _, c := range configure {
 		c(s)
 	}
-	s.model = form.New(s.opts)
+	s.model = newagent.New(s.opts)
 	s.send(tea.WindowSizeMsg{Width: width, Height: height})
 	return s
 }
@@ -100,7 +100,7 @@ func (s *screen) write(path, body string) {
 func (s *screen) send(msgs ...tea.Msg) *screen {
 	for _, msg := range msgs {
 		next, cmd := s.model.Update(msg)
-		s.model = next.(form.Model)
+		s.model = next.(newagent.Model)
 		s.run(cmd)
 	}
 	return s
@@ -201,7 +201,7 @@ func (s *screen) focusedLabel() string {
 	return ""
 }
 
-func (s *screen) result() form.Result {
+func (s *screen) result() newagent.Result {
 	s.t.Helper()
 	r, ok := s.model.Submitted()
 	require.True(s.t, ok, "the form was not submitted")

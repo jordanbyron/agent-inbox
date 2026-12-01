@@ -1,6 +1,6 @@
-// Package form is the new-agent form: a Bubble Tea model that collects what
+// Package newagent is the new-agent form: a Bubble Tea model that collects what
 // to start and returns it. Starting the agent is the caller's work.
-package form
+package newagent
 
 import (
 	"context"

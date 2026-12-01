@@ -10,8 +10,8 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/cli"
-	"github.com/jordanbyron/agent-inbox/internal/form"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
+	"github.com/jordanbyron/agent-inbox/internal/newagent"
 	"github.com/jordanbyron/agent-inbox/internal/verbs"
 	"github.com/jordanbyron/agent-inbox/internal/worktree"
 )
@@ -28,7 +28,7 @@ func TestFlagsPrefillTheForm(t *testing.T) {
 	}, io.Discard)
 
 	require.NoError(t, err)
-	require.Equal(t, []form.Session{{ID: f.session, Label: "work"}, {ID: other, Label: "other"}}, opts.Sessions)
+	require.Equal(t, []newagent.Session{{ID: f.session, Label: "work"}, {ID: other, Label: "other"}}, opts.Sessions)
 	require.Equal(t, other, opts.CurrentSession, "a session given by label starts chosen")
 	require.Equal(t, dir, opts.Dir)
 	require.False(t, opts.WorktreeDefault)
@@ -83,7 +83,7 @@ func TestTheFormStartsInTheLastDirectoryChosen(t *testing.T) {
 }
 
 func TestTheFormsChoicesAreWhatStarts(t *testing.T) {
-	result := form.Result{
+	result := newagent.Result{
 		Prompt: "fix it", Harness: "codex", Dir: "/r/app", Session: "session:1",
 		Model: "gpt-6-luna", Effort: "high", Permissions: "danger-full-access", Worktree: true,
 	}
@@ -139,7 +139,7 @@ func TestTheFormOffersToTrustTheRepositoryRootInAgy(t *testing.T) {
 	require.Empty(t, opts.UntrustedRoot(claude, sub), "only agy keeps folder trust")
 	require.Empty(t, opts.UntrustedRoot(agy, t.TempDir()), "outside a repository there is no root")
 
-	require.NoError(t, cli.TrustRoot(f.inbox, form.Result{Harness: "agy", TrustRoot: repo}))
+	require.NoError(t, cli.TrustRoot(f.inbox, newagent.Result{Harness: "agy", TrustRoot: repo}))
 
 	require.Empty(t, opts.UntrustedRoot(agy, sub), "a trusted root is not asked about again")
 }
