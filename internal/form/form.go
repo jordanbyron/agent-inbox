@@ -47,6 +47,10 @@ type Options struct {
 	WorktreeDefault bool
 	// InRepo reports whether a directory is in a git repository.
 	InRepo func(dir string) bool
+	// UntrustedRoot returns the repository root holding dir when the
+	// harness does not trust it, so a worktree made from it would stop on
+	// the harness's trust prompt, and "" otherwise. Nil never asks.
+	UntrustedRoot func(r harness.Harness, dir string) string
 	// Home is where ~ points.
 	Home string
 	Now  func() time.Time
@@ -78,6 +82,9 @@ type Result struct {
 	Worktree    bool   `json:"worktree"`
 	// ShowTab says to show the agent's tab once it starts.
 	ShowTab bool `json:"show_tab"`
+	// TrustRoot is the repository root the user agreed the harness should
+	// trust before starting, or "".
+	TrustRoot string `json:"trust_root,omitempty"`
 }
 
 // Run shows the form until the user starts the agent or cancels, and
@@ -157,6 +164,9 @@ type Model struct {
 
 	problem        string
 	confirmDiscard bool
+	// confirmTrust is the untrusted repository root asked about on Start,
+	// with the result waiting in result until the user answers.
+	confirmTrust string
 
 	submitted bool
 	result    Result
@@ -348,6 +358,12 @@ func (m *Model) submit(showTab bool) tea.Cmd {
 	case !isDir(r.Dir):
 		m.problem, m.focus = "no such directory: "+r.Dir, fieldDir
 		return nil
+	}
+	if r.Worktree && m.opts.UntrustedRoot != nil {
+		if root := m.opts.UntrustedRoot(m.harness(), r.Dir); root != "" {
+			m.confirmTrust, m.result = root, r
+			return nil
+		}
 	}
 	m.submitted, m.result = true, r
 	return tea.Quit

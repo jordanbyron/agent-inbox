@@ -598,3 +598,58 @@ func TestNoHarnessesIsNoPanic(t *testing.T) {
 	next, _ := m.Update(tea.WindowSizeMsg{Width: 60, Height: 20})
 	require.Contains(t, ansi.Strip(next.View().Content), "New agent")
 }
+
+func TestStartAsksToTrustAnUntrustedRoot(t *testing.T) {
+	cases := []struct {
+		name      string
+		keys      []string
+		wantQuit  bool
+		wantTrust bool
+	}{
+		{name: "y trusts the root and starts", keys: []string{"y"}, wantQuit: true, wantTrust: true},
+		{name: "n starts without trusting", keys: []string{"n"}, wantQuit: true},
+		{name: "esc goes back to the form", keys: []string{"esc"}},
+		{name: "other keys wait for an answer", keys: []string{"x", "ctrl+s"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newScreen(t, 100, 30, untrustedRoot).typing("fix it").press("tab", "l", "l", "ctrl+s")
+			require.Contains(t, s.frame(), "agy doesn't trust ~/code/app. Trust it? (y/n)")
+			require.False(t, s.quit)
+
+			s.press(tc.keys...)
+
+			require.Equal(t, tc.wantQuit, s.quit)
+			if !tc.wantQuit {
+				return
+			}
+			got, ok := s.model.Submitted()
+			require.True(t, ok)
+			require.Equal(t, "agy", got.Harness)
+			require.True(t, got.Worktree)
+			if tc.wantTrust {
+				require.Equal(t, s.dir, got.TrustRoot)
+			} else {
+				require.Empty(t, got.TrustRoot)
+			}
+		})
+	}
+}
+
+func TestStartAsksNothingWhenTrustIsNotNeeded(t *testing.T) {
+	cases := []struct {
+		name string
+		keys []string
+	}{
+		{name: "a harness that trusts the root", keys: []string{"tab", "ctrl+s"}},
+		{name: "no worktree", keys: []string{"tab", "l", "l", "tab", "tab", "tab", "tab", "tab", "tab", "tab", "h", "ctrl+s"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := newScreen(t, 100, 30, untrustedRoot).typing("fix it").press(tc.keys...)
+
+			require.True(t, s.quit)
+			require.Empty(t, s.result().TrustRoot)
+		})
+	}
+}

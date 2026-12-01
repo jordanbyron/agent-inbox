@@ -30,15 +30,8 @@ type Rex interface {
 	Park(ctx context.Context, opts rex.ParkOptions) (string, error)
 }
 
-// WorktreeTrust carries harness folder trust from a repository root to a
-// worktree made from it, and forgets the worktree when it is removed.
-type WorktreeTrust interface {
-	Trust(ctx context.Context, root, worktree string) error
-	Untrust(ctx context.Context, worktree string) error
-}
-
 // Inbox is everything the verbs need. Every field is required except
-// Snapshot and Trust, which may be nil.
+// Snapshot, which may be nil.
 type Inbox struct {
 	Store  *state.Store
 	Rex    Rex
@@ -46,7 +39,6 @@ type Inbox struct {
 	Git    worktree.Git
 	GH     pulls.Runner
 	System System
-	Trust  WorktreeTrust
 	Now    func() time.Time
 	// Snapshot returns the watcher's last snapshot, or an empty one when
 	// there is none yet.

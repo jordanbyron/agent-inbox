@@ -38,23 +38,26 @@ type world struct {
 	system  *system
 }
 
-type trustPair struct {
-	root, worktree string
-}
-
+// truster is the fake harness's folder trust: roots are trusted from the
+// start, and trusted and untrusted record what the verbs asked for.
 type truster struct {
+	roots     []string
 	err       error
-	trusted   []trustPair
+	trusted   []string
 	untrusted []string
 }
 
-func (tr *truster) Trust(_ context.Context, root, wt string) error {
-	tr.trusted = append(tr.trusted, trustPair{root: root, worktree: wt})
-	return tr.err
+func (tr *truster) Trusts(_, dir string) (bool, error) {
+	return slices.Contains(tr.roots, dir), tr.err
 }
 
-func (tr *truster) Untrust(_ context.Context, wt string) error {
-	tr.untrusted = append(tr.untrusted, wt)
+func (tr *truster) Trust(_, dir string) error {
+	tr.trusted = append(tr.trusted, dir)
+	return nil
+}
+
+func (tr *truster) Untrust(_, dir string) error {
+	tr.untrusted = append(tr.untrusted, dir)
 	return nil
 }
 
@@ -105,6 +108,7 @@ func newWorld(t *testing.T) *world {
 			App:    "fake",
 			Start:  []string{"fake", "--session-id", "{session_id}", "--name", "{name}", "--model", "{model}", "--", "{prompt}"},
 			Resume: []string{"fake", "--resume", "{session_id}"},
+			Trust:  w.truster,
 		},
 		{
 			Name:         "late",
@@ -128,7 +132,6 @@ func newWorld(t *testing.T) *world {
 		Config:   cfg,
 		Git:      worktree.ExecGit{},
 		System:   w.system,
-		Trust:    w.truster,
 		Now:      func() time.Time { return now },
 		Snapshot: func() (snapshot.Snapshot, error) { return w.snap, nil },
 		Getenv:   func(key string) string { return w.env[key] },

@@ -93,6 +93,13 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 		InRepo: func(dir string) bool {
 			return worktree.InRepo(ctx, inbox.Git, dir)
 		},
+		UntrustedRoot: func(r harness.Harness, dir string) string {
+			root, err := worktree.RepoRoot(ctx, inbox.Git, dir)
+			if err != nil || !r.AsksToTrust(inbox.Home, root) {
+				return ""
+			}
+			return root
+		},
 		Home:       inbox.Home,
 		Now:        time.Now,
 		Clipboard:  images.Pasteboard{},
@@ -174,6 +181,19 @@ func first(values []string, value string) []string {
 		return values
 	}
 	return slices.Insert(slices.Delete(slices.Clone(values), i, i+1), 0, value)
+}
+
+// trustRoot has the harness trust the repository root the user agreed to in
+// the form, so the worktree made from it is trusted too.
+func trustRoot(inbox *verbs.Inbox, result form.Result) error {
+	if result.TrustRoot == "" {
+		return nil
+	}
+	r, _ := inbox.Config.Harnesses.Named(result.Harness)
+	if err := r.TrustFolder(inbox.Home, result.TrustRoot); err != nil {
+		return fmt.Errorf("trusting %s: %w", result.TrustRoot, err)
+	}
+	return nil
 }
 
 // fromForm is what to start: the form's choices, with the name and --show

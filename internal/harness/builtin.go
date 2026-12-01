@@ -67,6 +67,7 @@ func Builtins() Set {
 				Permissions: []string{"default", "accept-edits", "auto", "plan"},
 			},
 			Sessions: AgySessions{},
+			Trust:    AgyTrust{},
 		},
 	}
 }

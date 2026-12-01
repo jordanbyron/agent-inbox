@@ -16,7 +16,6 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/config"
 	"github.com/jordanbyron/agent-inbox/internal/form"
-	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
@@ -81,7 +80,6 @@ func newInbox(srv server) (*verbs.Inbox, error) {
 		Git:    worktree.ExecGit{},
 		GH:     pulls.GH{},
 		System: verbs.ExecSystem{},
-		Trust:  harness.WorktreeTrust{Home: home},
 		Now:    time.Now,
 		Snapshot: func() (snapshot.Snapshot, error) {
 			var snap snapshot.Snapshot
@@ -156,7 +154,9 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 			}
 			err = rememberDir(inbox, result.Dir)
 			if err == nil {
-				err = start(cmd, inbox, fromForm(result, req))
+				// A root left untrusted only means the harness asks again, so the
+				// agent starts anyway.
+				err = errors.Join(trustRoot(inbox, result), start(cmd, inbox, fromForm(result, req)))
 			}
 			if err != nil {
 				holdOnError(cmd, in, err)

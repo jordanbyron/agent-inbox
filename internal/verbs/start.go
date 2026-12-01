@@ -104,19 +104,14 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 		if err := in.putRecord(id, rec); err != nil {
 			return Agent{}, forget(undone(err, worktree.Remove(ctx, in.Git, wt.Path, wt.Branch)))
 		}
-		if in.Trust != nil {
-			trustErr = in.Trust.Trust(ctx, wt.Root, wt.Path)
-		}
+		trustErr = r.TrustWorktree(in.Home, wt.Root, wt.Path)
 	}
 	removeWorktree := func(err error) error {
 		if rec.Worktree == "" {
 			return err
 		}
 		undoErr := worktree.Remove(ctx, in.Git, rec.Worktree, rec.Branch)
-		if in.Trust != nil {
-			undoErr = errors.Join(undoErr, in.Trust.Untrust(ctx, rec.Worktree))
-		}
-		return undone(err, undoErr)
+		return undone(err, errors.Join(undoErr, r.UntrustWorktree(in.Home, rec.Worktree)))
 	}
 
 	started, err := in.Rex.Start(ctx, rex.StartOptions{

@@ -43,6 +43,9 @@ type Harness struct {
 	// Titles reads the title the harness gives a conversation. It is nil
 	// for a harness from the config file.
 	Titles TitleFinder `toml:"-"`
+	// Trust lists the folders the harness starts in without asking. It is
+	// nil for a harness with no trust prompt and for one from the config file.
+	Trust FolderTrust `toml:"-"`
 }
 
 // Choices are the values the form offers for each of its pickers.
