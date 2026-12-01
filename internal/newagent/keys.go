@@ -13,54 +13,6 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/slash"
 )
 
-type action int
-
-const (
-	actionNone action = iota
-	actionNext
-	actionPrev
-	actionDown
-	actionUp
-	actionEnter
-	actionStart
-	actionStartAndShow
-	actionPaste
-	actionCancel
-	actionQuit
-	actionSlipS
-	actionSlipO
-)
-
-type binding struct {
-	keys   []string
-	action action
-}
-
-var bindings = []binding{
-	{keys: []string{"tab"}, action: actionNext},
-	{keys: []string{"shift+tab"}, action: actionPrev},
-	{keys: []string{"down"}, action: actionDown},
-	{keys: []string{"up"}, action: actionUp},
-	{keys: []string{"enter"}, action: actionEnter},
-	{keys: []string{"ctrl+s"}, action: actionStart},
-	{keys: []string{"ctrl+o"}, action: actionStartAndShow},
-	{keys: []string{"ctrl+v"}, action: actionPaste},
-	{keys: []string{"esc"}, action: actionCancel},
-	{keys: []string{"ctrl+c"}, action: actionQuit},
-	// Option-s arrives as alt+s, a slip for Ctrl-S worth naming.
-	{keys: []string{"alt+s"}, action: actionSlipS},
-	{keys: []string{"alt+o"}, action: actionSlipO},
-}
-
-func lookup(key string) action {
-	for _, b := range bindings {
-		if slices.Contains(b.keys, key) {
-			return b.action
-		}
-	}
-	return actionNone
-}
-
 // A text field spends these keys on its own text instead.
 var cycle = map[string]int{"left": -1, "right": 1, "h": -1, "l": 1, "space": 1}
 
@@ -77,45 +29,46 @@ func (m *Model) press(msg tea.KeyPressMsg) tea.Cmd {
 	if m.pressMenu(key) || (m.focus == fieldDir && m.dir.Press(key, msg.Text)) {
 		return nil
 	}
-	cmd := m.perform(lookup(key), msg)
+	cmd := m.perform(key, msg)
 	if after, open := m.menuQuery(); hadQuery && open && after != before {
 		m.menuPick, m.hasDismissed = 0, false
 	}
 	return cmd
 }
 
-func (m *Model) perform(a action, msg tea.KeyPressMsg) tea.Cmd {
-	switch a {
-	case actionStart:
+func (m *Model) perform(key string, msg tea.KeyPressMsg) tea.Cmd {
+	switch key {
+	case "ctrl+s":
 		return m.submit(false)
-	case actionStartAndShow:
+	case "ctrl+o":
 		return m.submit(true)
-	case actionQuit:
+	case "ctrl+c":
 		return tea.Quit
-	case actionCancel:
+	case "esc":
 		if m.prompt.Empty() {
 			return tea.Quit
 		}
 		m.confirmDiscard = true
-	case actionSlipS:
+	// Option-s arrives as alt+s, a slip for Ctrl-S worth naming.
+	case "alt+s":
 		m.problem = "that's option-s — ctrl-s starts it"
-	case actionSlipO:
+	case "alt+o":
 		m.problem = "that's option-o — ctrl-o starts it and shows its tab"
-	case actionPaste:
+	case "ctrl+v":
 		m.pasteClipboard()
-	case actionNext:
+	case "tab":
 		m.move(1)
-	case actionPrev:
+	case "shift+tab":
 		m.move(-1)
-	case actionDown:
+	case "down":
 		if m.focus != fieldPrompt || !m.prompt.Down(m.promptWidth()) {
 			m.move(1)
 		}
-	case actionUp:
+	case "up":
 		if m.focus != fieldPrompt || !m.prompt.Up(m.promptWidth()) {
 			m.move(-1)
 		}
-	case actionEnter:
+	case "enter":
 		switch m.focus {
 		case fieldPrompt:
 			m.prompt.Insert("\n")
