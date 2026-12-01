@@ -42,12 +42,8 @@ func (in *Inbox) Snooze(ctx context.Context, t Target, s triage.Snooze) (Agent, 
 		return Agent{}, nil, err
 	}
 	top := rootAgent(st, target)
-	var out Agent
 	var watched []state.PullRequest
-	err = in.Store.Update(func(st *state.State) error {
-		if err := stillThere(st, top); err != nil {
-			return err
-		}
+	out, err := in.update(top, func(st *state.State) error {
 		applied := s
 		if s.Kind == triage.SnoozeUntilPR {
 			open := st.WatchableOpenPRs(top.key)
@@ -64,7 +60,6 @@ func (in *Inbox) Snooze(ctx context.Context, t Target, s triage.Snooze) (Agent, 
 		st.EditEntry(top.key, func(e *triage.Entry) {
 			e.SetSnooze(applied)
 		})
-		out = describe(st, top)
 		return nil
 	})
 	return out, watched, err
@@ -88,15 +83,20 @@ func (in *Inbox) Wake(ctx context.Context, t Target) (a Agent, restored bool, er
 			return a, err == nil, err
 		}
 	}
-	a, err = in.edit(rootAgent(st, target), func(e *triage.Entry, prs []triage.PullRequest) {
-		e.Revive(triage.Agent{PullRequests: prs}, in.Now())
+	top := rootAgent(st, target)
+	a, err = in.update(top, func(st *state.State) error {
+		prs := st.FamilyPullRequests(top.key)
+		st.EditEntry(top.key, func(e *triage.Entry) {
+			e.Revive(triage.Agent{PullRequests: prs}, in.Now())
+		})
+		return nil
 	})
 	return a, false, err
 }
 
 // TogglePin pins the target's family, or unpins it, and reports which.
 func (in *Inbox) TogglePin(ctx context.Context, t Target) (a Agent, pinned bool, err error) {
-	a, err = in.editRoot(ctx, t, func(e *triage.Entry, _ []triage.PullRequest) {
+	a, err = in.editRoot(ctx, t, func(e *triage.Entry) {
 		e.TogglePin(in.Now())
 		pinned = e.Pinned()
 	})
@@ -105,7 +105,7 @@ func (in *Inbox) TogglePin(ctx context.Context, t Target) (a Agent, pinned bool,
 
 // Alias names the target's family, and an empty name clears the alias.
 func (in *Inbox) Alias(ctx context.Context, t Target, name string) (Agent, error) {
-	return in.editRoot(ctx, t, func(e *triage.Entry, _ []triage.PullRequest) {
+	return in.editRoot(ctx, t, func(e *triage.Entry) {
 		e.Alias = strings.TrimSpace(name)
 	})
 }
@@ -131,12 +131,8 @@ func (in *Inbox) Link(ctx context.Context, t Target, input string) (a Agent, url
 		}
 		url = pr.URL
 	}
-	err = in.Store.Update(func(st *state.State) error {
-		if err := stillThere(st, top); err != nil {
-			return err
-		}
+	a, err = in.update(top, func(st *state.State) error {
 		st.LinkPullRequest(top.key, pr)
-		a = describe(st, top)
 		return nil
 	})
 	return a, url, err
@@ -172,24 +168,27 @@ func (in *Inbox) Settle(ctx context.Context, t Target) (Agent, error) {
 	return a, err
 }
 
-func (in *Inbox) editRoot(ctx context.Context, t Target, fn func(*triage.Entry, []triage.PullRequest)) (Agent, error) {
+func (in *Inbox) editRoot(ctx context.Context, t Target, fn func(*triage.Entry)) (Agent, error) {
 	st, target, err := in.target(ctx, t)
 	if err != nil {
 		return Agent{}, err
 	}
-	return in.edit(rootAgent(st, target), fn)
+	top := rootAgent(st, target)
+	return in.update(top, func(st *state.State) error {
+		st.EditEntry(top.key, fn)
+		return nil
+	})
 }
 
-func (in *Inbox) edit(a resolved, fn func(*triage.Entry, []triage.PullRequest)) (Agent, error) {
+func (in *Inbox) update(a resolved, fn func(*state.State) error) (Agent, error) {
 	var out Agent
 	err := in.Store.Update(func(st *state.State) error {
 		if err := stillThere(st, a); err != nil {
 			return err
 		}
-		prs := st.FamilyPullRequests(a.key)
-		st.EditEntry(a.key, func(e *triage.Entry) {
-			fn(e, prs)
-		})
+		if err := fn(st); err != nil {
+			return err
+		}
 		out = describe(st, a)
 		return nil
 	})
