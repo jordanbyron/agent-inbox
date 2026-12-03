@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/jordanbyron/agent-inbox/internal/rex"
+	"github.com/jordanbyron/agent-inbox/internal/shellpath"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/watcher"
 )
@@ -39,7 +40,30 @@ func findServer(ctx context.Context) (server, error) {
 	if err != nil {
 		return server{}, err
 	}
+	applyShellPath(ctx, dir)
 	return server{rex: client, dir: dir}, nil
+}
+
+// applyShellPath merges the user's cached interactive login shell PATH into
+// this process so UI blocks started with shell: "none" still find harnesses,
+// git hook tools and gh. Probing failures are ignored so startup never fails.
+func applyShellPath(ctx context.Context, stateDir string) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return
+	}
+	probed, err := shellpath.Resolve(ctx, shellpath.Options{
+		StateDir: stateDir,
+		Home:     home,
+		Shell:    os.Getenv("SHELL"),
+	})
+	if err != nil || probed == "" {
+		return
+	}
+	current := os.Getenv("PATH")
+	if merged := shellpath.Merge(current, probed); merged != current {
+		_ = os.Setenv("PATH", merged)
+	}
 }
 
 // ensureWatcher starts this binary's watcher for the server, unless one is

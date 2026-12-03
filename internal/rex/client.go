@@ -241,7 +241,7 @@ func (c *Client) OpenLayer(ctx context.Context, opts LayerOptions) (Layer, error
 		"window_id": opts.WindowID,
 		"bounds":    opts.Bounds,
 		"focus":     true,
-		"layout":    shellLayout(shellBlock{command: opts.Command, dir: opts.Dir}),
+		"layout":    shellLayout(shellBlock{command: opts.Command, dir: opts.Dir, direct: true}),
 	}
 	var out struct {
 		LayerID  string   `json:"layer_id"`
@@ -265,7 +265,7 @@ func (c *Client) Park(ctx context.Context, opts ParkOptions) (string, error) {
 		"side":      "before",
 		"ratio":     opts.WidthFraction,
 		"focus":     false,
-		"layout":    shellLayout(shellBlock{command: opts.Command, label: ParkedLabel}),
+		"layout":    shellLayout(shellBlock{command: opts.Command, label: ParkedLabel, direct: true}),
 	}
 	var out struct {
 		BlockIDs []string `json:"block_ids"`
@@ -280,15 +280,23 @@ type shellBlock struct {
 	command []string
 	dir     string
 	label   string
+	// direct skips the user's shell and login(1), for agent-inbox's own UI
+	// blocks so they open without waiting on ~/.zshrc.
+	direct bool
 }
 
 func shellLayout(b shellBlock) map[string]any {
 	options := map[string]any{}
 	if len(b.command) > 0 {
-		// A login shell alone misses PATH set in ~/.zshrc, where installers
-		// such as Claude Code's and version managers such as asdf put theirs.
 		options["command"] = b.command
-		options["interactive"] = true
+		if b.direct {
+			options["shell"] = "none"
+			options["login"] = false
+		} else {
+			// Agent windows need PATH and env vars set in ~/.zshrc, where
+			// installers such as Claude Code's and version managers put theirs.
+			options["interactive"] = true
+		}
 	}
 	if b.dir != "" {
 		options["cwd"] = b.dir
