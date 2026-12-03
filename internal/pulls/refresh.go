@@ -76,7 +76,9 @@ func (r *Refresher) Refresh(ctx context.Context, prs []state.PullRequest, now ti
 	for i, pr := range out {
 		ref, _ := parseURL(pr.URL)
 		if f, ok := fresh[ref]; ok {
-			f.Source = pr.Source
+			// gh answers with the owner's canonical casing, but the URL is
+			// how callers match the answer back to what they remember.
+			f.URL, f.Source = pr.URL, pr.Source
 			out[i] = f
 		}
 	}
