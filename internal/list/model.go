@@ -155,7 +155,7 @@ func tick() tea.Cmd {
 	return tea.Tick(reloadEvery, func(time.Time) tea.Msg { return tickMsg{} })
 }
 
-// Update handles a key, a click, a resize, a reload or a tick.
+// Update handles a key, a paste, a click, a resize, a reload or a tick.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
@@ -180,6 +180,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.spinner, cmd = m.spinner.Update(msg)
 	case tea.KeyPressMsg:
 		cmd = m.press(msg)
+	case tea.PasteMsg:
+		cmd = m.paste(msg)
 	case tea.MouseClickMsg:
 		cmd = m.click(msg.Mouse())
 	case tea.MouseWheelMsg:
@@ -271,6 +273,21 @@ func (m Model) released() bool {
 // binary, which the caller then runs in its place.
 func (m Model) Relaunching() bool {
 	return m.relaunching
+}
+
+// paste types msg into the open prompt or the filter, and is dropped
+// anywhere else.
+func (m *Model) paste(msg tea.PasteMsg) tea.Cmd {
+	var cmd tea.Cmd
+	switch {
+	case m.dialog != nil:
+		if p, ok := m.dialog.(*prompt); ok {
+			p.input, cmd = p.input.Update(msg)
+		}
+	case m.filtering:
+		m.filter, cmd = m.filter.Update(msg)
+	}
+	return cmd
 }
 
 func (m *Model) press(msg tea.KeyPressMsg) tea.Cmd {
