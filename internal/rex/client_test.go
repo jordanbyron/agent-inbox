@@ -311,7 +311,7 @@ func TestPark(t *testing.T) {
 	require.Equal(t, "block:01a20f7c-b508-7cbd-8026-6fa4b0703cf1", block)
 	require.Equal(t, []string{"api call -s " + testSession + ` session.new_split {"anchor_id":"` + testBlock + `",` +
 		`"direction":"horizontal","focus":false,"layout":{"block":{"flavor":"com.superlogical.terminal.shell",` +
-		`"label":"agent-inbox-beside","options":{"command":["/usr/local/bin/agent-inbox"],"interactive":true}}},"ratio":0.16,"side":"before"}`}, calls())
+		`"label":"agent-inbox-beside","options":{"command":["/usr/local/bin/agent-inbox"]}}},"ratio":0.16,"side":"before"}`}, calls())
 }
 
 func TestClose(t *testing.T) {
