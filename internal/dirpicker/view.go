@@ -4,6 +4,9 @@ import (
 	"errors"
 	"io/fs"
 	"strconv"
+	"strings"
+
+	"charm.land/lipgloss/v2"
 
 	"github.com/jordanbyron/agent-inbox/internal/editor"
 	"github.com/jordanbyron/agent-inbox/internal/theme"
@@ -17,24 +20,42 @@ var (
 	focusedPick = theme.Cyan.Bold(true).Reverse(true)
 )
 
-// Row is the text as one row of at most width columns.
-func (p Picker) Row(width int, paint editor.Paint) string {
-	if p.inList {
-		paint.Cursor = nil
+var cursor = editor.Paint{Cursor: func(cell string) string { return lipgloss.NewStyle().Reverse(true).Render(cell) }}
+
+// Row draws the chosen directory as the field's value in at most width
+// columns.
+func (p Picker) Row(width int, focused bool) string {
+	text := theme.Truncate(shortenHome(p.chosen, p.home), width)
+	if focused {
+		return pickStyle.Render(text)
 	}
-	return p.text.Row(width, paint)
+	return text
 }
 
-// Lines draw the list in at most height rows of width columns, scrolled to
-// keep the highlight in view.
+// Lines draw the open picker in height rows of width columns: a title, the
+// path being typed, and the list under it scrolled to keep the highlight in
+// view.
 func (p Picker) Lines(width, height int) []string {
+	lines := []string{
+		" " + theme.Plain.Bold(true).Render("Choose a directory"),
+		"",
+		"   " + p.text.Row(max(width-4, 1), cursor),
+		"",
+	}
+	for _, line := range p.list(max(width-2, 1), height-len(lines)) {
+		lines = append(lines, " "+line)
+	}
+	return lines[:min(len(lines), max(height, 0))]
+}
+
+func (p Picker) list(width, height int) []string {
 	if height <= 0 {
 		return nil
 	}
 	if p.listing.err != nil && p.listing.path == p.requested {
 		return []string{theme.Dim(theme.Truncate(p.unreadable(), width))}
 	}
-	rows, at := p.rows(), p.tabTarget()
+	rows, at := p.rows(), p.highlight()
 	if dir, fragment, ok := p.place(); ok && fragment != "" && len(rows) == 0 {
 		return []string{theme.Dim(theme.Truncate("  nothing in "+shortenHome(dir, p.home)+" matches "+fragment, width))}
 	}
@@ -52,7 +73,7 @@ func (p Picker) Lines(width, height int) []string {
 		if i == at {
 			atLine = len(lines)
 		}
-		lines = append(lines, p.line(r, i == at, nameWidth))
+		lines = append(lines, line(r, i == at, nameWidth))
 	}
 	first := max(atLine-height+1, 0)
 	shown := lines[first:min(first+height, len(lines))]
@@ -68,27 +89,29 @@ func (p Picker) Lines(width, height int) []string {
 }
 
 func label(r row) string {
-	if r.up || r.recent {
+	if r.here || r.recent {
 		return r.name
 	}
 	return r.name + "/"
 }
 
-func (p Picker) line(r row, on bool, nameWidth int) string {
+func line(r row, on bool, nameWidth int) string {
 	name := theme.Pad(label(r), nameWidth)
 	marker := "  "
-	switch {
-	case on && p.inList:
+	if on {
 		marker, name = markerStyle.Render("▶")+" ", focusedPick.Render(name)
-	case on:
-		marker, name = pickStyle.Render("›")+" ", pickStyle.Render(name)
-	case r.up:
-		name = theme.Dim(name)
+	}
+	var notes []string
+	if r.here {
+		notes = append(notes, "this directory")
 	}
 	if r.repo {
-		return marker + name + "  " + theme.Dim("git")
+		notes = append(notes, "git")
 	}
-	return marker + name
+	if len(notes) == 0 {
+		return marker + name
+	}
+	return marker + name + "  " + theme.Dim(strings.Join(notes, "  "))
 }
 
 func (p Picker) unreadable() string {
@@ -99,21 +122,8 @@ func (p Picker) unreadable() string {
 	return "  can't read " + shortenHome(p.listing.dir, p.home) + ": " + reason.Error()
 }
 
-// Hints are the keys the footer offers while the field has focus, as
-// pairs of a key and what it does.
+// Hints are the keys the footer offers while the picker is open, as pairs
+// of a key and what it does.
 func (p Picker) Hints() []string {
-	if p.inList {
-		return []string{"⏎", "open", "←", "parent", "⇥", "pick", "esc", "back"}
-	}
-	hints := []string{"⇥", "next"}
-	if p.Completes() {
-		hints[1] = "complete"
-	}
-	if len(p.rows()) > 0 {
-		hints = append(hints, "⏎", "browse")
-	}
-	if p.showRecents() {
-		hints = append(hints, "^U", "recent")
-	}
-	return hints
+	return []string{"⏎", "use", "↑↓", "move", "→", "open", "←", "parent", "esc", "back"}
 }

@@ -1,16 +1,16 @@
- New agent                                        
- ┌─ Prompt ─────────────────────────────────────┐ 
- │ fix it                                       │ 
- └──────────────────────────────────────────────┘ 
-   Harness      [claude]  codex   agy   cursor    
-   Name         Fix it                            
- ▶ Directory    ~/code/nope/deeper                
-                nothing in ~/code matches nope    
+ Choose a directory                               
+                                                  
+   ~/code/nope/deeper                             
+                                                  
+   nothing in ~/code matches nope                 
                                                   
                                                   
-   Rex session  [work]  side projects  …          
-   Model        [default]  fable   opus  …        
-   Effort       [default]  low   medium   high  … 
-   Permissions  [default]  acceptEdits   auto  …  
-   [ Start ]                                      
- ⇥ next  ^S start  ^O start & show  esc cancel    
+                                                  
+                                                  
+                                                  
+                                                  
+                                                  
+                                                  
+                                                  
+                                                  
+ ⏎ use  ↑↓ move  → open  ← parent  esc back       

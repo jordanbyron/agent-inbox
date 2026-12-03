@@ -12,7 +12,6 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/dirpicker"
-	"github.com/jordanbyron/agent-inbox/internal/editor"
 )
 
 const home = "/home"
@@ -64,15 +63,18 @@ type driver struct {
 	p dirpicker.Picker
 }
 
-func open(t *testing.T, start string, recents ...string) *driver {
+// field returns a picker on start, closed as the form first shows it.
+func field(t *testing.T, start string, recents ...string) *driver {
 	t.Helper()
-	d := &driver{t: t, p: dirpicker.New(start, home, recents, newTree())}
-	d.sync()
-	return d
+	return &driver{t: t, p: dirpicker.New(start, home, recents, newTree())}
 }
 
-func (d *driver) sync() {
-	d.run(d.p.Sync(true))
+// open returns a picker on start, opened with Enter.
+func open(t *testing.T, start string, recents ...string) *driver {
+	t.Helper()
+	d := field(t, start, recents...)
+	d.press("enter")
+	return d
 }
 
 func (d *driver) run(cmd tea.Cmd) {
@@ -96,7 +98,7 @@ func (d *driver) press(keys ...string) bool {
 			text = k
 		}
 		handled = d.p.Press(k, text)
-		d.sync()
+		d.run(d.p.Sync())
 	}
 	return handled
 }
@@ -108,15 +110,26 @@ func (d *driver) typing(text string) *driver {
 	return d
 }
 
-func (d *driver) text() string {
-	return strings.TrimSpace(ansi.Strip(d.p.Row(60, editor.Paint{})))
-}
-
-// rows folds the padding, so "▶ app/   git" reads "▶ app/ git".
-func (d *driver) rows() []string {
+func (d *driver) lines() []string {
 	var out []string
 	for _, line := range d.p.Lines(60, 20) {
 		out = append(out, strings.Join(strings.Fields(ansi.Strip(line)), " "))
+	}
+	return out
+}
+
+// text is the path being typed, on the picker's third line.
+func (d *driver) text() string {
+	return d.lines()[2]
+}
+
+// rows fold the padding, so "▶ app/   git" reads "▶ app/ git".
+func (d *driver) rows() []string {
+	var out []string
+	for _, line := range d.lines()[4:] {
+		if line != "" {
+			out = append(out, line)
+		}
 	}
 	return out
 }
@@ -131,45 +144,45 @@ func TestRows(t *testing.T) {
 		want    []string
 	}{
 		{
-			name: "browsing lists .. then the directories sorted, case aside, without hidden ones", start: "/home/code",
-			want: []string{"..", "app/ git", "Apricot/", "bap/", "zapp/"},
+			name: "browsing highlights . then lists the directories sorted, case aside, without hidden ones", start: "/home/code",
+			want: []string{"▶ . this directory", "app/ git", "Apricot/", "bap/", "zapp/"},
 		},
 		{
-			name: "a fragment puts prefix matches before substring ones and highlights the first", start: "/home/code", typed: "/ap",
-			want: []string{"› app/ git", "Apricot/", "bap/", "zapp/"},
+			name: ". says when the directory is a repository", start: "/home/code/app",
+			want: []string{"▶ . this directory git", "src/"},
 		},
 		{
-			name: "a fragment matches whatever its case", start: "/home/code", typed: "/APR",
-			want: []string{"› Apricot/"},
+			name: "a fragment puts prefix matches before substring ones and highlights the first", start: "/home/code", typed: "ap",
+			want: []string{"▶ app/ git", "Apricot/", "bap/", "zapp/"},
 		},
 		{
-			name: "a fragment starting with a dot shows hidden directories", start: "/home/code", typed: "/.",
-			want: []string{"› .cache/"},
+			name: "a fragment matches whatever its case", start: "/home/code", typed: "APR",
+			want: []string{"▶ Apricot/"},
 		},
 		{
-			name: "the root has no ..", start: "/",
-			want: []string{"home/"},
+			name: "a fragment starting with a dot shows hidden directories", start: "/home/code", typed: ".",
+			want: []string{"▶ .cache/"},
 		},
 		{
 			name: "a directory that cannot be read says so", start: "/home/secret",
 			want: []string{"can't read ~/secret: permission denied"},
 		},
 		{
-			name: "a path that does not exist filters its deepest existing directory", start: "/home/code", typed: "/zz/y",
+			name: "a path that does not exist filters its deepest existing directory", start: "/home/code", typed: "zz/y",
 			want: []string{"nothing in ~/code matches zz"},
 		},
 		{
 			name: "recents come first under a heading, skipping missing ones", start: "/home/code",
 			recents: []string{"/home/notes", "/gone", "/home/code/app"},
-			want:    []string{"recent", "~/notes", "~/code/app git", "..", "app/ git", "Apricot/", "bap/", "zapp/"},
+			want:    []string{"recent", "~/notes", "~/code/app git", "▶ . this directory", "app/ git", "Apricot/", "bap/", "zapp/"},
 		},
 		{
 			name: "recents stop at five", start: "/home/notes", recents: many,
-			want: []string{"recent", "~/code/zapp", "~/code/bap", "~/code/Apricot", "~/code/app git", "~/notes", ".."},
+			want: []string{"recent", "~/code/zapp", "~/code/bap", "~/code/Apricot", "~/code/app git", "~/notes", "▶ . this directory"},
 		},
 		{
-			name: "recents go once the text changes", start: "/home/code", recents: []string{"/home/notes"}, typed: "/",
-			want: []string{"..", "app/ git", "Apricot/", "bap/", "zapp/"},
+			name: "recents go once the text changes", start: "/home/code", recents: []string{"/home/notes"}, typed: "a",
+			want: []string{"▶ app/ git", "Apricot/", "bap/", "zapp/"},
 		},
 	}
 	for _, tc := range cases {
@@ -180,129 +193,156 @@ func TestRows(t *testing.T) {
 	}
 }
 
-func TestBrowsing(t *testing.T) {
-	t.Run("Enter descends into a row and highlights its first directory", func(t *testing.T) {
-		d := open(t, "/home/code")
-		d.press("enter", "down", "enter")
-		require.Equal(t, "~/code/app/", d.text())
-		require.Equal(t, []string{"..", "▶ src/"}, d.rows())
-		require.Equal(t, "/home/code/app", d.p.Dir())
+func TestOpening(t *testing.T) {
+	t.Run("Enter opens on the directory, ready to type a name in it", func(t *testing.T) {
+		d := field(t, "/home/code")
+		require.True(t, d.press("enter"))
+		require.True(t, d.p.IsOpen())
+		require.Equal(t, "~/code/", d.text())
 	})
 
-	t.Run("Right descends as Enter does", func(t *testing.T) {
-		d := open(t, "/home/code")
-		d.press("enter", "down", "down", "right")
-		require.Equal(t, "~/code/Apricot/", d.text())
+	t.Run("typing opens it with the typing in", func(t *testing.T) {
+		d := field(t, "/home/code").typing("ap")
+		require.True(t, d.p.IsOpen())
+		require.Equal(t, "~/code/ap", d.text())
 	})
 
-	t.Run("Left goes to the parent and highlights the directory it left", func(t *testing.T) {
-		d := open(t, "/home/code/app")
-		d.press("enter", "left")
+	t.Run("Backspace opens it on the parent", func(t *testing.T) {
+		d := field(t, "/home/code/app")
+		d.press("backspace")
 		require.Equal(t, "~/code/", d.text())
 		require.Contains(t, d.rows(), "▶ app/ git")
 	})
 
-	t.Run("Enter on .. goes to the parent", func(t *testing.T) {
+	t.Run("a paste opens it", func(t *testing.T) {
+		d := field(t, "/home/code")
+		d.p.Paste("/home/notes\n")
+		require.True(t, d.p.IsOpen())
+	})
+
+	cases := []string{"up", "down", "left", "right", "tab", "shift+tab", "esc", "ctrl+s"}
+	for _, key := range cases {
+		t.Run(key+" is the form's", func(t *testing.T) {
+			d := field(t, "/home/code")
+			require.False(t, d.press(key))
+			require.False(t, d.p.IsOpen())
+		})
+	}
+}
+
+func TestChoosing(t *testing.T) {
+	t.Run("Enter right away keeps the directory", func(t *testing.T) {
 		d := open(t, "/home/code")
-		d.press("enter", "enter")
-		require.Equal(t, "~/", d.text())
-		require.Contains(t, d.rows(), "▶ code/")
+		d.press("enter")
+		require.False(t, d.p.IsOpen())
+		require.Equal(t, "/home/code", d.p.Dir())
+	})
+
+	t.Run("Enter takes the highlighted directory", func(t *testing.T) {
+		d := open(t, "/home/code")
+		d.press("down", "down", "enter")
+		require.False(t, d.p.IsOpen())
+		require.Equal(t, "/home/code/Apricot", d.p.Dir())
+	})
+
+	t.Run("Enter takes a fragment's first match", func(t *testing.T) {
+		d := open(t, "/home/code").typing("apr")
+		d.press("enter")
+		require.Equal(t, "/home/code/Apricot", d.p.Dir())
+	})
+
+	t.Run("Enter takes a recent", func(t *testing.T) {
+		d := open(t, "/home/code", "/home/notes")
+		d.press("up", "enter")
+		require.Equal(t, "/home/notes", d.p.Dir())
+	})
+
+	t.Run("Enter with nothing matching stays open", func(t *testing.T) {
+		d := open(t, "/home/code").typing("zzz")
+		d.press("enter")
+		require.True(t, d.p.IsOpen())
+		require.Equal(t, "/home/code", d.p.Dir())
+	})
+
+	t.Run("Esc closes it on the directory it had", func(t *testing.T) {
+		d := open(t, "/home/code")
+		d.press("down", "right", "esc")
+		require.False(t, d.p.IsOpen())
+		require.Equal(t, "/home/code", d.p.Dir())
+	})
+
+	t.Run("Dir does not follow browsing", func(t *testing.T) {
+		d := open(t, "/home/code")
+		d.press("down", "right")
+		require.Equal(t, "/home/code", d.p.Dir())
+	})
+
+	t.Run("it opens again on what was chosen", func(t *testing.T) {
+		d := open(t, "/home/code")
+		d.press("down", "enter", "enter")
+		require.Equal(t, "~/code/app/", d.text())
+	})
+}
+
+func TestBrowsing(t *testing.T) {
+	t.Run("Right goes into a row and highlights .", func(t *testing.T) {
+		d := open(t, "/home/code")
+		d.press("down", "right")
+		require.Equal(t, "~/code/app/", d.text())
+		require.Equal(t, []string{"▶ . this directory git", "src/"}, d.rows())
+	})
+
+	t.Run("Tab goes in as Right does, completing a fragment", func(t *testing.T) {
+		d := open(t, "/home/code").typing("apr")
+		d.press("tab")
+		require.Equal(t, "~/code/Apricot/", d.text())
+	})
+
+	t.Run("Right on . stays put", func(t *testing.T) {
+		d := open(t, "/home/code")
+		d.press("right")
+		require.Equal(t, "~/code/", d.text())
+	})
+
+	t.Run("Left goes to the parent and highlights the directory it left", func(t *testing.T) {
+		d := open(t, "/home/code/app")
+		d.press("left")
+		require.Equal(t, "~/code/", d.text())
+		require.Contains(t, d.rows(), "▶ app/ git")
+	})
+
+	t.Run("Left at the root stays there", func(t *testing.T) {
+		d := open(t, "/")
+		d.press("left")
+		require.Equal(t, "/", d.text())
 	})
 
 	t.Run("Backspace after a slash goes to the parent", func(t *testing.T) {
-		d := open(t, "/home/code/app").typing("/")
+		d := open(t, "/home/code/app")
 		d.press("backspace")
 		require.Equal(t, "~/code/", d.text())
 	})
 
 	t.Run("Backspace in a fragment deletes as usual", func(t *testing.T) {
-		d := open(t, "/home/code").typing("/ap")
+		d := open(t, "/home/code").typing("ap")
 		d.press("backspace")
 		require.Equal(t, "~/code/a", d.text())
 	})
 
-	t.Run("Enter opens the list and Up from its top leaves it", func(t *testing.T) {
+	t.Run("Up and Down stop at the ends", func(t *testing.T) {
 		d := open(t, "/home/code")
-		d.press("enter")
-		require.True(t, d.p.InList())
-		require.Equal(t, "▶ ..", d.rows()[0])
-		d.press("down", "up", "up")
-		require.False(t, d.p.InList())
+		d.press("up")
+		require.Equal(t, "▶ . this directory", d.rows()[0])
+		d.press("down", "down", "down", "down", "down", "down")
+		require.Equal(t, "▶ zapp/", d.rows()[4])
 	})
 
-	t.Run("Up and Down from the text are the form's", func(t *testing.T) {
+	t.Run("typing again highlights the first match", func(t *testing.T) {
 		d := open(t, "/home/code")
-		require.False(t, d.press("down"))
-		require.False(t, d.press("up"))
-		require.False(t, d.p.InList())
+		d.press("down", "down", "down")
+		d.typing("z")
+		require.Equal(t, "▶ zapp/", d.rows()[0])
 	})
-
-	t.Run("Enter with nothing to list is the form's", func(t *testing.T) {
-		d := open(t, "/home/code").typing("/zzz")
-		require.False(t, d.press("enter"))
-	})
-
-	t.Run("typing in the list goes back to the text", func(t *testing.T) {
-		d := open(t, "/home/code")
-		d.press("enter", "/", "b")
-		require.False(t, d.p.InList())
-		require.Equal(t, "~/code/b", d.text())
-	})
-}
-
-func TestTab(t *testing.T) {
-	t.Run("completes a fragment to the highlighted row", func(t *testing.T) {
-		d := open(t, "/home/code").typing("/apr")
-		require.True(t, d.p.Completes())
-		require.True(t, d.press("tab"))
-		require.Equal(t, "~/code/Apricot/", d.text())
-	})
-
-	t.Run("moves on with no fragment and nothing highlighted", func(t *testing.T) {
-		d := open(t, "/home/code")
-		require.False(t, d.p.Completes())
-		require.False(t, d.press("tab"))
-	})
-
-	t.Run("takes the highlighted row from the list", func(t *testing.T) {
-		d := open(t, "/home/code")
-		require.True(t, d.press("enter", "down", "tab"))
-		require.Equal(t, "~/code/app/", d.text())
-		require.False(t, d.p.InList())
-		require.False(t, d.press("tab"))
-	})
-}
-
-func TestCtrlU(t *testing.T) {
-	t.Run("jumps to the recents", func(t *testing.T) {
-		d := open(t, "/home/code", "/home/notes")
-		d.press("enter", "down", "ctrl+u")
-		require.Equal(t, "▶ ~/notes", d.rows()[1])
-		require.False(t, d.press("enter"), "Enter on a recent is the form's, to move on")
-		require.Equal(t, "~/notes/", d.text())
-		require.False(t, d.p.InList())
-	})
-
-	t.Run("Right browses into a recent", func(t *testing.T) {
-		d := open(t, "/home/code", "/home/notes")
-		d.press("ctrl+u", "right")
-		require.Equal(t, "~/notes/", d.text())
-		require.True(t, d.p.InList())
-	})
-
-	t.Run("clears the text with no recents to show", func(t *testing.T) {
-		d := open(t, "/home/code")
-		d.press("ctrl+u")
-		require.Empty(t, d.text())
-	})
-}
-
-func TestEscape(t *testing.T) {
-	d := open(t, "/home/code")
-	d.press("enter")
-	require.True(t, d.press("esc"))
-	require.False(t, d.p.InList())
-	require.False(t, d.press("esc"), "Esc from the text is the form's")
 }
 
 func TestTypingAWholePath(t *testing.T) {
@@ -311,8 +351,8 @@ func TestTypingAWholePath(t *testing.T) {
 		typed string
 		want  string
 	}{
-		{"// starts over at the root", "//", "/"},
-		{"/~ starts over at home", "/~", "~"},
+		{"/ starts over at the root", "/", "/"},
+		{"~ starts over at home", "~", "~"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -327,8 +367,9 @@ func TestTypingAWholePath(t *testing.T) {
 	})
 
 	t.Run("a pasted name is typed in", func(t *testing.T) {
-		d := open(t, "/home/code").typing("/")
+		d := open(t, "/home/code")
 		d.p.Paste("app")
+		d.press("enter")
 		require.Equal(t, "/home/code/app", d.p.Dir())
 	})
 }
@@ -337,17 +378,18 @@ func TestARelativePathIsFromTheStart(t *testing.T) {
 	d := open(t, "/home/code")
 	d.press("ctrl+u")
 	d.typing("app/src")
+	d.press("enter")
 	require.Equal(t, filepath.Join("/home/code", "app", "src"), d.p.Dir())
 }
 
 func TestAStaleReadIsIgnored(t *testing.T) {
 	d := open(t, "/home/code")
-	for _, k := range []string{"/", "a", "p", "p"} {
+	for _, k := range []string{"a", "p", "p"} {
 		d.p.Press(k, k)
 	}
-	stale := d.p.Sync(true)
+	stale := d.p.Sync()
 	d.press("backspace", "backspace", "backspace")
 	require.Equal(t, "~/code/", d.text())
 	d.run(stale)
-	require.Equal(t, []string{"..", "app/ git", "Apricot/", "bap/", "zapp/"}, d.rows())
+	require.Equal(t, []string{"▶ . this directory", "app/ git", "Apricot/", "bap/", "zapp/"}, d.rows())
 }

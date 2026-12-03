@@ -61,6 +61,7 @@ type entry struct {
 type listed struct {
 	path    string
 	dir     string
+	repo    bool
 	entries []entry
 	err     error
 }
@@ -73,7 +74,7 @@ func read(dirs FS, path string) tea.Cmd {
 		for {
 			names, err := dirs.Subdirs(dir)
 			if err == nil {
-				return listed{path: path, dir: dir, entries: entries(dirs, dir, names)}
+				return listed{path: path, dir: dir, repo: dirs.IsRepo(dir), entries: entries(dirs, dir, names)}
 			}
 			if !errors.Is(err, fs.ErrNotExist) || dir == filepath.Dir(dir) {
 				return listed{path: path, dir: dir, err: err}

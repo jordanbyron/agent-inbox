@@ -76,7 +76,11 @@ var frames = []struct {
 		toDirectory(s)
 		s.press("enter", "left")
 	}},
-	{name: "dir_recents", configure: recents, drive: toDirectory},
+	{name: "dir_closed", configure: projects, drive: toDirectory},
+	{name: "dir_recents", configure: recents, drive: func(s *screen) {
+		toDirectory(s)
+		s.press("enter")
+	}},
 	{name: "dir_filter", configure: projects, drive: func(s *screen) {
 		toDirectory(s)
 		s.press("ctrl+u").typing("~/code/t")

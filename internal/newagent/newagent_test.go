@@ -162,10 +162,10 @@ func TestWorktreeFollowsTheDirectory(t *testing.T) {
 	require.Equal(t, "Directory", s.focusedLabel())
 	require.Contains(t, s.lineWith("Worktree"), "[yes]")
 
-	s.press("ctrl+u").typing("~/notes")
+	s.press("ctrl+u").typing("~/notes").press("enter")
 	require.Empty(t, s.lineWith("Worktree"), "~/notes is not a git repository")
 
-	s.press("ctrl+u").typing("~/code/site")
+	s.press("ctrl+u").typing("~/code/site").press("enter")
 	require.Contains(t, s.lineWith("Worktree"), "[yes]")
 	s.press("tab", "tab", "tab", "tab", "tab", "h")
 	require.Contains(t, s.lineWith("Worktree"), "[no]")
@@ -193,8 +193,7 @@ func TestFocusStaysOnTheFormWhenWorktreeGoes(t *testing.T) {
 	s.repos[s.dir] = false
 	s.press("shift+tab", "shift+tab", "shift+tab", "shift+tab", "shift+tab")
 	require.Equal(t, "Directory", s.focusedLabel())
-	s.typing("/")
-	s.press("shift+tab")
+	s.press("enter", "esc", "shift+tab")
 	require.Equal(t, "Name", s.focusedLabel())
 }
 
@@ -215,55 +214,71 @@ func TestDirectory(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newScreen(t, 100, 30).typing("do it").press("tab", "tab", "tab", "ctrl+u").typing(tc.typed)
-			s.press("ctrl+s")
+			s.press("enter", "ctrl+s")
 			require.Equal(t, tc.want(s), s.result().Dir)
 		})
 	}
 }
 
-func TestDirectoryList(t *testing.T) {
-	t.Run("opens while Directory has focus", func(t *testing.T) {
+func TestDirectoryPicker(t *testing.T) {
+	const title = "Choose a directory"
+
+	t.Run("opens on Enter and Esc closes it on the directory it had", func(t *testing.T) {
 		s := newScreen(t, 100, 30).press("tab", "tab", "tab")
-		require.Contains(t, s.frame(), "  ..")
-		s.press("tab")
-		require.NotContains(t, s.frame(), "  ..")
+		require.NotContains(t, s.frame(), title)
+		require.Contains(t, s.footer(), "⏎ browse")
+		s.press("enter")
+		require.Contains(t, s.frame(), title)
+		s.press("left", "esc")
+		require.NotContains(t, s.frame(), title)
+		require.Equal(t, "Directory", s.focusedLabel())
+		require.Contains(t, s.lineWith("Directory"), "~/code/app")
 	})
 
-	t.Run("Tab completes a fragment, then moves on", func(t *testing.T) {
-		s := newScreen(t, 100, 30)
-		s.mkdir("src/apple", "src/banana")
-		s.press("tab", "tab", "tab", "ctrl+u").typing("~/src/b").press("tab")
-		require.Contains(t, s.lineWith("Directory"), "~/src/banana/")
-		require.Contains(t, s.footer(), "⇥ next")
-		s.press("tab")
+	t.Run("typing on the field opens it with the typing in", func(t *testing.T) {
+		s := newScreen(t, 100, 30).press("tab", "tab", "tab").typing("s")
+		require.Contains(t, s.frame(), title)
+		require.Contains(t, s.frame(), "~/code/app/s")
+	})
+
+	t.Run("arrow keys pass over the field without opening it", func(t *testing.T) {
+		s := newScreen(t, 100, 30).press("tab", "tab", "tab", "left", "right")
+		require.NotContains(t, s.frame(), title)
+		s.press("down")
 		require.Equal(t, "Rex", s.focusedLabel())
 	})
 
-	t.Run("Worktree follows the directory browsed to", func(t *testing.T) {
+	t.Run("Enter takes the highlighted directory, and Worktree follows it", func(t *testing.T) {
 		s := newScreen(t, 100, 30).typing("do it").press("tab", "tab", "tab")
-		s.press("enter", "left")
-		require.Contains(t, s.lineWith("Directory"), "~/code/")
+		s.press("enter", "left", "up", "enter")
+		require.NotContains(t, s.frame(), title)
+		require.Contains(t, s.lineWith("Directory"), "~/code")
 		require.Empty(t, s.lineWith("Worktree"), "~/code is not a git repository")
-		s.press("down", "enter")
-		require.Contains(t, s.lineWith("Directory"), "~/code/site/")
+		s.press("enter", "down", "down", "enter")
+		require.Contains(t, s.lineWith("Directory"), "~/code/site")
 		require.Contains(t, s.lineWith("Worktree"), "[yes]")
 		s.press("ctrl+s")
 		require.Equal(t, filepath.Join(s.home, "code", "site"), s.result().Dir)
 	})
 
-	t.Run("Enter on a recent takes it and moves on", func(t *testing.T) {
-		s := newScreen(t, 100, 30, recents).typing("do it").press("tab", "tab", "tab", "enter", "down", "enter")
-		require.Equal(t, "Rex", s.focusedLabel())
+	t.Run("Enter on a recent takes it", func(t *testing.T) {
+		s := newScreen(t, 100, 30, recents).typing("do it").press("tab", "tab", "tab", "enter", "up", "enter")
 		s.press("ctrl+s")
 		require.Equal(t, filepath.Join(s.home, "notes"), s.result().Dir)
 	})
 
-	t.Run("Esc leaves the list before it cancels", func(t *testing.T) {
-		s := newScreen(t, 100, 30).typing("h").press("tab", "tab", "tab", "enter", "esc")
+	t.Run("Esc and Ctrl-S stay in the picker", func(t *testing.T) {
+		s := newScreen(t, 100, 30).typing("h").press("tab", "tab", "tab", "enter", "ctrl+s")
+		require.False(t, s.quit)
+		s.press("esc")
 		require.Contains(t, s.frame(), "New agent")
-		require.Contains(t, s.footer(), "esc cancel")
 		s.press("esc")
 		require.Contains(t, s.frame(), "Discard this prompt? (y/n)")
+	})
+
+	t.Run("Ctrl-C quits from the picker", func(t *testing.T) {
+		s := newScreen(t, 100, 30).press("tab", "tab", "tab", "enter", "ctrl+c")
+		require.True(t, s.quit)
 	})
 }
 
@@ -277,7 +292,7 @@ func TestStartRefusesAnEmptyPrompt(t *testing.T) {
 }
 
 func TestStartRefusesAMissingDirectory(t *testing.T) {
-	s := newScreen(t, 100, 30).typing("do it").press("tab", "tab", "tab", "ctrl+u").typing("/nope/nowhere")
+	s := newScreen(t, 100, 30, func(s *screen) { s.opts.Dir = "/nope/nowhere" }).typing("do it")
 	s.press("ctrl+s")
 	require.Contains(t, s.footer(), "no such directory: /nope/nowhere")
 	require.Equal(t, "Directory", s.focusedLabel())
@@ -449,7 +464,7 @@ func TestDroppingFiles(t *testing.T) {
 	t.Run("types a dropped path into a one-line field", func(t *testing.T) {
 		s := newScreen(t, 100, 30).typing("do it").press("tab", "tab", "tab", "ctrl+u")
 		s.paste(s.home + "/notes")
-		s.press("ctrl+s")
+		s.press("enter", "ctrl+s")
 		require.Equal(t, filepath.Join(s.home, "notes"), s.result().Dir)
 	})
 }

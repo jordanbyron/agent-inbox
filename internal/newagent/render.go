@@ -19,8 +19,6 @@ const (
 	minPromptRows = 3
 	maxPromptRows = 10
 	menuRows      = 6
-	maxListRows   = 8
-	minListRows   = 3
 	maxNameWidth  = 36
 	placeholder   = "What should this agent do?"
 )
@@ -52,8 +50,10 @@ func (m Model) render() string {
 	if m.width <= 0 || m.height <= 0 {
 		return ""
 	}
-	listRows := m.listRows()
-	rows, gaps := m.promptLayout(listRows)
+	if m.dir.IsOpen() {
+		return m.screen(m.dir.Lines(m.width, m.height-1))
+	}
+	rows, gaps := m.promptLayout()
 	lines := []string{m.title()}
 	if gaps > 1 {
 		lines = append(lines, "")
@@ -65,10 +65,12 @@ func (m Model) render() string {
 	}
 	for _, key := range m.fields()[1:] {
 		lines = append(lines, m.fieldLine(key))
-		if key == fieldDir {
-			lines = append(lines, m.dirList(listRows)...)
-		}
 	}
+	return m.screen(lines)
+}
+
+// screen fits lines to the layer above the footer.
+func (m Model) screen(lines []string) string {
 	body := m.height - 1
 	lines = lines[:min(len(lines), body)]
 	for len(lines) < body {
@@ -80,34 +82,13 @@ func (m Model) render() string {
 	return strings.Join(append(lines, m.footer()), "\n")
 }
 
-// promptLayout shares out the rows the fields and the directory list leave:
-// first a gap under the prompt, then one under the title, then the rest to
-// the prompt as it grows.
-func (m Model) promptLayout(listRows int) (rows, gaps int) {
-	spare := m.height - 4 - (len(m.fields()) - 1) - minPromptRows - listRows
+// promptLayout shares out the rows the fields leave: first a gap under the
+// prompt, then one under the title, then the rest to the prompt as it grows.
+func (m Model) promptLayout() (rows, gaps int) {
+	spare := m.height - 4 - (len(m.fields()) - 1) - minPromptRows
 	gaps = min(max(spare, 0), 2)
 	limit := max(min(minPromptRows+spare-gaps, maxPromptRows), 1)
 	return min(max(m.prompt.Rows(m.promptWidth()), minPromptRows), limit), gaps
-}
-
-// listRows keeps the list's height steady while it filters, and on a short
-// layer takes rows from the prompt to keep a few.
-func (m Model) listRows() int {
-	if m.focus != fieldDir {
-		return 0
-	}
-	room := m.height - 1 - (1 + 2 + len(m.fields()) - 1)
-	return max(min(maxListRows, room-minPromptRows), min(minListRows, room-1), 0)
-}
-
-func (m Model) dirList(rows int) []string {
-	indent := strings.Repeat(" ", valueColumn-2)
-	list := m.dir.Lines(max(m.width-len(indent)-1, 1), rows)
-	out := make([]string, rows)
-	for i, line := range list {
-		out[i] = indent + line
-	}
-	return out
 }
 
 func (m Model) promptWidth() int {
@@ -244,7 +225,7 @@ func (m Model) fieldValue(key fieldKey, width int) string {
 		}
 		return m.name.Row(width, paint)
 	case fieldDir:
-		return m.dir.Row(width, paint)
+		return m.dir.Row(width, focused)
 	default:
 		return choiceRow(m.choices[key], width, focused)
 	}
@@ -307,6 +288,8 @@ func (m Model) footer() string {
 		text = m.hints("y", "trust & start", "n", "start without", "esc", "keep editing")
 	case m.problem != "":
 		text = theme.Red.Render(m.problem)
+	case m.dir.IsOpen():
+		text = m.hints(m.dir.Hints()...)
 	case len(m.menu()) > 0:
 		text = m.hints("↑↓", "choose", "⇥ ⏎", "pick", "esc", "close")
 	default:
@@ -316,15 +299,10 @@ func (m Model) footer() string {
 }
 
 func (m Model) keyHints() string {
-	if m.focus == fieldDir {
-		pairs := append(m.dir.Hints(), "^S", "start", "^O", "start & show")
-		if !m.dir.InList() {
-			pairs = append(pairs, "esc", "cancel")
-		}
-		return m.hints(pairs...)
-	}
 	var pairs []string
 	switch {
+	case m.focus == fieldDir:
+		pairs = []string{"⏎", "browse"}
 	case m.focus == fieldStart:
 		pairs = []string{"⏎", "start"}
 	case m.focus == fieldPrompt:

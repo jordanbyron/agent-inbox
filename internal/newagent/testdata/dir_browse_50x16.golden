@@ -1,16 +1,16 @@
- New agent                                        
- ┌─ Prompt ─────────────────────────────────────┐ 
- │ fix it                                       │ 
- └──────────────────────────────────────────────┘ 
-   Harness      [claude]  codex   agy   cursor    
-   Name         Fix it                            
- ▶ Directory    ~/code/                           
-                ..                                
-                agent-inbox/  git                 
-              ▶ app/          git         +3 more 
-   Rex session  [work]  side projects  …          
-   Model        [default]  fable   opus  …        
-   Effort       [default]  low   medium   high  … 
-   Permissions  [default]  acceptEdits   auto  …  
-   [ Start ]                                      
- ⏎ open  ← parent  ⇥ pick  esc back  ^S start     
+ Choose a directory                               
+                                                  
+   ~/code/                                        
+                                                  
+   .             this directory                   
+   agent-inbox/  git                              
+ ▶ app/          git                              
+   Notebook/                                      
+   site/         git                              
+   tria/                                          
+                                                  
+                                                  
+                                                  
+                                                  
+                                                  
+ ⏎ use  ↑↓ move  → open  ← parent  esc back       

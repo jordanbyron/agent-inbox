@@ -25,6 +25,13 @@ func (m *Model) press(msg tea.KeyPressMsg) tea.Cmd {
 		return m.pressTrust(key)
 	}
 	m.problem = ""
+	if m.dir.IsOpen() {
+		if key == "ctrl+c" {
+			return tea.Quit
+		}
+		m.dir.Press(key, msg.Text)
+		return nil
+	}
 	before, hadQuery := m.menuQuery()
 	if m.pressMenu(key) || (m.focus == fieldDir && m.dir.Press(key, msg.Text)) {
 		return nil

@@ -1,30 +1,30 @@
- New agent                                                                                          
+ Choose a directory                                                                                 
                                                                                                     
- ┌─ Prompt ───────────────────────────────────────────────────────────────────────────────────────┐ 
- │ fix it                                                                                         │ 
- │                                                                                                │ 
- │                                                                                                │ 
- └────────────────────────────────────────────────────────────────────────────────────────────────┘ 
+   ~/code/app/                                                                                      
                                                                                                     
-   Harness      [claude]  codex   agy   cursor                                                      
-   Name         Fix it                                                                              
- ▶ Directory    ~/code/app                                                                          
-                recent                                                                              
-                ~/code/agent-inbox  git                                                             
-                ~/notes                                                                             
-                ..                                                                                  
-                docs/                                                                               
-                src/                                                                                
-                                                                                                    
-                                                                                                    
-   Rex session  [work]  side projects   new session                                                 
-   Model        [default]  fable   opus   sonnet   haiku                                            
-   Effort       [default]  low   medium   high   xhigh   max                                        
-   Permissions  [default]  acceptEdits   auto   plan   bypassPermissions                            
-   Worktree      no  [yes]                                                                          
-   [ Start ]                                                                                        
+   recent                                                                                           
+   ~/code/agent-inbox  git                                                                          
+   ~/notes                                                                                          
+ ▶ .                   this directory  git                                                          
+   docs/                                                                                            
+   src/                                                                                             
                                                                                                     
                                                                                                     
                                                                                                     
                                                                                                     
- ⇥ next  ⏎ browse  ^U recent  ^S start  ^O start & show  esc cancel                                 
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+ ⏎ use  ↑↓ move  → open  ← parent  esc back                                                         
