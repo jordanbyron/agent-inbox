@@ -46,26 +46,25 @@ func (s *screen) check() *screen {
 	return s
 }
 
-func TestUpgradePill(t *testing.T) {
+func TestRelaunchOnInstall(t *testing.T) {
 	installed := "v0.2.0"
 	s := upgraded(t, 100, 30, &installed)
 
-	t.Run("the running version shows no pill, and R does nothing", func(t *testing.T) {
+	t.Run("the running version stays", func(t *testing.T) {
 		s.check()
-		require.NotContains(t, s.frame(), "relaunch")
-		s.press("R")
 		require.False(t, s.model.Relaunching())
-		require.Nil(t, s.last)
 	})
 
-	t.Run("another one installed offers a relaunch", func(t *testing.T) {
+	t.Run("another one installed waits while a dialog is open", func(t *testing.T) {
 		installed = "v0.3.0"
+		s.press("?")
 		s.check()
-		require.Contains(t, s.frame(), "✓ agent-inbox v0.3.0 installed   R relaunch")
+		require.False(t, s.model.Relaunching())
+		s.press("esc")
 	})
 
-	t.Run("R quits to relaunch", func(t *testing.T) {
-		s.press("R")
+	t.Run("then quits to relaunch once the list is idle", func(t *testing.T) {
+		s.check()
 		require.True(t, s.model.Relaunching())
 		require.IsType(t, tea.QuitMsg{}, s.last())
 	})
@@ -112,7 +111,7 @@ func TestReleasePill(t *testing.T) {
 		s.clock = s.clock.Add(5 * time.Second)
 	})
 
-	t.Run("U upgrades, then offers a relaunch at once", func(t *testing.T) {
+	t.Run("U upgrades, then relaunches at once", func(t *testing.T) {
 		s.send(keyPress("U"))
 		require.Contains(t, s.frame(), "↑ Upgrading agent-inbox to v0.3.0… │")
 		require.NotContains(t, s.header(), "upgrading")
@@ -120,16 +119,13 @@ func TestReleasePill(t *testing.T) {
 		s.send(s.last()) // the upgrade
 		s.send(s.last()) // the check of what is installed
 		require.Equal(t, 2, upgrades)
-		require.Contains(t, s.frame(), "✓ agent-inbox v0.3.0 installed   R relaunch")
-		require.NotContains(t, s.frame(), "available")
+		require.True(t, s.model.Relaunching())
+		require.IsType(t, tea.QuitMsg{}, s.last())
 	})
 }
 
 func TestGoldenPill(t *testing.T) {
-	installed := "v0.3.0"
-	golden.Require(t, "pill_100x30", upgraded(t, 100, 30, &installed).check().frame())
-	golden.Require(t, "pill_50x30", upgraded(t, 50, 30, &installed).check().frame())
-	installed = "v0.2.0"
+	installed := "v0.2.0"
 	upgrade := func() error { return nil }
 	golden.Require(t, "release_pill_100x30", released(t, 100, 30, "v0.3.0", &installed, upgrade).frame())
 	golden.Require(t, "release_pill_40x30", released(t, 40, 30, "v0.3.0", &installed, upgrade).frame())
