@@ -9,7 +9,6 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
 
-	"github.com/jordanbyron/agent-inbox/internal/snoozetime"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
@@ -105,18 +104,12 @@ func (m *Model) snoozeWith(key string, s triage.Snooze) tea.Cmd {
 }
 
 func (m *Model) snoozeUntil(key, typed string) tea.Cmd {
-	switch strings.ToLower(strings.TrimSpace(typed)) {
-	case "until-woken":
-		return m.snoozeWith(key, triage.SnoozeForWoken())
-	case "until-pr":
-		return m.snoozeWith(key, triage.Snooze{Kind: triage.SnoozeUntilPR})
-	}
-	wake, ok := snoozetime.Parse(typed, m.now())
-	if !ok {
+	s, err := triage.ParseSnooze(typed, m.now())
+	if err != nil {
 		m.say("try 45m, 2h, 3d, 17:00, 5pm, fri, tomorrow, tonight, until-pr or until-woken")
 		return nil
 	}
-	return m.snoozeWith(key, triage.SnoozeFor(wake))
+	return m.snoozeWith(key, s)
 }
 
 type confirmDelete struct {
