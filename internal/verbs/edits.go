@@ -65,9 +65,10 @@ func (in *Inbox) Snooze(ctx context.Context, t Target, s triage.Snooze) (Agent, 
 	return out, watched, err
 }
 
-// Wake ends the family's snooze. On a launched agent with no block, which
-// is a settled row or a closed child, it restores that agent instead, as u
-// does in the list; restored says which happened.
+// Wake ends the family's snooze, reopening its tab if the snooze closed
+// it. On a launched agent with no block that the snooze didn't close, a
+// settled row or a closed child, it restores that agent instead, as u does
+// in the list; restored says which happened.
 func (in *Inbox) Wake(ctx context.Context, t Target) (a Agent, restored bool, err error) {
 	st, target, err := in.target(ctx, t)
 	if err != nil {
@@ -78,7 +79,14 @@ func (in *Inbox) Wake(ctx context.Context, t Target) (a Agent, restored bool, er
 		if err != nil {
 			return Agent{}, false, err
 		}
-		if _, running := all.placeOf(target); !running {
+		_, running := all.placeOf(target)
+		switch {
+		case running:
+		case st.Entries[target.key].Shelved():
+			if _, err := in.restore(ctx, target); err != nil {
+				return Agent{}, false, err
+			}
+		default:
 			a, err := in.restore(ctx, target)
 			return a, err == nil, err
 		}

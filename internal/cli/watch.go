@@ -46,6 +46,11 @@ func newWatchCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			// newInbox, not openInbox, which would start another watcher.
+			reopener, err := newInbox(srv)
+			if err != nil {
+				return err
+			}
 			home, err := os.UserHomeDir()
 			if err != nil {
 				return fmt.Errorf("finding the home directory: %w", err)
@@ -61,6 +66,7 @@ func newWatchCommand() *cobra.Command {
 				Version:  version(),
 				Log:      logger,
 				Deleter:  deleter,
+				Reopener: reopener,
 				Releases: upgrade.GitHub{},
 			})
 		},

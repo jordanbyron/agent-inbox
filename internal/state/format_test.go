@@ -56,6 +56,7 @@ func TestStateFileGolden(t *testing.T) {
 		StateSince:     unixtime.At(halfPast.Add(2 * time.Minute)),
 		PinnedAt:       unixtime.At(halfPast.Add(3 * time.Minute)),
 		SettledAt:      unixtime.At(halfPast.Add(4 * time.Minute)),
+		ShelvedAt:      unixtime.At(halfPast.Add(11 * time.Minute)),
 		AcknowledgedAt: unixtime.At(halfPast.Add(5 * time.Minute)),
 		LastVisitedAt:  unixtime.At(halfPast.Add(6 * time.Minute)),
 		RevivedAt:      unixtime.At(halfPast.Add(7 * time.Minute)),

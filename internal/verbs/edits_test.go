@@ -103,6 +103,27 @@ func TestWakeRestoresASettledAgent(t *testing.T) {
 	require.Equal(t, []string{rex.AgentLabel("a1")}, w.labels(t))
 }
 
+func TestWakeReopensAShelvedAgentAndEndsItsSnooze(t *testing.T) {
+	w := newWorld(t)
+	w.launch(t, "a1", state.Record{SessionID: "s-1"}, false)
+	require.NoError(t, w.store.Update(func(st *state.State) error {
+		st.EditEntry("a1", func(e *triage.Entry) {
+			e.SetSnooze(triage.SnoozeForWoken())
+			e.Shelve(began)
+		})
+		return nil
+	}))
+
+	_, restored, err := w.inbox.Wake(t.Context(), verbs.Target{Key: "a1"})
+
+	require.NoError(t, err)
+	require.False(t, restored, "a shelved agent is woken, not restored")
+	require.Equal(t, []string{rex.AgentLabel("a1")}, w.labels(t))
+	e := w.entry(t, "a1")
+	require.False(t, e.Shelved())
+	require.True(t, e.Snooze.IsZero())
+}
+
 func TestTogglePin(t *testing.T) {
 	w := newWorld(t)
 	w.launch(t, "a1", state.Record{}, true)

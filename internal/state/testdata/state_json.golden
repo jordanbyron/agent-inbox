@@ -38,6 +38,7 @@
       "state_since": 1790000120,
       "pinned_at": 1790000180,
       "settled_at": 1790000240,
+      "shelved_at": 1790000660,
       "acknowledged_at": 1790000300,
       "last_visited_at": 1790000360,
       "revived_at": 1790000420,

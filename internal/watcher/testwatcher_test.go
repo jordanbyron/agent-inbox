@@ -4,11 +4,14 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -218,6 +221,11 @@ type testWatcher struct {
 	done    chan error
 	cfg     config.Config
 	deleter reap.Deleter
+	// reopener answers the watcher's reopens, as verbs.Inbox would.
+	reopener *fakeReopener
+	// beforeClose, when set, runs as the watcher asks Rex to close a tab,
+	// before it closes.
+	beforeClose func()
 	// releases, when set, answers the watcher's asks for the latest release.
 	releases watcher.Releases
 }
@@ -225,7 +233,7 @@ type testWatcher struct {
 func newTestWatcher(t *testing.T) *testWatcher {
 	t.Helper()
 	dir := t.TempDir()
-	return &testWatcher{
+	tw := &testWatcher{
 		t:     t,
 		rex:   rextest.New(rex.Server{HostID: "host"}),
 		gh:    newFakeGH(),
@@ -236,6 +244,75 @@ func newTestWatcher(t *testing.T) *testWatcher {
 		log:   &syncBuffer{},
 		cfg:   config.Default(),
 	}
+	tw.reopener = &fakeReopener{tw: tw}
+	return tw
+}
+
+// hookedRex is the fake Rex with testWatcher.beforeClose run on each close.
+type hookedRex struct {
+	*rextest.Fake
+	tw *testWatcher
+}
+
+func (h hookedRex) CloseWindow(ctx context.Context, sessionID, windowID string) error {
+	if h.tw.beforeClose != nil {
+		h.tw.beforeClose()
+	}
+	return h.Fake.CloseWindow(ctx, sessionID, windowID)
+}
+
+// fakeReopener reopens a shelved agent as verbs.Inbox does: in a new tab
+// carrying its label, with its entry unshelved.
+type fakeReopener struct {
+	tw *testWatcher
+	mu sync.Mutex
+	// failures is how many reopens fail before one succeeds.
+	failures int
+	asked    []string
+	// blocks are the reopened tabs' blocks, by agent.
+	blocks map[string]string
+}
+
+func (r *fakeReopener) Reopen(_ context.Context, key string) error {
+	r.mu.Lock()
+	fail := r.failures > 0
+	r.failures--
+	r.mu.Unlock()
+	if fail {
+		return errors.New("rex refused")
+	}
+	st, err := r.tw.store.Read()
+	if err != nil {
+		return err
+	}
+	session := st.Records[key].RexSession
+	window, err := r.tw.rex.AddWindow(session, st.Records[key].Label())
+	if err != nil {
+		return err
+	}
+	block, err := r.tw.rex.AddBlock(session, window, rex.AgentLabel(key))
+	if err != nil {
+		return err
+	}
+	r.mu.Lock()
+	r.asked = append(r.asked, key)
+	if r.blocks == nil {
+		r.blocks = map[string]string{}
+	}
+	r.blocks[key] = block
+	r.mu.Unlock()
+	return r.tw.store.Update(func(st *state.State) error {
+		st.EditEntry(key, func(e *triage.Entry) { e.Unshelve() })
+		return nil
+	})
+}
+
+// reopened returns the agents reopened so far, in order, and the block
+// each was reopened in.
+func (r *fakeReopener) reopened() ([]string, map[string]string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.Clone(r.asked), maps.Clone(r.blocks)
 }
 
 // start runs the watcher and waits for its first snapshot.
@@ -244,7 +321,7 @@ func (tw *testWatcher) start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	tw.done = make(chan error, 1)
 	opts := watcher.Options{
-		Rex:      tw.rex,
+		Rex:      hookedRex{Fake: tw.rex, tw: tw},
 		GH:       tw.gh,
 		Git:      worktree.ExecGit{},
 		Clock:    tw.clock,
@@ -254,6 +331,7 @@ func (tw *testWatcher) start() {
 		Version:  "v-test",
 		Log:      slog.New(slog.NewTextHandler(tw.log, nil)),
 		Deleter:  tw.deleter,
+		Reopener: tw.reopener,
 		Releases: tw.releases,
 	}
 	go func() { tw.done <- watcher.Run(ctx, opts) }()

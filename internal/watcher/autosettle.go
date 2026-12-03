@@ -9,19 +9,21 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/state"
 )
 
-// settling is a family auto-settle closes: the blocks of its live members,
-// and why.
-type settling struct {
+// closing is a family whose tabs the watcher closes, to settle it or shelve
+// it: the blocks of its live members, and why.
+type closing struct {
 	root   string
 	blocks []string
-	reason string
+	// shelved are the agents to shelve rather than settle once closed.
+	shelved []string
+	reason  string
 }
 
 // toAutoSettle returns every family whose work has landed. Only a launched
 // root can settle its family: a found agent has no start time, so none of
 // its pull requests can be known to be its own.
-func toAutoSettle(agents []sighting, st *state.State, now time.Time) []settling {
-	var out []settling
+func toAutoSettle(agents []sighting, st *state.State, now time.Time) []closing {
+	var out []closing
 	for _, fam := range families(agents, st) {
 		members := fam.members()
 		root := fam.root
@@ -47,7 +49,7 @@ func toAutoSettle(agents []sighting, st *state.State, now time.Time) []settling 
 		if !tf.ShouldAutoSettle(now, shown) {
 			continue
 		}
-		out = append(out, settling{root: root.key, blocks: blocks, reason: "its pull requests resolved: " + resolved(prs)})
+		out = append(out, closing{root: root.key, blocks: blocks, reason: "its pull requests resolved: " + resolved(prs)})
 	}
 	return out
 }

@@ -88,3 +88,5 @@ func ShortenTimeouts(t *testing.T, d time.Duration) {
 }
 
 const ServerProbes = serverProbes
+
+const ReopenRetryAfter = reopenRetryAfter

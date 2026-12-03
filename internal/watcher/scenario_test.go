@@ -246,8 +246,21 @@ func TestSnoozeUntilPRWakesOnPRChanges(t *testing.T) {
 		})
 	}
 
+	// Each snooze closes the idle tab, and each wake reopens it, where the
+	// resumed agent reports idle again.
+	snoozeAndShelve := func() {
+		snoozePR()
+		tw.waitSection("a1", snoozed)
+		require.Eventually(t, func() bool { return tw.state().Entries["a1"].Shelved() }, waitFor, time.Millisecond)
+	}
+	reopenedIdle := func(times int) {
+		require.Eventually(t, func() bool { asked, _ := tw.reopener.reopened(); return len(asked) == times }, waitFor, time.Millisecond)
+		_, blocks := tw.reopener.reopened()
+		tw.status(work, blocks["a1"], idle)
+	}
+
 	// Snooze until PR changes; a clean refresh keeps it snoozed.
-	snoozePR()
+	snoozeAndShelve()
 	row = tw.waitSection("a1", snoozed)
 	require.Equal(t, triage.SnoozeUntilPR, row.Snooze.Kind)
 
@@ -257,22 +270,27 @@ func TestSnoozeUntilPRWakesOnPRChanges(t *testing.T) {
 	row = tw.waitSection("a1", needsYou)
 	require.True(t, tw.state().Entries["a1"].Snooze.IsZero())
 	require.Equal(t, 1, row.PullRequests[0].UnresolvedThreads)
+	reopenedIdle(1)
 
 	// Snooze again after seeing it; unprotected repo reaching mergeStateStatus CLEAN wakes it.
-	snoozePR()
-	tw.waitSection("a1", snoozed)
+	snoozeAndShelve()
 	tw.gh.set(42, ghPR{state: "OPEN", mergeStateStatus: "CLEAN", unresolved: 1, commentAt: t0.Add(time.Minute)}, "")
 	tw.clock.Advance(pulls.RefreshAfter)
 	row = tw.waitSection("a1", needsYou)
 	require.True(t, row.PullRequests[0].Ready)
+	reopenedIdle(2)
 
-	// Snooze again; merging clears the snooze and auto-settles the tab.
-	snoozePR()
-	tw.waitSection("a1", snoozed)
+	// Snooze again; merging clears the snooze, and the reopened tab
+	// auto-settles.
+	snoozeAndShelve()
 	tw.gh.set(42, ghPR{state: "MERGED", closedAt: tw.clock.Now()}, "")
 	tw.clock.Advance(pulls.RefreshAfter)
+	reopenedIdle(3)
+	require.Eventually(t, func() bool { return !tw.state().Entries["a1"].SettledAt.IsZero() }, waitFor, time.Millisecond)
 	tw.waitSection("a1", settled)
-	require.Equal(t, []string{tab}, tw.rex.ClosedWindows())
+	closed := tw.rex.ClosedWindows()
+	require.Len(t, closed, 4, "three snoozes and the settle each closed a tab")
+	require.Equal(t, tab, closed[0])
 }
 
 func TestSnoozeUntilPRWakesRootWhenChildPRNeedsYou(t *testing.T) {
