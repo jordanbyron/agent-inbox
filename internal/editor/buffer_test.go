@@ -218,13 +218,13 @@ func TestPasteFolds(t *testing.T) {
 	b.Paste(long)
 	b.Paste(strings.Repeat("x", 900))
 	require.Equal(t, "fix [Pasted text #1 +11 lines][Pasted text #2 900 chars]", b.String())
-	require.Equal(t, "fix "+long+strings.Repeat("x", 900), b.Expand(func(editor.Chip) string { return "never" }))
+	require.Equal(t, "fix "+long+strings.Repeat("x", 900), b.Expand(func(string) string { return "never" }))
 	press(&b, "backspace")
 	require.Equal(t, "fix [Pasted text #1 +11 lines]", b.String())
 }
 
 func TestAttachedImages(t *testing.T) {
-	mention := func(c editor.Chip) string { return "@" + c.Path }
+	mention := func(path string) string { return "@" + path }
 
 	t.Run("shows each image as a numbered token and hands its path back", func(t *testing.T) {
 		b := editor.New("see ")
