@@ -39,11 +39,10 @@ func released(t *testing.T, width, height int, latest string, installed *string,
 }
 
 // check lets the next reload tick ask what is installed, and answers it.
-func (s *screen) check() *screen {
+func (s *screen) check() {
 	s.clock = s.clock.Add(5 * time.Second)
 	s.send(s.model.Init()().(tea.BatchMsg)[0]())
 	s.send(s.last().(tea.BatchMsg)[1]())
-	return s
 }
 
 func TestRelaunchOnInstall(t *testing.T) {
