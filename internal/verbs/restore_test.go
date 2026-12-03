@@ -366,3 +366,89 @@ func TestReviveUsesEffectivePullRequestsWhenLinked(t *testing.T) {
 		})
 	}
 }
+
+// Every way an agent comes back in a new tab brings the inbox back beside
+// it, as starting one does.
+func TestBringingAnAgentBackParksTheInbox(t *testing.T) {
+	settled := triage.Entry{SettledAt: unixtime.At(began)}
+	shelved := triage.Entry{ShelvedAt: unixtime.At(began), Snooze: triage.SnoozeForWoken()}
+	cases := []struct {
+		name  string
+		entry triage.Entry
+		act   func(t *testing.T, w *world) error
+	}{
+		{name: "restore", entry: settled, act: func(t *testing.T, w *world) error {
+			_, err := w.inbox.Restore(t.Context(), verbs.Target{Key: "a1"})
+			return err
+		}},
+		{name: "open", entry: settled, act: func(t *testing.T, w *world) error {
+			_, err := w.inbox.Open(t.Context(), verbs.Target{Key: "a1"})
+			return err
+		}},
+		{name: "wake a settled agent", entry: settled, act: func(t *testing.T, w *world) error {
+			_, _, err := w.inbox.Wake(t.Context(), verbs.Target{Key: "a1"})
+			return err
+		}},
+		{name: "wake a shelved agent", entry: shelved, act: func(t *testing.T, w *world) error {
+			_, _, err := w.inbox.Wake(t.Context(), verbs.Target{Key: "a1"})
+			return err
+		}},
+		{name: "reopen", entry: triage.Entry{ShelvedAt: unixtime.At(began)}, act: func(t *testing.T, w *world) error {
+			return w.inbox.Reopen(t.Context(), "a1")
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.inbox.Parked = []string{"/opt/agent-inbox"}
+			w.launch(t, "a1", state.Record{SessionID: "s-1"}, false)
+			require.NoError(t, w.store.Update(func(st *state.State) error {
+				st.Entries["a1"] = c.entry
+				return nil
+			}))
+
+			require.NoError(t, c.act(t, w))
+
+			parked := w.rex.Parked()
+			require.Len(t, parked, 1)
+			require.Equal(t, []string{"/opt/agent-inbox"}, parked[0].Command)
+			require.Equal(t, []string{rex.AgentLabel("a1"), rex.ParkedLabel}, w.labels(t))
+		})
+	}
+}
+
+func TestWakeEndsTheSnoozeWhenTheInboxCantPark(t *testing.T) {
+	w := newWorld(t)
+	w.inbox.Rex = refusingPark{w.rex}
+	w.inbox.Parked = []string{"/opt/agent-inbox"}
+	w.launch(t, "a1", state.Record{Name: "fix-login", SessionID: "s-1"}, false)
+	require.NoError(t, w.store.Update(func(st *state.State) error {
+		st.Entries["a1"] = triage.Entry{ShelvedAt: unixtime.At(began), Snooze: triage.SnoozeForWoken()}
+		return nil
+	}))
+
+	_, _, err := w.inbox.Wake(t.Context(), verbs.Target{Key: "a1"})
+
+	require.ErrorContains(t, err, "parking the inbox beside fix-login: no room")
+	require.Equal(t, []string{rex.AgentLabel("a1")}, w.labels(t))
+	e := w.entry(t, "a1")
+	require.False(t, e.Shelved())
+	require.True(t, e.Snooze.IsZero(), "the agent is back, so its snooze ends")
+}
+
+func TestOpenShowsTheTabWhenTheInboxCantPark(t *testing.T) {
+	w := newWorld(t)
+	w.inbox.Rex = refusingPark{w.rex}
+	w.inbox.Parked = []string{"/opt/agent-inbox"}
+	w.launch(t, "a1", state.Record{SessionID: "s-1"}, false)
+	require.NoError(t, w.store.Update(func(st *state.State) error {
+		st.Entries["a1"] = triage.Entry{SettledAt: unixtime.At(began)}
+		return nil
+	}))
+
+	a, err := w.inbox.Open(t.Context(), verbs.Target{Key: "a1"})
+
+	require.ErrorContains(t, err, "no room")
+	require.Equal(t, "a1", a.Key)
+	require.Len(t, w.rex.Shown(), 1)
+}

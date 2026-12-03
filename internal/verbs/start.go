@@ -143,16 +143,8 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 	if trustErr != nil {
 		errs = append(errs, fmt.Errorf("trusting the worktree for %s: %w", rec.Name, trustErr))
 	}
-	if len(in.Parked) > 0 {
-		_, err := in.Rex.Park(ctx, rex.ParkOptions{
-			SessionID:     started.SessionID,
-			BlockID:       started.BlockID,
-			Command:       in.Parked,
-			WidthFraction: ParkedWidth,
-		})
-		if err != nil {
-			errs = append(errs, fmt.Errorf("parking the inbox beside %s: %w", rec.Name, err))
-		}
+	if err := in.park(ctx, started, rec.Name); err != nil {
+		errs = append(errs, err)
 	}
 	if req.Show {
 		errs = append(errs, in.Rex.Show(ctx, started.SessionID, started.BlockID))
@@ -163,6 +155,38 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 // ParkedWidth is the parked inbox's share of an agent's tab, the same as
 // the init.lua snippet's.
 const ParkedWidth = 0.16
+
+// park opens the inbox on the left of a tab just made for an agent, when
+// there is a command to park. Its error is a notParkedError: the agent
+// runs on without it.
+func (in *Inbox) park(ctx context.Context, started rex.Started, name string) error {
+	if len(in.Parked) == 0 {
+		return nil
+	}
+	_, err := in.Rex.Park(ctx, rex.ParkOptions{
+		SessionID:     started.SessionID,
+		BlockID:       started.BlockID,
+		Command:       in.Parked,
+		WidthFraction: ParkedWidth,
+	})
+	if err != nil {
+		return notParkedError{fmt.Errorf("parking the inbox beside %s: %w", name, err)}
+	}
+	return nil
+}
+
+// notParkedError is a failure to park the inbox, which leaves the agent
+// running in its new tab.
+type notParkedError struct{ err error }
+
+func (e notParkedError) Error() string { return e.err.Error() }
+func (e notParkedError) Unwrap() error { return e.err }
+
+// agentRunning reports whether err, from opening an agent's tab, still
+// left the agent running: it is nil, or only the parking failed.
+func agentRunning(err error) bool {
+	return err == nil || errors.As(err, new(notParkedError))
+}
 
 func (in *Inbox) harness(name string) (harness.Harness, error) {
 	if name == "" {

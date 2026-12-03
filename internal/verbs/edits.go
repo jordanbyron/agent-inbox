@@ -74,6 +74,7 @@ func (in *Inbox) Wake(ctx context.Context, t Target) (a Agent, restored bool, er
 	if err != nil {
 		return Agent{}, false, err
 	}
+	var parkErr error
 	if target.launched {
 		all, err := in.places(ctx)
 		if err != nil {
@@ -83,12 +84,14 @@ func (in *Inbox) Wake(ctx context.Context, t Target) (a Agent, restored bool, er
 		switch {
 		case running:
 		case st.Entries[target.key].Shelved():
-			if _, err := in.restore(ctx, target); err != nil {
+			_, err := in.restore(ctx, target)
+			if !agentRunning(err) {
 				return Agent{}, false, err
 			}
+			parkErr = err
 		default:
 			a, err := in.restore(ctx, target)
-			return a, err == nil, err
+			return a, agentRunning(err), err
 		}
 	}
 	top := rootAgent(st, target)
@@ -99,7 +102,7 @@ func (in *Inbox) Wake(ctx context.Context, t Target) (a Agent, restored bool, er
 		})
 		return nil
 	})
-	return a, false, err
+	return a, false, errors.Join(parkErr, err)
 }
 
 // TogglePin pins the target's family, or unpins it, and reports which.
