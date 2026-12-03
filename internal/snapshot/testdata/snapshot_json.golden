@@ -3,6 +3,7 @@
   "body": {
     "version": "v1.2.3",
     "latest": "v1.3.0",
+    "gh_missing": true,
     "sections": [
       {
         "name": "pinned",

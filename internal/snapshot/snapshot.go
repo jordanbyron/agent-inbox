@@ -29,6 +29,8 @@ type Snapshot struct {
 	WatcherVersion string `json:"version"`
 	// Latest is the newest agent-inbox release, as the watcher last heard.
 	Latest string `json:"latest,omitempty"`
+	// GHMissing says the watcher can't find gh, so no pull request updates.
+	GHMissing bool `json:"gh_missing,omitempty"`
 	// Sections are in Order, each with its rows already sorted.
 	Sections []Section `json:"sections"`
 }

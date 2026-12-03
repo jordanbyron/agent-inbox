@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"os/exec"
 	"slices"
 	"time"
 
@@ -17,7 +18,7 @@ import (
 // its own, which alone uses the Refresher.
 type finder struct {
 	rex       Rex
-	gh        pulls.Runner
+	gh        *ghProbe
 	git       worktree.Git
 	refresher *pulls.Refresher
 	log       *slog.Logger
@@ -38,6 +39,33 @@ type finding struct {
 	prs []state.PullRequest
 	// title is the harness's new title for a launched agent, if it has one.
 	title string
+	// gh is whether the job found gh, if it ran gh at all.
+	gh ghSeen
+}
+
+type ghSeen int
+
+const (
+	ghUntried ghSeen = iota
+	ghFound
+	ghMissing
+)
+
+// ghProbe runs gh and notes whether the last call found it. A watcher
+// started from a login shell can lack the PATH that holds gh, and every
+// pull request then stops updating with nothing on screen to say why.
+type ghProbe struct {
+	gh   pulls.Runner
+	seen ghSeen
+}
+
+func (p *ghProbe) Run(ctx context.Context, dir string, args ...string) ([]byte, error) {
+	out, err := p.gh.Run(ctx, dir, args...)
+	p.seen = ghFound
+	if errors.Is(err, exec.ErrNotFound) {
+		p.seen = ghMissing
+	}
+	return out, err
 }
 
 // work runs jobs until ctx ends.
@@ -60,7 +88,10 @@ func (f *finder) work(ctx context.Context, jobs <-chan job, findings chan<- find
 func (f *finder) run(ctx context.Context, j job) finding {
 	ctx, cancel := context.WithTimeout(ctx, findTimeout)
 	defer cancel()
-	return j.run(ctx, f)
+	f.gh.seen = ghUntried
+	found := j.run(ctx, f)
+	found.gh = f.gh.seen
+	return found
 }
 
 // warn logs a failed gh, git or capture call, unless the watcher is

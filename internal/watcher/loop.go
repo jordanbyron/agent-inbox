@@ -66,6 +66,9 @@ type watcher struct {
 	releases Releases
 	latest   string
 
+	// ghMissing is whether the last job to run gh couldn't find it.
+	ghMissing bool
+
 	failedProbes int
 }
 
@@ -74,6 +77,7 @@ func newWatcher(opts Options, store *state.Store) (*watcher, error) {
 	if err != nil {
 		return nil, err
 	}
+	gh := &ghProbe{gh: opts.GH}
 	w := &watcher{
 		rex:     opts.Rex,
 		store:   store,
@@ -84,9 +88,9 @@ func newWatcher(opts Options, store *state.Store) (*watcher, error) {
 		log:     opts.Log,
 		finder: &finder{
 			rex:       opts.Rex,
-			gh:        opts.GH,
+			gh:        gh,
 			git:       opts.Git,
-			refresher: pulls.NewRefresher(opts.GH),
+			refresher: pulls.NewRefresher(gh),
 			log:       opts.Log,
 		},
 		world:      newWorld(),
@@ -176,6 +180,9 @@ func (w *watcher) run(ctx context.Context) error {
 		case w.latest = <-latest:
 		case found := <-findings:
 			w.found = append(w.found, found)
+			if found.gh != ghUntried {
+				w.ghMissing = found.gh == ghMissing
+			}
 			if found.key == "" {
 				w.refreshing = false
 			}
@@ -441,6 +448,7 @@ func (w *watcher) logHeld(settle []settling, unheard []rex.App) {
 func (w *watcher) publish(now time.Time) {
 	snap := snapshot.New(w.version, rows(w.agents, w.st, now, w.cfg.FoldWorking), snapshot.Sort(w.cfg.Sort))
 	snap.Latest = w.latest
+	snap.GHMissing = w.ghMissing
 	body, err := json.Marshal(snap)
 	if err != nil {
 		w.log.Error("encoding the snapshot", "err", err)
