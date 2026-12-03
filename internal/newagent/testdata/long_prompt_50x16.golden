@@ -4,7 +4,7 @@
  │ some more words                              │ 
  │ done                                         │ 
  └──────────────────────────────────────────────┘ 
-   Harness      [claude]  codex   agy             
+   Harness      [claude]  codex   agy   cursor    
    Name         Step 1: and then some more word…  
    Directory    ~/code/app                        
    Rex session  [work]  side projects  …          

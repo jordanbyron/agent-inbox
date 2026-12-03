@@ -13,7 +13,7 @@ import (
 )
 
 // Harness is what agent-inbox knows about one coding agent harness, such as
-// Claude Code, Codex or agy.
+// Claude Code, Codex, agy or Cursor.
 type Harness struct {
 	// Name is the harness's key under [harnesses].
 	Name string `toml:"-"`
@@ -102,6 +102,11 @@ func (r Harness) TakesSessionID() bool {
 	return slices.ContainsFunc(r.Start, func(arg string) bool {
 		return strings.Contains(arg, "{session_id}")
 	})
+}
+
+// Installed reports whether onPath finds the program Start runs.
+func (r Harness) Installed(onPath func(name string) bool) bool {
+	return len(r.Start) > 0 && onPath(r.Start[0])
 }
 
 // FindSessionID asks the harness's SessionFinder for the agent's session id.

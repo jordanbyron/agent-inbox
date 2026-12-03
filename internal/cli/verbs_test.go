@@ -2,8 +2,10 @@ package cli_test
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -28,7 +30,15 @@ type fixture struct {
 	store   *state.Store
 	session string
 	env     map[string]string
+	path    *path
 }
+
+// path is a System whose PATH holds the programs it lists.
+type path struct{ programs []string }
+
+func (p *path) Run(context.Context, string, string, ...string) error { return nil }
+
+func (p *path) Has(name string) bool { return slices.Contains(p.programs, name) }
 
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
@@ -41,6 +51,7 @@ func newFixture(t *testing.T) *fixture {
 		store:   state.New(t.TempDir()),
 		session: fake.AddSession("work"),
 		env:     map[string]string{},
+		path:    &path{programs: []string{"fake"}},
 	}
 	cfg := config.Default()
 	cfg.Harnesses = harness.Set{{
@@ -56,6 +67,7 @@ func newFixture(t *testing.T) *fixture {
 		Git:    worktree.ExecGit{},
 		Now:    func() time.Time { return now },
 		Getenv: func(key string) string { return f.env[key] },
+		System: f.path,
 	}
 	return f
 }

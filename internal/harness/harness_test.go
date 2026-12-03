@@ -121,6 +121,21 @@ func TestBuiltinStartArgs(t *testing.T) {
 			values:  harness.Values{Effort: "low", Permissions: "accept-edits", Prompt: "fix it"},
 			want:    []string{"agy", "--effort", "low", "--mode", "accept-edits", "--prompt-interactive", "fix it"},
 		},
+		{
+			harness: "cursor",
+			values:  harness.Values{Model: "gpt-6-luna", Permissions: "plan", Prompt: "fix it"},
+			want:    []string{"cursor-agent", "--model", "gpt-6-luna", "--mode", "plan", "--", "fix it"},
+		},
+		{
+			harness: "cursor",
+			values:  harness.Values{Permissions: "force", Prompt: "fix it"},
+			want:    []string{"cursor-agent", "--force", "--", "fix it"},
+		},
+		{
+			harness: "cursor",
+			values:  harness.Values{Model: "default", Permissions: "default", Prompt: "fix it"},
+			want:    []string{"cursor-agent", "--", "fix it"},
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.harness, func(t *testing.T) {
@@ -186,6 +201,8 @@ func TestBuiltinResumeArgs(t *testing.T) {
 		{harness: "codex", sessionID: "", want: []string{"codex", "resume", "--last"}},
 		{harness: "agy", sessionID: "a1", want: []string{"agy", "--conversation", "a1"}},
 		{harness: "agy", sessionID: "", want: []string{"agy", "--continue"}},
+		{harness: "cursor", sessionID: "k1", want: []string{"cursor-agent", "--resume", "k1"}},
+		{harness: "cursor", sessionID: "", want: []string{"cursor-agent", "--continue"}},
 	}
 	for _, c := range cases {
 		t.Run(c.harness+" "+c.sessionID, func(t *testing.T) {

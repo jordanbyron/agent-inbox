@@ -69,5 +69,28 @@ func Builtins() Set {
 			Sessions: AgySessions{},
 			Trust:    AgyTrust{},
 		},
+		{
+			Name: "cursor",
+			App:  "cursor",
+			// Taken from Cursor's CLI docs, not its --help: it wasn't
+			// installed when this was written. Cursor has no effort flag,
+			// and its --mode and --force each stand for a permissions choice.
+			Start: []string{
+				"cursor-agent", "--model", "{model}", "--mode", "{permissions}", "--", "{prompt}",
+			},
+			PermissionArgs: map[string][]string{
+				"plan":  {"--mode", "plan"},
+				"ask":   {"--mode", "ask"},
+				"force": {"--force"},
+			},
+			Resume:       []string{"cursor-agent", "--resume", "{session_id}"},
+			ResumeLatest: []string{"cursor-agent", "--continue"},
+			Mention:      "@{path}",
+			Commands:     []string{"~/.cursor/commands"},
+			Choices: Choices{
+				Model:       []string{"default"},
+				Permissions: []string{"default", "plan", "ask", "force"},
+			},
+		},
 	}
 }

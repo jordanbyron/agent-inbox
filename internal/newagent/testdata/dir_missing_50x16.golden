@@ -2,7 +2,7 @@
  ┌─ Prompt ─────────────────────────────────────┐ 
  │ fix it                                       │ 
  └──────────────────────────────────────────────┘ 
-   Harness      [claude]  codex   agy             
+   Harness      [claude]  codex   agy   cursor    
    Name         Fix it                            
  ▶ Directory    ~/code/nope/deeper                
                 nothing in ~/code matches nope    

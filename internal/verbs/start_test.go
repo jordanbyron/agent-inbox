@@ -133,6 +133,28 @@ func TestStartWithoutAWorktree(t *testing.T) {
 	}
 }
 
+func TestStartWithNoHarnessNamed(t *testing.T) {
+	cases := []struct {
+		name      string
+		installed []string
+		want      string
+	}{
+		{name: "takes the first one installed", installed: []string{"late", "titled"}, want: "late"},
+		{name: "takes the first when none is installed", want: "fake"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.system.installed = c.installed
+
+			a, err := w.inbox.Start(t.Context(), verbs.StartRequest{Prompt: "hi", Name: "n", Dir: tempDir(t)})
+
+			require.NoError(t, err)
+			require.Equal(t, c.want, w.state(t).Records[a.Key].Harness)
+		})
+	}
+}
+
 func TestStartInANewSessionAndShowIt(t *testing.T) {
 	w := newWorld(t)
 

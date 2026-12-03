@@ -85,7 +85,7 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 		return newagent.Options{}, fmt.Errorf("reading the directory: %w", err)
 	}
 	return newagent.Options{
-		Harnesses:       preferred(inbox.Config.Harnesses, req),
+		Harnesses:       preferred(offered(inbox, req), req),
 		Sessions:        sessions,
 		CurrentSession:  current,
 		Dir:             dir,
@@ -154,6 +154,20 @@ func recentDirs(ctx context.Context, git worktree.Git, st *state.State) []string
 		}
 	}
 	return dirs
+}
+
+// offered is the harnesses installed here, so one the user can't run stays
+// out of the form. One named on the command line stays in, and with none
+// installed the form offers them all.
+func offered(inbox *verbs.Inbox, req verbs.StartRequest) harness.Set {
+	all := inbox.Config.Harnesses
+	out := slices.DeleteFunc(slices.Clone(all), func(r harness.Harness) bool {
+		return r.Name != req.Harness && !r.Installed(inbox.System.Has)
+	})
+	if len(out) == 0 {
+		return all
+	}
+	return out
 }
 
 // preferred puts the harness the request names first, and its model,

@@ -6,7 +6,7 @@
  │ [Image #1]                                             │ 
  └────────────────────────────────────────────────────────┘ 
                                                             
-   Harness      [claude]  codex   agy                       
+   Harness      [claude]  codex   agy   cursor              
    Name         Fix the login redirect loop that sends pe…  
    Directory    ~/code/app                                  
    Rex session   work  [side projects]  new session         
