@@ -20,20 +20,20 @@ const (
 	FoldLines = 10
 )
 
-// ChipKind says what a chip stands for.
-type ChipKind int
+// chipKind says what a chip stands for.
+type chipKind int
 
 // The kinds of chip.
 const (
-	ChipImage ChipKind = iota
-	ChipFile
-	ChipPasted
+	chipImage chipKind = iota
+	chipFile
+	chipPasted
 )
 
-// Chip is an attached file or a long paste shown as one token that moves
+// chip is an attached file or a long paste shown as one token that moves
 // and deletes as a single cell, as in Claude Code's own prompt.
-type Chip struct {
-	Kind ChipKind
+type chip struct {
+	Kind chipKind
 	// N numbers the chips of one kind, from 1, never reused.
 	N int
 	// Path is the attached file, for an image or a file.
@@ -42,12 +42,12 @@ type Chip struct {
 	Text string
 }
 
-// Label is how the chip shows in the text.
-func (c Chip) Label() string {
+// label is how the chip shows in the text.
+func (c chip) label() string {
 	switch c.Kind {
-	case ChipImage:
+	case chipImage:
 		return "[Image #" + strconv.Itoa(c.N) + "]"
-	case ChipFile:
+	case chipFile:
 		return "[" + baseName(c.Path) + "]"
 	default:
 		size := strconv.Itoa(len([]rune(c.Text))) + " chars"
@@ -67,12 +67,12 @@ func baseName(path string) string {
 type cell struct {
 	text  string
 	width int
-	chip  *Chip
+	chip  *chip
 }
 
 func (c cell) String() string {
 	if c.chip != nil {
-		return c.chip.Label()
+		return c.chip.label()
 	}
 	return c.text
 }
@@ -99,12 +99,12 @@ type Paint struct {
 type Buffer struct {
 	cells  []cell
 	cursor int
-	counts map[ChipKind]int
+	counts map[chipKind]int
 }
 
 // New returns a buffer holding text, the cursor at its end.
 func New(text string) Buffer {
-	b := Buffer{counts: map[ChipKind]int{}}
+	b := Buffer{counts: map[chipKind]int{}}
 	b.Replace(text)
 	return b
 }
@@ -125,16 +125,16 @@ func (b Buffer) Empty() bool {
 
 // Expand is the text as it will be sent: a pasted chip unfolds to its text
 // and mention says what each attached file becomes.
-func (b Buffer) Expand(mention func(Chip) string) string {
+func (b Buffer) Expand(mention func(path string) string) string {
 	var s strings.Builder
 	for _, c := range b.cells {
 		switch {
 		case c.chip == nil:
 			s.WriteString(c.text)
-		case c.chip.Kind == ChipPasted:
+		case c.chip.Kind == chipPasted:
 			s.WriteString(c.chip.Text)
 		default:
-			s.WriteString(mention(*c.chip))
+			s.WriteString(mention(c.chip.Path))
 		}
 	}
 	return s.String()
@@ -171,11 +171,11 @@ func (b *Buffer) Insert(text string) {
 // Attach puts a chip for the file at path at the cursor: an image when
 // image is true, any other file otherwise.
 func (b *Buffer) Attach(path string, image bool) {
-	kind := ChipFile
+	kind := chipFile
 	if image {
-		kind = ChipImage
+		kind = chipImage
 	}
-	b.placeChip(Chip{Kind: kind, Path: path})
+	b.placeChip(chip{Kind: kind, Path: path})
 }
 
 // Paste inserts text, folded into a chip when it is long.
@@ -184,18 +184,18 @@ func (b *Buffer) Paste(text string) {
 		b.Insert(text)
 		return
 	}
-	b.placeChip(Chip{Kind: ChipPasted, Text: text})
+	b.placeChip(chip{Kind: chipPasted, Text: text})
 }
 
 // Chips are numbered per kind and never reused, so a second image is
 // [Image #2] even after the first was deleted, as Claude Code does.
-func (b *Buffer) placeChip(chip Chip) {
+func (b *Buffer) placeChip(ch chip) {
 	if b.counts == nil {
-		b.counts = map[ChipKind]int{}
+		b.counts = map[chipKind]int{}
 	}
-	b.counts[chip.Kind]++
-	chip.N = b.counts[chip.Kind]
-	b.place(cell{chip: &chip, width: theme.Width(chip.Label())})
+	b.counts[ch.Kind]++
+	ch.N = b.counts[ch.Kind]
+	b.place(cell{chip: &ch, width: theme.Width(ch.label())})
 }
 
 func (b *Buffer) place(c ...cell) {

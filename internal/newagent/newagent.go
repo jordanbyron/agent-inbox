@@ -326,12 +326,11 @@ func isDir(path string) bool {
 
 // mention writes a file the way the chosen harness mentions one. Claude
 // Code reads an @ mention up to a space unless the space is escaped.
-func (m Model) mention(chip editor.Chip) string {
+func (m Model) mention(path string) string {
 	format := m.harness().Mention
 	if format == "" {
 		format = "{path}"
 	}
-	path := chip.Path
 	if strings.HasPrefix(format, "@") {
 		path = strings.ReplaceAll(path, " ", `\ `)
 	}
