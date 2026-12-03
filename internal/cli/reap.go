@@ -6,7 +6,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/jordanbyron/agent-inbox/internal/config"
 	"github.com/jordanbyron/agent-inbox/internal/reap"
 )
 
@@ -65,14 +64,4 @@ func describeFamily(fam reap.Family, now time.Time) string {
 		s += fmt.Sprintf(", with %d more of its family", fam.Members-1)
 	}
 	return s
-}
-
-// reapDeleter builds the Inbox the watcher uses to delete reaped families.
-// It calls newInbox directly rather than openInbox so the watcher does not
-// call ensureWatcher and recursively spawn itself.
-func reapDeleter(srv server, cfg config.Config) (reap.Deleter, error) {
-	if !cfg.Reap {
-		return nil, nil
-	}
-	return newInbox(srv)
 }
