@@ -42,12 +42,8 @@ func newWatchCommand() *cobra.Command {
 			}
 			defer func() { _ = log.Close() }()
 			logger := slog.New(slog.NewTextHandler(log, nil))
-			deleter, err := reapDeleter(srv, cfg)
-			if err != nil {
-				return err
-			}
 			// newInbox, not openInbox, which would start another watcher.
-			reopener, err := newInbox(srv)
+			inbox, err := newInbox(srv)
 			if err != nil {
 				return err
 			}
@@ -65,8 +61,8 @@ func newWatchCommand() *cobra.Command {
 				Config:   cfg,
 				Version:  version(),
 				Log:      logger,
-				Deleter:  deleter,
-				Reopener: reopener,
+				Deleter:  inbox,
+				Reopener: inbox,
 				Releases: upgrade.GitHub{},
 			})
 		},
