@@ -27,6 +27,7 @@ type rexAPI interface {
 	FocusBlock(ctx context.Context, sessionID, blockID string) error
 	Show(ctx context.Context, sessionID, blockID string) error
 	Capture(ctx context.Context, sessionID, blockID string) (string, error)
+	Send(ctx context.Context, sessionID, blockID, text string) error
 	Events(ctx context.Context) (<-chan rex.Event, <-chan error)
 }
 
@@ -146,6 +147,8 @@ func TestFakeRecordsRequests(t *testing.T) {
 	text, err := fake.Capture(t.Context(), work, started.BlockID)
 	require.NoError(t, err)
 	require.Equal(t, "https://github.com/example/repo/pull/12\n", text)
+	require.NoError(t, fake.Send(t.Context(), work, started.BlockID, "fix the build"))
+	require.Equal(t, []string{"fix the build"}, fake.Sent(started.BlockID))
 
 	events, _ := fake.Events(t.Context())
 	require.NoError(t, fake.Show(t.Context(), work, started.BlockID))

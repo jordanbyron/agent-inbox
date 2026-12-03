@@ -22,6 +22,7 @@
     "state_since": 1790000060,
     "began": 1789996400,
     "waiting_on_work": true,
+    "pr_woke": true,
     "pull_requests": [
       {
         "url": "https://github.com/acme/app/pull/7",

@@ -384,6 +384,13 @@ func (c *Client) Capture(ctx context.Context, sessionID, blockID string) (string
 	return string(out), err
 }
 
+// Send types text into a block as if from the keyboard. It presses no
+// Enter, so text left at a prompt waits there for you to send it.
+func (c *Client) Send(ctx context.Context, sessionID, blockID, text string) error {
+	_, err := c.run(ctx, "send", "send", "-s", sessionID, "-b", blockID, "--", text)
+	return err
+}
+
 func (c *Client) blockMethod(ctx context.Context, sessionID, blockID, method string, out any) error {
 	args := map[string]string{"block_id": blockID, "method": method}
 	return c.call(ctx, sessionID, "block.method", args, out)

@@ -46,7 +46,8 @@
         "https://github.com/o/r/pull/7"
       ],
       "pr_health": "FAILING",
-      "pr_woke_at": 1790000600
+      "pr_woke_at": 1790000600,
+      "pr_nudge": "Checks are failing on https://github.com/o/r/pull/7. Find out why and fix them."
     },
     "a2": {}
   },

@@ -47,6 +47,7 @@ func snapshotRow(a sighting, r triage.Row, name string, prs []state.PullRequest)
 		StateSince:    r.Entry.StateSince,
 		Began:         a.record.Began,
 		WaitingOnWork: r.Agent.WaitingOnWork,
+		PRWoke:        r.Entry.WokeFromPR(),
 		PullRequests:  headlineFirst(r.Agent, prs),
 		Launched:      a.launched,
 	}
