@@ -235,7 +235,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.dir.Update(msg)
 	}
 	m.refresh()
-	return m, tea.Batch(cmd, m.dir.Sync(m.focus == fieldDir))
+	return m, tea.Batch(cmd, m.dir.Sync())
 }
 
 // refresh catches up on what follows from the Directory and Harness fields.
