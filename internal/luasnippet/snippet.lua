@@ -10,7 +10,7 @@ local parked_width = 0.16
 local modal_label = "agent-inbox-modal"
 
 local function running(command, label)
-  return rex.layout.block{ flavor = shell, label = label, options = { command = command } }
+  return rex.layout.block{ flavor = shell, label = label, options = { command = command, interactive = true } }
 end
 
 local function check(result, err)
