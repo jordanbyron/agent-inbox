@@ -32,7 +32,9 @@ const (
 	// the title it has given the conversation.
 	titleScanEvery = 30 * time.Second
 	reapEvery      = 10 * time.Minute
-	releaseEvery   = time.Hour
+	// reopenRetryAfter is how long a failed reopen waits to be tried again.
+	reopenRetryAfter = time.Minute
+	releaseEvery     = time.Hour
 	// serverProbes is how many times running, a tick apart, the server
 	// must fail to answer before the watcher takes it as gone. A sleep and
 	// wake or a hiccup ends the event stream too.
@@ -64,6 +66,9 @@ type Options struct {
 	Log *slog.Logger
 	// Deleter deletes what Config.Reap reaps; nil reaps nothing.
 	Deleter reap.Deleter
+	// Reopener reopens the tabs closed for a snooze when it ends; nil
+	// leaves them closed.
+	Reopener Reopener
 	// Releases is asked for the newest release; nil never asks.
 	Releases Releases
 }

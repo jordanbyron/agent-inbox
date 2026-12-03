@@ -13,8 +13,9 @@ import (
 )
 
 // Restore resumes a launched agent with no block in a new tab, with the
-// same label and in the same directory, and clears its settle. It acts on
-// the target itself, so a closed child comes back on its own.
+// same label and in the same directory, and clears its settle; one a
+// snooze closed comes back still snoozed. It acts on the target itself, so
+// a closed child comes back on its own.
 func (in *Inbox) Restore(ctx context.Context, t Target) (Agent, error) {
 	_, target, err := in.target(ctx, t)
 	if err != nil {
@@ -57,13 +58,38 @@ func (in *Inbox) Open(ctx context.Context, t Target) (Agent, error) {
 	return a, in.Rex.Show(ctx, started.SessionID, started.BlockID)
 }
 
+// Reopen resumes an agent whose tab closed while its family was snoozed,
+// once the snooze has ended. It is the watcher's to call, from a state it
+// read earlier, so it checks again first: an agent no longer shelved, back
+// in a tab, or whose family was snoozed again since, is left alone.
+func (in *Inbox) Reopen(ctx context.Context, key string) error {
+	st, err := in.Store.Read()
+	if err != nil {
+		return err
+	}
+	a := memberAgent(st, key)
+	if !a.launched || !st.Entries[key].Shelved() || st.Entries[st.Root(key)].Snoozed(in.Now()) {
+		return nil
+	}
+	all, err := in.places(ctx)
+	if err != nil {
+		return err
+	}
+	if _, running := all.placeOf(a); running {
+		return nil
+	}
+	_, err = in.restore(ctx, a)
+	return err
+}
+
 func (in *Inbox) restore(ctx context.Context, a resolved) (Agent, error) {
 	out, _, err := in.resume(ctx, a)
 	return out, err
 }
 
 // resume never starts the agent anywhere but its own directory: a harness
-// resumed elsewhere would find no conversation, or the wrong one.
+// resumed elsewhere would find no conversation, or the wrong one. A shelved
+// agent comes back as it was; any other comes back revived.
 func (in *Inbox) resume(ctx context.Context, a resolved) (Agent, rex.Started, error) {
 	rec := a.record
 	r, ok := in.Config.Harnesses.Named(rec.Harness)
@@ -115,6 +141,10 @@ func (in *Inbox) resume(ctx context.Context, a resolved) (Agent, rex.Started, er
 		rec.RexSession = started.SessionID
 		st.Records[a.key] = rec
 		st.EditEntry(a.key, func(e *triage.Entry) {
+			if e.Shelved() {
+				e.Unshelve()
+				return
+			}
 			e.Revive(triage.Agent{PullRequests: st.FamilyPullRequests(a.key)}, in.Now())
 		})
 		out = describe(st, a)

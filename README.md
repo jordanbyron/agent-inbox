@@ -41,7 +41,9 @@ A new agent's tab opens with the list parked in a narrow pane on its left.
 The agent the tab holds leads that list, under This tab. The modal shows
 the whole inbox without that group.
 `agent_inbox_beside` parks it the same way in any tab, or removes it.
-Settling an agent closes its tab, parked list and all.
+Settling an agent closes its tab, parked list and all. Snoozing one closes
+its tab too, once it stops working and you look away, and the tab comes
+back when the snooze ends.
 
 ## Keys
 

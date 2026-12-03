@@ -375,27 +375,41 @@ func TestObservePRsUpdatesBaselineAfterNonWakingRecovery(t *testing.T) {
 	require.False(t, entry.WokeFromPR())
 }
 
-func TestReviveEndsASnoozeAndASettleAndRemembersWhatHadResolved(t *testing.T) {
+func TestReviveEndsASnoozeASettleAndAShelvingAndRemembersWhatHadResolved(t *testing.T) {
 	agent := triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{merged, open, old}}
 	var entry triage.Entry
 	entry.SetSnooze(triage.SnoozeFor(now.Add(time.Hour)))
 	entry.Settle(now)
+	entry.Shelve(now)
 
 	entry.Revive(agent, now.Add(time.Second))
 
 	require.Equal(t, triage.Entry{RevivedAt: unixtime.At(now.Add(time.Second)), RevivedPRs: []string{merged.URL, old.URL}}, entry)
 }
 
-func TestSettleEndsASnoozeAndARevival(t *testing.T) {
+func TestSettleEndsASnoozeAShelvingAndARevival(t *testing.T) {
 	agent := triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{merged}}
 	var entry triage.Entry
 	entry.SetSnooze(triage.SnoozeFor(now.Add(time.Hour)))
 	entry.Revive(agent, now)
+	entry.Shelve(now)
 
 	entry.Settle(now.Add(time.Second))
 
 	require.Equal(t, triage.Entry{SettledAt: unixtime.At(now.Add(time.Second))}, entry)
 	require.True(t, triage.Row{Agent: agent, Entry: entry}.ShouldAutoSettle(now.Add(time.Second), false))
+}
+
+func TestUnshelveKeepsTheSnoozeAndAPullRequestWake(t *testing.T) {
+	var entry triage.Entry
+	entry.SetSnooze(triage.SnoozeForWoken())
+	entry.PRWokeAt = unixtime.At(now)
+	entry.Shelve(now)
+	require.True(t, entry.Shelved())
+
+	entry.Unshelve()
+
+	require.Equal(t, triage.Entry{Snooze: triage.SnoozeForWoken(), PRWokeAt: unixtime.At(now)}, entry)
 }
 
 func TestAcknowledgeStampsBothClocks(t *testing.T) {

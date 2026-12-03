@@ -21,6 +21,9 @@ type Entry struct {
 	StateSince unixtime.Time `json:"state_since,omitzero"`
 	PinnedAt   unixtime.Time `json:"pinned_at,omitzero"`
 	SettledAt  unixtime.Time `json:"settled_at,omitzero"`
+	// ShelvedAt is when the agent's tab closed while its family was
+	// snoozed. The watcher reopens it once the snooze ends.
+	ShelvedAt unixtime.Time `json:"shelved_at,omitzero"`
 	// AcknowledgedAt is when the agent's tab was last seen, and lapses when
 	// its state changes.
 	AcknowledgedAt unixtime.Time `json:"acknowledged_at,omitzero"`
@@ -145,12 +148,13 @@ func (e *Entry) SetSnooze(s Snooze) {
 	e.PRWokeAt = unixtime.Time{}
 }
 
-// Revive ends a snooze and a settle, and holds off auto-settle until a pull
-// request resolves that had not resolved by now.
+// Revive ends a snooze, a settle and a shelving, and holds off auto-settle
+// until a pull request resolves that had not resolved by now.
 func (e *Entry) Revive(a Agent, now time.Time) {
 	e.Snooze = Snooze{}
 	e.PRWokeAt = unixtime.Time{}
 	e.SettledAt = unixtime.Time{}
+	e.ShelvedAt = unixtime.Time{}
 	e.RevivedAt = unixtime.At(now)
 	e.RevivedPRs = nil
 	for _, pr := range a.PullRequests {
@@ -160,14 +164,32 @@ func (e *Entry) Revive(a Agent, now time.Time) {
 	}
 }
 
-// Settle records when the agent was settled, ending any snooze and any
+// Settle records when the agent was settled, ending any snooze, shelving and
 // earlier revival. The section follows the block, which the caller closes.
 func (e *Entry) Settle(now time.Time) {
 	e.SettledAt = unixtime.At(now)
+	e.ShelvedAt = unixtime.Time{}
 	e.Snooze = Snooze{}
 	e.PRWokeAt = unixtime.Time{}
 	e.RevivedAt = unixtime.Time{}
 	e.RevivedPRs = nil
+}
+
+// Shelve records that the agent's tab closed while its family was snoozed,
+// so it is reopened rather than settled.
+func (e *Entry) Shelve(now time.Time) {
+	e.ShelvedAt = unixtime.At(now)
+}
+
+// Unshelve records that the agent's tab is open again, leaving the rest as
+// it was, so a snooze or a pull request wake carries on.
+func (e *Entry) Unshelve() {
+	e.ShelvedAt = unixtime.Time{}
+}
+
+// Shelved reports whether the agent's tab waits to be reopened.
+func (e Entry) Shelved() bool {
+	return !e.ShelvedAt.IsZero()
 }
 
 // Acknowledge records that the agent's tab was seen.

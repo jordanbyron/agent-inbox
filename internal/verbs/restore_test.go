@@ -153,6 +153,72 @@ func TestOpenRestoresASettledAgentFirst(t *testing.T) {
 	require.True(t, w.entry(t, "a1").SettledAt.IsZero())
 }
 
+func TestReopen(t *testing.T) {
+	cases := []struct {
+		name    string
+		entry   triage.Entry
+		reopens bool
+	}{
+		{name: "a shelved agent whose snooze ended", entry: triage.Entry{ShelvedAt: unixtime.At(began)}, reopens: true},
+		{name: "one snoozed again since", entry: triage.Entry{ShelvedAt: unixtime.At(began), Snooze: triage.SnoozeForWoken()}},
+		{name: "one settled since", entry: triage.Entry{SettledAt: unixtime.At(began)}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.launch(t, "a1", state.Record{SessionID: "s-1"}, false)
+			require.NoError(t, w.store.Update(func(st *state.State) error {
+				st.Entries["a1"] = c.entry
+				return nil
+			}))
+
+			require.NoError(t, w.inbox.Reopen(t.Context(), "a1"))
+
+			if !c.reopens {
+				require.Empty(t, w.rex.Started())
+				require.Equal(t, c.entry, w.entry(t, "a1"))
+				return
+			}
+			require.Equal(t, []string{rex.AgentLabel("a1")}, w.labels(t))
+			require.False(t, w.entry(t, "a1").Shelved())
+		})
+	}
+}
+
+// A pull request that woke the snooze still wants you once the tab is back.
+func TestReopenKeepsAPullRequestWake(t *testing.T) {
+	w := newWorld(t)
+	w.launch(t, "a1", state.Record{SessionID: "s-1"}, false)
+	woke := unixtime.At(began.Add(time.Minute))
+	require.NoError(t, w.store.Update(func(st *state.State) error {
+		st.Entries["a1"] = triage.Entry{ShelvedAt: unixtime.At(began), PRWokeAt: woke}
+		return nil
+	}))
+
+	require.NoError(t, w.inbox.Reopen(t.Context(), "a1"))
+
+	e := w.entry(t, "a1")
+	require.Equal(t, woke, e.PRWokeAt)
+	require.True(t, e.RevivedAt.IsZero(), "reopening is not a revive")
+}
+
+func TestOpenKeepsAShelvedAgentSnoozed(t *testing.T) {
+	w := newWorld(t)
+	w.launch(t, "a1", state.Record{SessionID: "s-1"}, false)
+	require.NoError(t, w.store.Update(func(st *state.State) error {
+		st.Entries["a1"] = triage.Entry{ShelvedAt: unixtime.At(began), Snooze: triage.SnoozeForWoken()}
+		return nil
+	}))
+
+	_, err := w.inbox.Open(t.Context(), verbs.Target{Key: "a1"})
+
+	require.NoError(t, err)
+	require.Equal(t, []string{rex.AgentLabel("a1")}, w.labels(t))
+	e := w.entry(t, "a1")
+	require.False(t, e.Shelved())
+	require.Equal(t, triage.SnoozeUntilWoken, e.Snooze.Kind)
+}
+
 func TestOpenPassesRexsRefusalOnAsIs(t *testing.T) {
 	w := newWorld(t)
 	w.launch(t, "a1", state.Record{}, true)

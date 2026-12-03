@@ -53,7 +53,7 @@ type watcher struct {
 	// unclosable are the blocks of families Rex refused to close, not
 	// asked again.
 	unclosable map[string]bool
-	// held gives, for each family auto-settle would close but for an app
+	// held gives, for each family closeTabs would close but for an app
 	// it hasn't heard from, the apps last logged as holding it.
 	held map[string]string
 
@@ -62,6 +62,11 @@ type watcher struct {
 
 	reaper   *reap.Reaper
 	lastReap time.Time
+
+	reopener Reopener
+	// reopenFailed gives, for each shelved agent a reopen failed for, when
+	// it failed, so it is tried again only after reopenRetryAfter.
+	reopenFailed map[string]time.Time
 
 	releases Releases
 	latest   string
@@ -98,6 +103,9 @@ func newWatcher(opts Options, store *state.Store) (*watcher, error) {
 		statuses:   map[string]triage.Status{},
 		unclosable: map[string]bool{},
 		releases:   opts.Releases,
+		reopener:   opts.Reopener,
+
+		reopenFailed: map[string]time.Time{},
 	}
 	if opts.Config.Reap && opts.Deleter != nil {
 		w.reaper = &reap.Reaper{Deleter: opts.Deleter}
@@ -304,7 +312,10 @@ func (w *watcher) recordAndAct(ctx context.Context, now time.Time) {
 	if !w.record(ctx, now) {
 		return
 	}
-	if w.autoSettle(ctx, now) && !w.record(ctx, now) {
+	if w.closeTabs(ctx, now) && !w.record(ctx, now) {
+		return
+	}
+	if w.reopenShelved(ctx, now) && !w.record(ctx, now) {
 		return
 	}
 	if w.reapDue(ctx, now) {
@@ -391,19 +402,21 @@ func findJob(a sighting) job {
 	return captureJob{key: a.key, sessionID: a.sessionID, blockID: a.block.id}
 }
 
-// autoSettle closes the blocks of every family whose work has landed, and
-// reports whether it closed any. The observation after it settles them.
-func (w *watcher) autoSettle(ctx context.Context, now time.Time) bool {
-	settle := slices.DeleteFunc(toAutoSettle(w.agents, w.st, now), func(fam settling) bool {
+// closeTabs closes the blocks of every family whose work has landed or
+// that is snoozed and stopped, and reports whether it closed any. The
+// observation after it settles or shelves them.
+func (w *watcher) closeTabs(ctx context.Context, now time.Time) bool {
+	toClose := slices.Concat(toAutoSettle(w.agents, w.st, now), toShelve(w.agents, w.st, now))
+	toClose = slices.DeleteFunc(toClose, func(fam closing) bool {
 		return slices.ContainsFunc(fam.blocks, func(b string) bool { return w.unclosable[b] })
 	})
 	unheard := w.world.unheardApps()
-	w.logHeld(settle, unheard)
+	w.logHeld(toClose, unheard)
 	if len(unheard) > 0 {
 		return false
 	}
 	closed := false
-	for _, fam := range settle {
+	for _, fam := range toClose {
 		wholeTabs, err := w.world.closeAll(ctx, w.rex, fam.blocks)
 		if err != nil {
 			w.log.Error("closing a tab", "agent", fam.root, "blocks", fam.blocks, "err", err)
@@ -412,17 +425,42 @@ func (w *watcher) autoSettle(ctx context.Context, now time.Time) bool {
 			}
 			continue
 		}
+		w.rec.closedForSnooze(fam.shelved)
 		w.log.Info("closed a tab", "agent", fam.root, "blocks", fam.blocks, "whole_tabs", wholeTabs, "reason", fam.reason)
 		closed = true
 	}
 	return closed
 }
 
+// reopenShelved resumes every shelved agent whose family's snooze has ended,
+// and reports whether it reopened any. One that fails is logged and tried
+// again after reopenRetryAfter, rather than at every observation.
+func (w *watcher) reopenShelved(ctx context.Context, now time.Time) bool {
+	if w.reopener == nil {
+		return false
+	}
+	reopened := false
+	for _, key := range toReopen(w.agents, w.st, now) {
+		if failed, ok := w.reopenFailed[key]; ok && now.Sub(failed) < reopenRetryAfter {
+			continue
+		}
+		if err := w.reopener.Reopen(ctx, key); err != nil {
+			w.log.Error("reopening a snoozed tab; trying again later", "agent", key, "err", err)
+			w.reopenFailed[key] = now
+			continue
+		}
+		delete(w.reopenFailed, key)
+		w.log.Info("reopened a snoozed tab", "agent", key)
+		reopened = true
+	}
+	return reopened
+}
+
 // logHeld logs each family that waits on unheard apps, when it starts
 // waiting and whenever the apps it waits on change, and forgets the rest.
 // An app with no window open sizes nothing, so one unheard since the last
 // scan holds every family until it opens one.
-func (w *watcher) logHeld(settle []settling, unheard []rex.App) {
+func (w *watcher) logHeld(toClose []closing, unheard []rex.App) {
 	var names []string
 	for _, app := range unheard {
 		name := app.ClientID
@@ -434,7 +472,7 @@ func (w *watcher) logHeld(settle []settling, unheard []rex.App) {
 	apps := strings.Join(names, ", ")
 	held := map[string]string{}
 	if apps != "" {
-		for _, fam := range settle {
+		for _, fam := range toClose {
 			held[fam.root] = apps
 			if w.held[fam.root] != apps {
 				w.log.Info("holding a tab open until each Rex app shows a tab", "agent", fam.root, "apps", apps, "reason", fam.reason)
