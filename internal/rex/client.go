@@ -213,14 +213,7 @@ func (c *Client) createSession(ctx context.Context, label string) (string, error
 }
 
 func (c *Client) newWindow(ctx context.Context, sessionID string, opts StartOptions) (Started, error) {
-	// A login shell alone misses PATH set in ~/.zshrc, where installers
-	// such as Claude Code's put their bin directory.
-	layout := shellLayout(shellBlock{
-		command:     opts.Command,
-		interactive: len(opts.Command) > 0,
-		dir:         opts.Dir,
-		label:       opts.BlockLabel,
-	})
+	layout := shellLayout(shellBlock{command: opts.Command, dir: opts.Dir, label: opts.BlockLabel})
 	args := map[string]any{"focus": opts.Focus, "layout": layout}
 	if opts.WindowLabel != "" {
 		args["window_label"] = opts.WindowLabel
@@ -284,18 +277,17 @@ func (c *Client) Park(ctx context.Context, opts ParkOptions) (string, error) {
 }
 
 type shellBlock struct {
-	command     []string
-	interactive bool
-	dir         string
-	label       string
+	command []string
+	dir     string
+	label   string
 }
 
 func shellLayout(b shellBlock) map[string]any {
 	options := map[string]any{}
 	if len(b.command) > 0 {
+		// A login shell alone misses PATH set in ~/.zshrc, where installers
+		// such as Claude Code's and version managers such as asdf put theirs.
 		options["command"] = b.command
-	}
-	if b.interactive {
 		options["interactive"] = true
 	}
 	if b.dir != "" {
