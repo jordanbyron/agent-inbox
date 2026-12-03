@@ -387,3 +387,25 @@ func section(s snapshot.Snapshot, name string) []snapshot.Row {
 	}
 	return nil
 }
+
+// An agent can open its pull request in another repository than its
+// worktree's, where no branch of the worktree finds it.
+func TestALaunchedAgentsScreenFindsAPullRequestItsBranchesDoNot(t *testing.T) {
+	tw := newTestWatcher(t)
+	repo := newRepo(t, "fix-login")
+	work := tw.rex.AddSession("work")
+	_, block := tw.tab(work, "agent-inbox:a1")
+	tw.edit(func(st *state.State) { st.Records["a1"] = inWorktree(work, repo) })
+	tw.gh.set(77, ghPR{state: "OPEN"}, "")
+	tw.rex.SetCapture(block, "Created "+prURL(77)+"\n")
+	tw.start()
+
+	tw.status(work, block, working)
+	tw.waitRow("a1", hasStatus(triage.StatusWorking))
+	tw.status(work, block, idle)
+	tw.waitRow("a1", func(r snapshot.Row) bool { return len(r.PullRequests) == 1 })
+	tw.clock.Advance(time.Second)
+	row, _ := tw.waitRow("a1", headline(state.PRStateOpen))
+	require.Equal(t, 77, row.PullRequests[0].Number)
+	require.Equal(t, state.SourceCapture, row.PullRequests[0].Source)
+}

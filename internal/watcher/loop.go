@@ -387,19 +387,23 @@ func (w *watcher) queueTurnEnds() {
 		prev, had := w.statuses[a.key]
 		between := now != triage.StatusWorking && now != triage.StatusStarting
 		if between && (!had || prev == triage.StatusWorking || prev == triage.StatusStarting) {
-			w.enqueue(findJob(a))
+			for _, j := range findJobs(a) {
+				w.enqueue(j)
+			}
 		}
 	}
 	w.statuses = statuses
 }
 
-// findJob looks in a launched agent's worktree, which knows its branches
-// exactly, and on any other agent's screen.
-func findJob(a sighting) job {
+// findJobs reads every agent's screen, and also looks in a launched
+// agent's worktree, which knows its branches exactly. The screen still
+// matters there: an agent can open its pull request in another repository.
+func findJobs(a sighting) []job {
+	capture := captureJob{key: a.key, sessionID: a.sessionID, blockID: a.block.id}
 	if a.launched && a.record.Worktree != "" {
-		return branchJob{key: a.key, worktree: a.record.Worktree}
+		return []job{branchJob{key: a.key, worktree: a.record.Worktree}, capture}
 	}
-	return captureJob{key: a.key, sessionID: a.sessionID, blockID: a.block.id}
+	return []job{capture}
 }
 
 // closeTabs closes the blocks of every family whose work has landed or
