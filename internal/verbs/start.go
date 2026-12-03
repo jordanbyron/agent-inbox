@@ -166,8 +166,8 @@ func (in *Inbox) Starting(ctx context.Context, req StartRequest) string {
 }
 
 // ParkedWidth is the parked inbox's share of an agent's tab, the same as
-// the init.lua snippet's.
-const ParkedWidth = 0.16
+// the init.lua snippet's. At 16% a large font cut every name to a few letters.
+const ParkedWidth = 0.3
 
 // park opens the inbox on the left of a tab just made for an agent, when
 // there is a command to park. Its error is a notParkedError: the agent

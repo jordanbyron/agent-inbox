@@ -6,7 +6,7 @@ local agent_inbox = AGENT_INBOX
 local terminal = "com.superlogical.terminal"
 local shell = terminal .. ".shell"
 local beside_label = "agent-inbox-beside"
-local parked_width = 0.16
+local parked_width = 0.3
 local modal_label = "agent-inbox-modal"
 
 local function running(command, label)
