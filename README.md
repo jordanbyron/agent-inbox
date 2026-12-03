@@ -5,7 +5,7 @@ A triage inbox for Claude Code, Codex, agy and Cursor in
 active, pinned, snoozed and settled. You can start new ones in git worktrees,
 and it watches their pull requests.
 
-![The agent-inbox list in a Rex tab, with three active agents and ten settled](docs/screenshot.png)
+![agent-inbox in a Rex tab: filtering to a blocked agent and approving it, snoozing another, and starting a new one](docs/demo.gif)
 
 ## Install
 
