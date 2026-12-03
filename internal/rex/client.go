@@ -213,7 +213,7 @@ func (c *Client) createSession(ctx context.Context, label string) (string, error
 }
 
 func (c *Client) newWindow(ctx context.Context, sessionID string, opts StartOptions) (Started, error) {
-	layout := shellLayout(shellBlock{command: opts.Command, dir: opts.Dir, label: opts.BlockLabel})
+	layout := shellLayout(shellBlock{command: opts.Command, dir: opts.Dir, label: opts.BlockLabel, interactive: true})
 	args := map[string]any{"focus": opts.Focus, "layout": layout}
 	if opts.WindowLabel != "" {
 		args["window_label"] = opts.WindowLabel
@@ -241,7 +241,7 @@ func (c *Client) OpenLayer(ctx context.Context, opts LayerOptions) (Layer, error
 		"window_id": opts.WindowID,
 		"bounds":    opts.Bounds,
 		"focus":     true,
-		"layout":    shellLayout(shellBlock{command: opts.Command, dir: opts.Dir}),
+		"layout":    shellLayout(shellBlock{command: opts.Command, dir: opts.Dir, interactive: true}),
 	}
 	var out struct {
 		LayerID  string   `json:"layer_id"`
@@ -280,14 +280,20 @@ type shellBlock struct {
 	command []string
 	dir     string
 	label   string
+	// interactive runs command through an interactive shell, which reads
+	// ~/.zshrc. That is where installers such as Claude Code's and version
+	// managers such as asdf put their PATH, so an agent, or a git hook the
+	// new-agent form sets off, needs it. It costs the user's whole shell
+	// startup, though, so a block that runs only this binary goes without.
+	interactive bool
 }
 
 func shellLayout(b shellBlock) map[string]any {
 	options := map[string]any{}
 	if len(b.command) > 0 {
-		// A login shell alone misses PATH set in ~/.zshrc, where installers
-		// such as Claude Code's and version managers such as asdf put theirs.
 		options["command"] = b.command
+	}
+	if b.interactive {
 		options["interactive"] = true
 	}
 	if b.dir != "" {
