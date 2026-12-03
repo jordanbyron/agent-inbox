@@ -162,3 +162,16 @@ func TestRefreshWhenGHFails(t *testing.T) {
 		})
 	}
 }
+
+func TestRefreshKeepsTheURLItWasAskedAbout(t *testing.T) {
+	gh := ghFunc(func(string, []string) ([]byte, error) {
+		return []byte(`{"data": {"repository": {"pr7": {"number": 7, "url": "https://github.com/Owner/r/pull/7", "state": "OPEN"}}}}`), nil
+	})
+	r := pulls.NewRefresher(gh)
+	prs := []state.PullRequest{{URL: "https://github.com/owner/r/pull/7", Source: state.SourceLinked}}
+
+	prs, err := r.Refresh(t.Context(), prs, now)
+	require.NoError(t, err)
+	require.Equal(t, "https://github.com/owner/r/pull/7", prs[0].URL)
+	require.Equal(t, state.PRStateOpen, prs[0].State)
+}
