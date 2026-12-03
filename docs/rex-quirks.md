@@ -108,7 +108,10 @@ each harness writes, matched on the agent's directory and start time:
   shell, which skips `~/.zshrc`. With `~/.local/bin` added to `PATH` only
   there, `claude` failed with `zsh:1: command not found: claude`. The
   option `interactive: true` reads `~/.zshrc` too, and finds it. Seen
-  2026-11-28 with server build 2181 (API revision 24).
+  2026-11-28 with server build 2181 (API revision 24). The `new` form's
+  layer hit it too: a git checkout hook it set off ran macOS's Ruby 2.6
+  and found no `pnpm`, both of which asdf adds in `~/.zshrc`. Seen
+  2026-12-03 on 0.1.0-preview.27 (API revision 31).
 - `server.status` gives `host_id`, which stays the same across restarts, and
   `instance_id`, which is new for every server process.
 
