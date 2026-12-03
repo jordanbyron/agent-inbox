@@ -48,7 +48,7 @@ func TestLoadMissingFileIsTheDefaults(t *testing.T) {
 		Branch:  "{name}",
 		Base:    "fresh",
 	}, cfg.Worktree)
-	require.Equal(t, []string{"claude", "codex", "agy"}, names(cfg.Harnesses))
+	require.Equal(t, []string{"claude", "codex", "agy", "cursor"}, names(cfg.Harnesses))
 }
 
 func TestLoadOverrides(t *testing.T) {
@@ -102,7 +102,7 @@ yolo = ["--yes-always", "--no-git"]
 	cfg, err := config.Load(path)
 
 	require.NoError(t, err)
-	require.Equal(t, []string{"claude", "codex", "agy", "aider"}, names(cfg.Harnesses))
+	require.Equal(t, []string{"claude", "codex", "agy", "cursor", "aider"}, names(cfg.Harnesses))
 	codex, ok := cfg.Harnesses.Named("codex")
 	require.True(t, ok)
 	require.Equal(t, []string{"codex", "{prompt}"}, codex.Start)

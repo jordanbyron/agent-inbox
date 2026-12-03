@@ -13,7 +13,7 @@
  │ done                                                                                           │ 
  └────────────────────────────────────────────────────────────────────────────────────────────────┘ 
                                                                                                     
-   Harness      [claude]  codex   agy                                                               
+   Harness      [claude]  codex   agy   cursor                                                      
    Name         Step 1: and then some more words and then some…                                     
    Directory    ~/code/app                                                                          
    Rex session  [work]  side projects   new session                                                 

@@ -169,6 +169,11 @@ func (in *Inbox) harness(name string) (harness.Harness, error) {
 		if len(in.Config.Harnesses) == 0 {
 			return harness.Harness{}, errors.New("no harnesses: the config has none and the built-ins are gone")
 		}
+		for _, r := range in.Config.Harnesses {
+			if r.Installed(in.System.Has) {
+				return r, nil
+			}
+		}
 		return in.Config.Harnesses[0], nil
 	}
 	r, ok := in.Config.Harnesses.Named(name)

@@ -1,6 +1,6 @@
 # agent-inbox
 
-A triage inbox for coding agents (Claude Code, Codex, agy) running in
+A triage inbox for coding agents (Claude Code, Codex, agy, Cursor) running in
 [Rex](https://www.superlogical.com/rex/docs/). It sorts them into needs you,
 active, pinned, snoozed and settled, starts new ones in worktrees, and
 follows their pull requests.
@@ -63,12 +63,15 @@ path    = "{repo}/.worktrees/{name}"
 branch  = "{name}"
 base    = "fresh"           # or "head"
 
-[harnesses.NAME]            # a harness of your own, or one replacing claude, codex or agy
+[harnesses.NAME]            # a harness of your own, or one replacing claude, codex, agy or cursor
 app     = "my-agent"        # the app its OSC 7501 status names
 start   = ["my-agent", "--", "{prompt}"]
 resume  = ["my-agent", "--resume", "{session_id}"]
 mention = "@{path}"
 ```
+
+The new-agent form offers only the harnesses whose `start` program is on
+`PATH`, so a machine without agy doesn't show it.
 
 Reap leaves pinned and snoozed families, and any
 worktree with uncommitted or unpushed work, alone.

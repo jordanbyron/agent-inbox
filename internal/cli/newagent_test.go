@@ -19,6 +19,7 @@ import (
 func TestFlagsPrefillTheForm(t *testing.T) {
 	f := newFixture(t)
 	f.inbox.Config.Harnesses = harness.Builtins()
+	f.path.programs = []string{"claude", "codex", "agy", "cursor-agent"}
 	other := f.rex.AddSession("other")
 	dir := t.TempDir()
 
@@ -40,6 +41,35 @@ func TestFlagsPrefillTheForm(t *testing.T) {
 	require.Equal(t, "danger-full-access", codex.Choices.Permissions[0])
 	require.Equal(t, "default", harness.Builtins()[1].Choices.Model[0], "the built-ins are left as they were")
 	require.Len(t, opts.Harnesses, len(harness.Builtins()))
+}
+
+func TestTheFormOffersTheHarnessesInstalled(t *testing.T) {
+	cases := []struct {
+		name      string
+		installed []string
+		harness   string
+		want      []string
+	}{
+		{name: "one not on PATH is left out", installed: []string{"claude", "codex", "cursor-agent"}, want: []string{"claude", "codex", "cursor"}},
+		{name: "one named on the command line stays", installed: []string{"claude"}, harness: "agy", want: []string{"agy", "claude"}},
+		{name: "with none installed all are offered", want: []string{"claude", "codex", "agy", "cursor"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			f := newFixture(t)
+			f.inbox.Config.Harnesses = harness.Builtins()
+			f.path.programs = c.installed
+
+			opts, err := cli.FormOptions(t.Context(), f.inbox, verbs.StartRequest{Dir: ".", Harness: c.harness}, io.Discard)
+
+			require.NoError(t, err)
+			var names []string
+			for _, r := range opts.Harnesses {
+				names = append(names, r.Name)
+			}
+			require.Equal(t, c.want, names)
+		})
+	}
 }
 
 func TestTheFormStartsInThePanesSession(t *testing.T) {
