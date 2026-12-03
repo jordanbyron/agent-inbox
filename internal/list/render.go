@@ -466,10 +466,9 @@ func (m Model) noticeLines() []string {
 // up the pill.
 const pillRoom = 3
 
-// pill warns that pull requests can't update, offers the newest release
-// and to relaunch once a different agent-inbox is installed, or offers
-// Rex its actions, in rows of its own above the footer so it hides no
-// agent.
+// pill warns that pull requests can't update, offers the newest release,
+// or offers Rex its actions, in rows of its own above the footer so it
+// hides no agent.
 func (m Model) pill() []string {
 	if m.height < chromeRows+pillRoom+3 {
 		return nil
@@ -477,8 +476,6 @@ func (m Model) pill() []string {
 	switch {
 	case m.snap.GHMissing:
 		return m.drawPill(theme.Red, "!", "Can't find gh on PATH, so pull requests aren't updating", "gh not found", "", "")
-	case m.newer != "":
-		return m.drawPill(theme.Green, "✓", "agent-inbox "+m.newer+" installed", m.newer, "R", "relaunch")
 	case m.upgrading():
 		return m.drawPill(theme.Yellow, "↑", "Upgrading agent-inbox to "+m.snap.Latest+"…", "Upgrading to "+m.snap.Latest+"…", "", "")
 	case m.released() && m.upgrade == nil:
