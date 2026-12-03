@@ -1,9 +1,12 @@
 package triage
 
 import (
+	"fmt"
 	"maps"
+	"strings"
 	"time"
 
+	"github.com/jordanbyron/agent-inbox/internal/snoozetime"
 	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
@@ -116,4 +119,20 @@ func (s Snooze) clone() Snooze {
 	}
 	s.PRs = maps.Clone(s.PRs)
 	return s
+}
+
+// ParseSnooze reads a snooze as typed: until-pr, until-woken, or anything
+// snoozetime reads, such as 15m, 1h or tomorrow.
+func ParseSnooze(text string, now time.Time) (Snooze, error) {
+	switch strings.ToLower(strings.TrimSpace(text)) {
+	case "until-woken":
+		return SnoozeForWoken(), nil
+	case "until-pr":
+		return Snooze{Kind: SnoozeUntilPR}, nil
+	}
+	until, ok := snoozetime.Parse(text, now)
+	if !ok {
+		return Snooze{}, fmt.Errorf("can't read %q as a snooze: try 15m, 1h, tomorrow, fri 5pm, until-pr or until-woken", text)
+	}
+	return SnoozeFor(until), nil
 }

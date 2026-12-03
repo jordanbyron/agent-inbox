@@ -204,7 +204,7 @@ func newSnoozeCommand(open inboxOpener) *cobra.Command {
 		short:      "Snooze an agent: 15m, 1h, tomorrow, until-pr, until-woken, or a time such as fri 5pm",
 		takesValue: true,
 		run: func(ctx context.Context, inbox *verbs.Inbox, t verbs.Target, text string) (string, error) {
-			s, err := verbs.ParseSnooze(text, inbox.Now())
+			s, err := triage.ParseSnooze(text, inbox.Now())
 			if err != nil {
 				return "", err
 			}

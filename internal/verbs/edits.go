@@ -5,10 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
-	"github.com/jordanbyron/agent-inbox/internal/snoozetime"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
@@ -16,22 +14,6 @@ import (
 // ErrNoOpenPR is returned when snoozing until-pr on an agent whose family
 // owns no open pull request.
 var ErrNoOpenPR = errors.New("no open pull request to wait on")
-
-// ParseSnooze reads a snooze as typed: until-pr, until-woken, or anything
-// snoozetime reads, such as 15m, 1h or tomorrow.
-func ParseSnooze(text string, now time.Time) (triage.Snooze, error) {
-	switch strings.ToLower(strings.TrimSpace(text)) {
-	case "until-woken":
-		return triage.SnoozeForWoken(), nil
-	case "until-pr":
-		return triage.Snooze{Kind: triage.SnoozeUntilPR}, nil
-	}
-	until, ok := snoozetime.Parse(text, now)
-	if !ok {
-		return triage.Snooze{}, fmt.Errorf("can't read %q as a snooze: try 15m, 1h, tomorrow, fri 5pm, until-pr or until-woken", text)
-	}
-	return triage.SnoozeFor(until), nil
-}
 
 // Snooze hides the target's family until s. For an until-pr snooze it
 // snapshots the family's open pull requests and returns them, or fails with
