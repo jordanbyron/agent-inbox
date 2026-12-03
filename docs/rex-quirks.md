@@ -112,6 +112,18 @@ each harness writes, matched on the agent's directory and start time:
   layer hit it too: a git checkout hook it set off ran macOS's Ruby 2.6
   and found no `pnpm`, both of which asdf adds in `~/.zshrc`. Seen
   2026-12-03 on 0.1.0-preview.27 (API revision 31).
+- `interactive: true` pays full `~/.zshrc` startup on every block (~285 ms
+  with oh-my-zsh, asdf, direnv and fzf; longer on heavier dotfiles) and can
+  print banners before the program starts. `shell: "none"` still runs
+  `login(1)` and prints `Last login:` (~71 ms) unless `login: false` is
+  also set (~38 ms). With `shell: "none"` and `login: false`, Rex still sets
+  `HOME`, `USER`, `SHELL`, `TERM`, `REX_BLOCK`, `REX_SERVER`, `REX_BIN_DIR`
+  and a minimal `PATH` (`REX_BIN_DIR:/usr/bin:/bin:/usr/sbin:/sbin`). Seen
+  2026-12-03 on 0.1.0-preview.27 (API revision 31). `agent-inbox` therefore
+  uses `shell: "none"` and `login: false` for its own UI blocks (`OpenLayer`,
+  `Park`, and the Lua snippet's `running`), caches the user's interactive
+  login `PATH` in the state directory, and keeps `interactive: true` only on
+  agent windows (`newWindow`).
 - `server.status` gives `host_id`, which stays the same across restarts, and
   `instance_id`, which is new for every server process.
 
