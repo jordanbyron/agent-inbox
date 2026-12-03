@@ -71,7 +71,7 @@ mention = "@{path}"
 ```
 
 The new-agent form offers only the harnesses whose `start` program is on
-`PATH`, so a machine without agy doesn't show it.
+`PATH`, so it shows the ones each machine has installed.
 
 Reap leaves pinned and snoozed families, and any
 worktree with uncommitted or unpushed work, alone.

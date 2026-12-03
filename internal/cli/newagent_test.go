@@ -50,8 +50,8 @@ func TestTheFormOffersTheHarnessesInstalled(t *testing.T) {
 		harness   string
 		want      []string
 	}{
-		{name: "one not on PATH is left out", installed: []string{"claude", "codex", "cursor-agent"}, want: []string{"claude", "codex", "cursor"}},
-		{name: "one named on the command line stays", installed: []string{"claude"}, harness: "agy", want: []string{"agy", "claude"}},
+		{name: "only those on PATH are offered", installed: []string{"agy", "cursor-agent"}, want: []string{"agy", "cursor"}},
+		{name: "one named on the command line stays", installed: []string{"agy"}, harness: "claude", want: []string{"claude", "agy"}},
 		{name: "with none installed all are offered", want: []string{"claude", "codex", "agy", "cursor"}},
 	}
 	for _, c := range cases {
