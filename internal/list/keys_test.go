@@ -614,3 +614,38 @@ func TestPRStateBadgesAndUntilPRRender(t *testing.T) {
 	require.Contains(t, frame, "#11 open · 3 threads")
 	require.Contains(t, frame, "until PR")
 }
+
+func TestAPasteGoesIntoTheTextBeingTyped(t *testing.T) {
+	const url = "https://github.com/acme/billing/pull/80"
+	paste := tea.PasteMsg{Content: url}
+	cases := []struct {
+		name string
+		keys []string
+		want []string
+	}{
+		{name: "the link prompt", keys: []string{"j", "j", "j", "P"}, want: []string{"link c4d9ab " + url}},
+		{name: "the alias prompt", keys: []string{"tab", "tab", "a"}, want: []string{"alias blk-41 " + url}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			s := tall(t).press(tc.keys...).send(paste).press("enter")
+			calls := s.actions.calls
+			if calls == nil {
+				calls = []string{}
+			}
+			require.Equal(t, tc.want, calls)
+		})
+	}
+
+	t.Run("nowhere with no text open", func(t *testing.T) {
+		s := tall(t).send(paste)
+		require.Empty(t, s.actions.calls)
+		require.NotContains(t, s.frame(), url)
+	})
+
+	t.Run("the filter", func(t *testing.T) {
+		s := tall(t).press("/").send(tea.PasteMsg{Content: "billing"})
+		require.Contains(t, s.frame(), "migrate billing")
+		require.NotContains(t, s.frame(), "nightly import")
+	})
+}
