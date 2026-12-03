@@ -52,10 +52,10 @@ func (in *Inbox) Open(ctx context.Context, t Target) (Agent, error) {
 		return Agent{}, fmt.Errorf("%s has no block to show", target.key)
 	}
 	a, started, err := in.resume(ctx, target)
-	if err != nil {
+	if !agentRunning(err) {
 		return Agent{}, err
 	}
-	return a, in.Rex.Show(ctx, started.SessionID, started.BlockID)
+	return a, errors.Join(err, in.Rex.Show(ctx, started.SessionID, started.BlockID))
 }
 
 // Reopen resumes an agent whose tab closed while its family was snoozed,
@@ -89,7 +89,9 @@ func (in *Inbox) restore(ctx context.Context, a resolved) (Agent, error) {
 
 // resume never starts the agent anywhere but its own directory: a harness
 // resumed elsewhere would find no conversation, or the wrong one. A shelved
-// agent comes back as it was; any other comes back revived.
+// agent comes back as it was; any other comes back revived. Its new tab
+// gets the parked inbox as Start's does; when only that fails, the agent
+// and its tab come back along with the error.
 func (in *Inbox) resume(ctx context.Context, a resolved) (Agent, rex.Started, error) {
 	rec := a.record
 	r, ok := in.Config.Harnesses.Named(rec.Harness)
@@ -150,5 +152,8 @@ func (in *Inbox) resume(ctx context.Context, a resolved) (Agent, rex.Started, er
 		out = describe(st, a)
 		return nil
 	})
-	return out, started, err
+	if err != nil {
+		return Agent{}, rex.Started{}, err
+	}
+	return out, started, in.park(ctx, started, rec.Label())
 }
