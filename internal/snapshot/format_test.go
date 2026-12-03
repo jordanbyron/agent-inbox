@@ -53,6 +53,7 @@ func goldenSnapshot(t *testing.T) snapshot.Snapshot {
 		triage.SectionActive:   {{Key: "b2", Label: "b2", Harness: "claude", Status: triage.StatusStarting}},
 	}, snapshot.SortDefault)
 	snap.Latest = "v1.3.0"
+	snap.GHMissing = true
 	requireEveryField(t, full)
 	requireEveryField(t, snap)
 	requireEveryField(t, snap.Sections[0])

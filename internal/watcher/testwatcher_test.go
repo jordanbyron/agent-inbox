@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -91,6 +92,14 @@ type fakeGH struct {
 	prs      map[int]ghPR
 	// hangs is how many calls, from the next, hang until their context ends.
 	hangs int
+	// missing makes every call fail as exec does when gh is not on PATH.
+	missing bool
+}
+
+func (g *fakeGH) setMissing(missing bool) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.missing = missing
 }
 
 func newFakeGH() *fakeGH {
@@ -120,6 +129,9 @@ func (g *fakeGH) Run(ctx context.Context, _ string, args ...string) ([]byte, err
 		return nil, ctx.Err()
 	}
 	defer g.mu.Unlock()
+	if g.missing {
+		return nil, fmt.Errorf("running gh: %w", &exec.Error{Name: "gh", Err: exec.ErrNotFound})
+	}
 	fields := map[string]any{}
 	for _, arg := range args {
 		if m := branchArg.FindStringSubmatch(arg); m != nil {

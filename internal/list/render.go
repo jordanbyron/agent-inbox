@@ -439,14 +439,16 @@ func overlay(lines, box []string, screenWidth int) []string {
 // up the pill.
 const pillRoom = 3
 
-// pill offers the newest release, and to relaunch once a different
-// agent-inbox is installed, in rows of its own above the footer so it
-// hides no agent.
+// pill warns that pull requests can't update, or offers the newest
+// release and to relaunch once a different agent-inbox is installed, in
+// rows of its own above the footer so it hides no agent.
 func (m Model) pill() []string {
 	if m.height < chromeRows+pillRoom+3 {
 		return nil
 	}
 	switch {
+	case m.snap.GHMissing:
+		return m.drawPill(theme.Red, "!", "Can't find gh on PATH, so pull requests aren't updating", "gh not found", "", "")
 	case m.newer != "":
 		return m.drawPill(theme.Green, "✓", "agent-inbox "+m.newer+" installed", m.newer, "R", "relaunch")
 	case m.upgrading():

@@ -136,3 +136,19 @@ func TestGoldenPill(t *testing.T) {
 	golden.Require(t, "upgrading_pill_100x30", released(t, 100, 30, "v0.3.0", &installed, upgrade).send(keyPress("U")).frame())
 	golden.Require(t, "upgrading_pill_40x30", released(t, 40, 30, "v0.3.0", &installed, upgrade).send(keyPress("U")).frame())
 }
+
+func TestGHMissingPill(t *testing.T) {
+	snap := fixture(t)
+	snap.Latest = "v0.3.0"
+	snap.GHMissing = true
+	s := &screen{t: t, actions: &recorder{}, clock: now}
+	s.model = list.New(list.Config{
+		Load:    func() (snapshot.Snapshot, time.Time, error) { return snap, now, nil },
+		Actions: s.actions,
+		Now:     func() time.Time { return s.clock },
+		Version: "v0.2.0",
+	})
+	s.send(tea.WindowSizeMsg{Width: 100, Height: 30})
+	require.Contains(t, s.frame(), "! Can't find gh on PATH, so pull requests aren't updating")
+	require.NotContains(t, s.frame(), "available", "it outranks news of a release")
+}
