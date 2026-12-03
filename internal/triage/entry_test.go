@@ -256,7 +256,9 @@ func TestObservePRs(t *testing.T) {
 		before      triage.Entry
 		prs         []triage.PullRequest
 		wantSnoozed bool
-		wantWokePR  bool
+		// wantNudge is what a wake has the agent told, and empty when
+		// nothing wakes it.
+		wantNudge string
 	}{
 		{
 			name:        "an unchanged open pull request keeps the snooze",
@@ -265,28 +267,28 @@ func TestObservePRs(t *testing.T) {
 			wantSnoozed: true,
 		},
 		{
-			name:       "failing checks wake the snooze into Needs you",
-			before:     snoozedOn(mkPR(urlA, triage.HealthClean, false, t1)),
-			prs:        []triage.PullRequest{mkPR(urlA, triage.HealthFailing, false, t1)},
-			wantWokePR: true,
+			name:      "failing checks wake the snooze into Needs you",
+			before:    snoozedOn(mkPR(urlA, triage.HealthClean, false, t1)),
+			prs:       []triage.PullRequest{mkPR(urlA, triage.HealthFailing, false, t1)},
+			wantNudge: "Checks are failing on " + urlA + ". Find out why and fix them.",
 		},
 		{
-			name:       "changes requested wake the snooze into Needs you",
-			before:     snoozedOn(mkPR(urlA, triage.HealthClean, false, t1)),
-			prs:        []triage.PullRequest{mkPR(urlA, triage.HealthChangesRequested, false, t1)},
-			wantWokePR: true,
+			name:      "changes requested wake the snooze into Needs you",
+			before:    snoozedOn(mkPR(urlA, triage.HealthClean, false, t1)),
+			prs:       []triage.PullRequest{mkPR(urlA, triage.HealthChangesRequested, false, t2)},
+			wantNudge: "Changes were requested on " + urlA + ". Read the review and address it.",
 		},
 		{
-			name:       "becoming ready to merge wakes the snooze into Needs you",
-			before:     snoozedOn(mkPR(urlA, triage.HealthClean, false, t1)),
-			prs:        []triage.PullRequest{mkPR(urlA, triage.HealthClean, true, t1)},
-			wantWokePR: true,
+			name:      "becoming ready to merge wakes the snooze into Needs you",
+			before:    snoozedOn(mkPR(urlA, triage.HealthClean, false, t1)),
+			prs:       []triage.PullRequest{mkPR(urlA, triage.HealthClean, true, t1)},
+			wantNudge: urlA + " is ready to merge.",
 		},
 		{
-			name:       "new review activity wakes the snooze even with old threads",
-			before:     snoozedOn(mkPR(urlA, triage.HealthClean, false, t1)),
-			prs:        []triage.PullRequest{mkPR(urlA, triage.HealthClean, false, t2)},
-			wantWokePR: true,
+			name:      "new review activity wakes the snooze even with old threads",
+			before:    snoozedOn(mkPR(urlA, triage.HealthClean, false, t1)),
+			prs:       []triage.PullRequest{mkPR(urlA, triage.HealthClean, false, t2)},
+			wantNudge: "There are new review comments on " + urlA + ". Read them and address them.",
 		},
 		{
 			name:        "failing checks recovering to clean with old threads does not falsely wake",
@@ -319,10 +321,10 @@ func TestObservePRs(t *testing.T) {
 			wantSnoozed: true,
 		},
 		{
-			name:       "new activity on a non-headline PR B still wakes",
-			before:     snoozedOn(mkPR(urlA, triage.HealthFailing, false, t1), mkPR(urlB, triage.HealthClean, false, t1)),
-			prs:        []triage.PullRequest{mkPR(urlA, triage.HealthFailing, false, t1), mkPR(urlB, triage.HealthClean, false, t2)},
-			wantWokePR: true,
+			name:      "new activity on a non-headline PR B still wakes",
+			before:    snoozedOn(mkPR(urlA, triage.HealthFailing, false, t1), mkPR(urlB, triage.HealthClean, false, t1)),
+			prs:       []triage.PullRequest{mkPR(urlA, triage.HealthFailing, false, t1), mkPR(urlB, triage.HealthClean, false, t2)},
+			wantNudge: "There are new review comments on " + urlB + ". Read them and address them.",
 		},
 		{
 			name:   "an unknown-state pull request does not hold the snooze forever",
@@ -351,7 +353,8 @@ func TestObservePRs(t *testing.T) {
 			entry := tc.before
 			entry.ObservePRs(tc.prs, now)
 			require.Equal(t, tc.wantSnoozed, entry.Snoozed(now))
-			require.Equal(t, tc.wantWokePR, entry.WokeFromPR())
+			require.Equal(t, tc.wantNudge != "", entry.WokeFromPR())
+			require.Equal(t, tc.wantNudge, entry.PRNudge)
 		})
 	}
 }
@@ -373,6 +376,63 @@ func TestObservePRsUpdatesBaselineAfterNonWakingRecovery(t *testing.T) {
 	// Acknowledging clears WokeFromPR.
 	entry.Acknowledge(now.Add(2 * time.Minute))
 	require.False(t, entry.WokeFromPR())
+}
+
+func TestNudgeDueOnlyAtThePrompt(t *testing.T) {
+	entry := triage.Entry{PRNudge: "Checks are failing."}
+	cases := []struct {
+		name  string
+		agent triage.Agent
+		due   bool
+	}{
+		{name: "done", agent: triage.Agent{Status: triage.StatusDone, HasBlock: true}, due: true},
+		{name: "idle", agent: triage.Agent{Status: triage.StatusIdle, HasBlock: true}, due: true},
+		{name: "still starting after a reopen", agent: triage.Agent{Status: triage.StatusStarting, HasBlock: true}},
+		{name: "working", agent: triage.Agent{Status: triage.StatusWorking, HasBlock: true}},
+		{name: "asking a question, which typing would answer", agent: triage.Agent{Status: triage.StatusBlocked, HasBlock: true}},
+		{name: "shelved, with no tab", agent: triage.Agent{Status: triage.StatusDone}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			text, due := entry.NudgeDue(tc.agent)
+			require.Equal(t, tc.due, due)
+			require.Equal(t, "Checks are failing.", text)
+		})
+	}
+
+	entry.Nudged()
+	_, due := entry.NudgeDue(triage.Agent{Status: triage.StatusDone, HasBlock: true})
+	require.False(t, due, "a nudge is typed once")
+}
+
+func TestANudgeLapses(t *testing.T) {
+	cases := []struct {
+		name  string
+		lapse func(e *triage.Entry)
+	}{
+		{name: "when the agent goes back to work", lapse: func(e *triage.Entry) {
+			e.Observe(triage.Agent{Status: triage.StatusWorking, HasBlock: true}, now)
+		}},
+		{name: "when it is snoozed again", lapse: func(e *triage.Entry) { e.SetSnooze(triage.SnoozeForWoken()) }},
+		{name: "when it is revived", lapse: func(e *triage.Entry) { e.Revive(triage.Agent{}, now) }},
+		{name: "when it is settled", lapse: func(e *triage.Entry) { e.Settle(now) }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			entry := triage.Entry{LastStatus: triage.StatusDone, PRNudge: "Checks are failing."}
+			tc.lapse(&entry)
+			require.Empty(t, entry.PRNudge)
+		})
+	}
+}
+
+func TestANudgeOutlastsSeeingTheTab(t *testing.T) {
+	entry := triage.Entry{LastStatus: triage.StatusDone, PRNudge: "Checks are failing.", PRWokeAt: unixtime.At(now)}
+
+	entry.Acknowledge(now)
+	entry.Observe(triage.Agent{Status: triage.StatusIdle, HasBlock: true}, now)
+
+	require.Equal(t, "Checks are failing.", entry.PRNudge)
 }
 
 func TestReviveEndsASnoozeASettleAndAShelvingAndRemembersWhatHadResolved(t *testing.T) {

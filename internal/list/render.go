@@ -393,6 +393,9 @@ func statusWord(status triage.Status) string {
 }
 
 func stateBadge(row snapshot.Row) string {
+	if row.PRWoke {
+		return theme.Red.Bold(true).Render("needs input")
+	}
 	switch row.Status {
 	case triage.StatusBlocked:
 		badge := "needs you"

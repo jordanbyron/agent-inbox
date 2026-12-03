@@ -63,6 +63,7 @@ func TestStateFileGolden(t *testing.T) {
 		RevivedPRs:     []string{"https://github.com/o/r/pull/7"},
 		PRHealth:       triage.HealthFailing,
 		PRWokeAt:       unixtime.At(halfPast.Add(10 * time.Minute)),
+		PRNudge:        "Checks are failing on https://github.com/o/r/pull/7. Find out why and fix them.",
 	}
 	pr := state.PullRequest{
 		URL:               "https://github.com/o/r/pull/7",

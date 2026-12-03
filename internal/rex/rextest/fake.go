@@ -29,6 +29,7 @@ type Fake struct {
 	remoteOff     bool
 	down          bool
 	captures      map[string]string
+	sent          map[string][]string
 	lastID        int
 	streams       []*stream
 	started       []rex.StartOptions
@@ -67,7 +68,7 @@ type block struct {
 
 // New returns an empty Fake whose server has the given identity.
 func New(server rex.Server) *Fake {
-	return &Fake{server: server, captures: map[string]string{}, noStatus: map[string]bool{}}
+	return &Fake{server: server, captures: map[string]string{}, sent: map[string][]string{}, noStatus: map[string]bool{}}
 }
 
 // AddSession adds a session and returns its id.
@@ -314,6 +315,13 @@ func (f *Fake) ClosedWindows() []string {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return slices.Clone(f.closedWindows)
+}
+
+// Sent returns the text Send typed into a block, in order.
+func (f *Fake) Sent(blockID string) []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.sent[blockID])
 }
 
 // Shown returns the blocks Show was asked to show, in order.
@@ -640,6 +648,20 @@ func (f *Fake) Capture(ctx context.Context, sessionID, blockID string) (string, 
 		return "", err
 	}
 	return f.captures[blockID], nil
+}
+
+// Send records text as typed into the block, for Sent to return.
+func (f *Fake) Send(ctx context.Context, sessionID, blockID, text string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.reachable(ctx); err != nil {
+		return err
+	}
+	if _, _, _, err := f.block(sessionID, blockID); err != nil {
+		return err
+	}
+	f.sent[blockID] = append(f.sent[blockID], text)
+	return nil
 }
 
 // Events returns a stream of every change from now on, which ends when ctx

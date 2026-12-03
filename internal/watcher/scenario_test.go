@@ -253,10 +253,18 @@ func TestSnoozeUntilPRWakesOnPRChanges(t *testing.T) {
 		tw.waitSection("a1", snoozed)
 		require.Eventually(t, func() bool { return tw.state().Entries["a1"].Shelved() }, waitFor, time.Millisecond)
 	}
-	reopenedIdle := func(times int) {
+	reopenedIdle := func(times int) string {
 		require.Eventually(t, func() bool { asked, _ := tw.reopener.reopened(); return len(asked) == times }, waitFor, time.Millisecond)
 		_, blocks := tw.reopener.reopened()
 		tw.status(work, blocks["a1"], idle)
+		return blocks["a1"]
+	}
+	// The reopened agent, back at its prompt, finds what woke it typed
+	// there, waiting to be sent.
+	nudged := func(block, want string) {
+		require.Eventually(t, func() bool { return len(tw.rex.Sent(block)) > 0 }, waitFor, time.Millisecond)
+		require.Equal(t, []string{want}, tw.rex.Sent(block))
+		require.Empty(t, tw.state().Entries["a1"].PRNudge)
 	}
 
 	// Snooze until PR changes; a clean refresh keeps it snoozed.
@@ -270,7 +278,8 @@ func TestSnoozeUntilPRWakesOnPRChanges(t *testing.T) {
 	row = tw.waitSection("a1", needsYou)
 	require.True(t, tw.state().Entries["a1"].Snooze.IsZero())
 	require.Equal(t, 1, row.PullRequests[0].UnresolvedThreads)
-	reopenedIdle(1)
+	require.True(t, row.PRWoke)
+	nudged(reopenedIdle(1), "There are new review comments on "+prURL(42)+". Read them and address them.")
 
 	// Snooze again after seeing it; unprotected repo reaching mergeStateStatus CLEAN wakes it.
 	snoozeAndShelve()
@@ -278,7 +287,7 @@ func TestSnoozeUntilPRWakesOnPRChanges(t *testing.T) {
 	tw.clock.Advance(pulls.RefreshAfter)
 	row = tw.waitSection("a1", needsYou)
 	require.True(t, row.PullRequests[0].Ready)
-	reopenedIdle(2)
+	nudged(reopenedIdle(2), prURL(42)+" is ready to merge.")
 
 	// Snooze again; merging clears the snooze, and the reopened tab
 	// auto-settles.

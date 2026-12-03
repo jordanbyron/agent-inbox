@@ -39,6 +39,7 @@ func goldenSnapshot(t *testing.T) snapshot.Snapshot {
 		StateSince:    unixtime.At(halfPast.Add(time.Minute)),
 		Began:         unixtime.At(halfPast.Add(-time.Hour)),
 		WaitingOnWork: true,
+		PRWoke:        true,
 		PullRequests: []state.PullRequest{{
 			URL: "https://github.com/acme/app/pull/7", Number: 7, Title: "t", State: state.PRStateMerged,
 			Health: triage.HealthClean, Ready: true, UnresolvedThreads: 1,

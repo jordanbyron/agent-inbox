@@ -127,6 +127,9 @@ type Row struct {
 	StateSince    unixtime.Time `json:"state_since,omitzero"`
 	Began         unixtime.Time `json:"began,omitzero"`
 	WaitingOnWork bool          `json:"waiting_on_work,omitempty"`
+	// PRWoke is whether a pull request change woke the agent from a snooze
+	// and its tab hasn't been seen since.
+	PRWoke bool `json:"pr_woke,omitempty"`
 	// PullRequests has the headline pull request first.
 	PullRequests []state.PullRequest `json:"pull_requests,omitempty"`
 	// Launched is whether agent-inbox started it, so it has a record.

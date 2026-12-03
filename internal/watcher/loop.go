@@ -305,13 +305,14 @@ func (w *watcher) reconcile(ctx context.Context) {
 	w.publish(now)
 }
 
-// recordAndAct records what the watcher sees, then closes and deletes what
-// the rules say to. It acts only after an observation was written: one
-// that wasn't pairs the state with an older picture of Rex.
+// recordAndAct records what the watcher sees, then types nudges and closes
+// and deletes what the rules say to. It acts only after an observation was
+// written: one that wasn't pairs the state with an older picture of Rex.
 func (w *watcher) recordAndAct(ctx context.Context, now time.Time) {
 	if !w.record(ctx, now) {
 		return
 	}
+	w.typeNudges(ctx)
 	if w.closeTabs(ctx, now) && !w.record(ctx, now) {
 		return
 	}

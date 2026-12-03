@@ -20,6 +20,7 @@ type Rex interface {
 	CloseWindow(ctx context.Context, sessionID, windowID string) error
 	SetWindowLabel(ctx context.Context, sessionID, windowID, label string) error
 	Capture(ctx context.Context, sessionID, blockID string) (string, error)
+	Send(ctx context.Context, sessionID, blockID, text string) error
 	Events(ctx context.Context) (<-chan rex.Event, <-chan error)
 }
 

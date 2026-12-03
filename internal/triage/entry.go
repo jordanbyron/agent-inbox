@@ -38,6 +38,9 @@ type Entry struct {
 	// PRWokeAt is when an until-pr snooze woke for pull request activity,
 	// keeping the row in Needs you until acknowledged.
 	PRWokeAt unixtime.Time `json:"pr_woke_at,omitzero"`
+	// PRNudge says what woke an until-pr snooze. The watcher types it into
+	// the agent's prompt, without sending it, once the agent waits there.
+	PRNudge string `json:"pr_nudge,omitempty"`
 }
 
 // UnmarshalJSON reads Entry and upgrades pre-Snooze v2 state files that stored
@@ -70,6 +73,10 @@ func (e *Entry) UnmarshalJSON(data []byte) error {
 func (e *Entry) Observe(a Agent, now time.Time) {
 	at := unixtime.At(now)
 	if e.LastStatus != a.Status {
+		// An agent back at work was given its next step another way.
+		if a.Status == StatusWorking {
+			e.PRNudge = ""
+		}
 		// Becoming blocked or failing wakes any snooze; an agent already
 		// blocked when you snoozed it stays snoozed.
 		if e.LastStatus != "" && a.NeedsYou() {
@@ -94,10 +101,10 @@ func (e *Entry) Observe(a Agent, now time.Time) {
 }
 
 // ObservePRs checks an until-pr snooze against the family's current pull
-// requests. It wakes into Needs you when a watched pull request gets new
-// trouble, becomes ready to merge, or receives new review activity, and
-// clears the snooze without demanding attention once all watched pull
-// requests resolve or disappear.
+// requests. It wakes into Needs you, with a nudge saying why, when a
+// watched pull request gets new trouble, becomes ready to merge, or
+// receives new review activity, and clears the snooze without demanding
+// attention once all watched pull requests resolve or disappear.
 func (e *Entry) ObservePRs(prs []PullRequest, now time.Time) {
 	if e.Snooze.Kind != SnoozeUntilPR || len(e.Snooze.PRs) == 0 {
 		return
@@ -114,10 +121,11 @@ func (e *Entry) ObservePRs(prs []PullRequest, now time.Time) {
 			continue
 		}
 		remaining++
-		if wakeForPR(base, pr) {
+		if nudge := wakeNudge(base, pr); nudge != "" {
 			e.Snooze = Snooze{}
 			e.StateSince = at
 			e.PRWokeAt = at
+			e.PRNudge = nudge
 			e.AcknowledgedAt = unixtime.Time{}
 			return
 		}
@@ -132,20 +140,34 @@ func (e *Entry) ObservePRs(prs []PullRequest, now time.Time) {
 	}
 }
 
-func wakeForPR(base PRBaseline, pr PullRequest) bool {
+// wakeNudge says what changed on pr since base that should wake the
+// snooze, as a prompt for the agent, or returns "" if nothing should. It is
+// one line, since a newline would send it.
+func wakeNudge(base PRBaseline, pr PullRequest) string {
 	baseHealth := base.Health
 	if baseHealth == HealthUnknown {
 		baseHealth = HealthClean
 	}
-	return (pr.Health != HealthUnknown && pr.Health != baseHealth && pr.NeedsYou()) ||
-		(pr.Ready && !base.Ready) ||
-		pr.ReviewActivityAt.After(base.ReviewActivityAt.Time)
+	newHealth := pr.Health != HealthUnknown && pr.Health != baseHealth
+	switch {
+	case newHealth && pr.Health == HealthFailing:
+		return "Checks are failing on " + pr.URL + ". Find out why and fix them."
+	case newHealth && pr.Health == HealthChangesRequested:
+		return "Changes were requested on " + pr.URL + ". Read the review and address it."
+	case pr.Ready && !base.Ready:
+		return pr.URL + " is ready to merge."
+	case pr.ReviewActivityAt.After(base.ReviewActivityAt.Time):
+		return "There are new review comments on " + pr.URL + ". Read them and address them."
+	default:
+		return ""
+	}
 }
 
 // SetSnooze applies s, replacing any previous snooze.
 func (e *Entry) SetSnooze(s Snooze) {
 	e.Snooze = s.clone()
 	e.PRWokeAt = unixtime.Time{}
+	e.PRNudge = ""
 }
 
 // Revive ends a snooze, a settle and a shelving, and holds off auto-settle
@@ -153,6 +175,7 @@ func (e *Entry) SetSnooze(s Snooze) {
 func (e *Entry) Revive(a Agent, now time.Time) {
 	e.Snooze = Snooze{}
 	e.PRWokeAt = unixtime.Time{}
+	e.PRNudge = ""
 	e.SettledAt = unixtime.Time{}
 	e.ShelvedAt = unixtime.Time{}
 	e.RevivedAt = unixtime.At(now)
@@ -171,6 +194,7 @@ func (e *Entry) Settle(now time.Time) {
 	e.ShelvedAt = unixtime.Time{}
 	e.Snooze = Snooze{}
 	e.PRWokeAt = unixtime.Time{}
+	e.PRNudge = ""
 	e.RevivedAt = unixtime.Time{}
 	e.RevivedPRs = nil
 }
@@ -227,6 +251,18 @@ func (e Entry) Snoozed(now time.Time) bool {
 // request activity and has not been acknowledged since.
 func (e Entry) WokeFromPR() bool {
 	return !e.PRWokeAt.IsZero() && !e.Acknowledged()
+}
+
+// NudgeDue returns the nudge to type into the agent's prompt now: one is
+// pending and the agent has stopped at its prompt. A blocked agent shows a
+// question or a permission dialog, which typing would answer.
+func (e Entry) NudgeDue(a Agent) (string, bool) {
+	return e.PRNudge, e.PRNudge != "" && a.HasBlock && a.Finished()
+}
+
+// Nudged records that the pending nudge was typed.
+func (e *Entry) Nudged() {
+	e.PRNudge = ""
 }
 
 // Acknowledged reports whether the agent's tab was seen since its state

@@ -14,6 +14,8 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/list"
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
+	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 )
 
 var now = time.Unix(1_789_600_000, 0)
@@ -234,4 +236,11 @@ func TestGoldenEmptyInbox(t *testing.T) {
 	empty := snapshot.New("v1", nil, snapshot.SortDefault)
 	golden.Require(t, "empty_100x30", newScreen(t, empty, 100, 30).frame())
 	golden.Require(t, "empty_50x30", newScreen(t, empty, 50, 30).frame())
+}
+
+func TestAPullRequestWakeNeedsInput(t *testing.T) {
+	woke := snapshot.Row{Key: "a1", Label: "fix the login redirect loop", Status: triage.StatusDone, PRWoke: true, StateSince: unixtime.At(now)}
+	snap := snapshot.New("v1", map[triage.Section][]snapshot.Row{triage.SectionNeedsYou: {woke}}, snapshot.SortDefault)
+
+	require.Contains(t, newScreen(t, snap, 100, 30).selectedLine(), "needs input · 0s")
 }

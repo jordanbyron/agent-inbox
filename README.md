@@ -43,7 +43,9 @@ the whole inbox without that group.
 `agent_inbox_beside` parks it the same way in any tab, or removes it.
 Settling an agent closes its tab, parked list and all. Snoozing one closes
 its tab too, once it stops working and you look away, and the tab comes
-back when the snooze ends.
+back when the snooze ends. When a pull request wakes it (failing checks,
+a review, ready to merge), the agent's row says needs input, and what
+changed is typed into its prompt for you to send or edit.
 
 ## Keys
 
