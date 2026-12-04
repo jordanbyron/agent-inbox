@@ -9,10 +9,10 @@
        ↳ Bash: rm -rf node_modules && npm ci                                                        
    ✓ migrate billing to the new queue                               done · 50m · #77 draft  billing 
        ↳ Split the work across three agents                                                         
- ● ?   queue names          ┌ Delete ──────────────────────────────────┐n · codex · 5m  queue-names 
+ ● ?   queue names          ┌ Delete ──────────────────────────────────┐stion · codex · 5m  billing 
          ↳ Which queue shoul│   Delete release notes for v2?           │                            
-   ◦   audit the old cron jo│   Its tab, worktree and branch go        │    closed · 1h  cron-audit 
-   ⠋   port the retry worker│   with it.                               │ working · 1m  retry-worker 
+   ◦   audit the old cron jo│   Its tab, worktree and branch go        │       closed · 1h  billing 
+   ⠋   port the retry worker│   with it.                               │      working · 1m  billing 
          ↳ Running go test .│                                          │                            
  ● ✗ nightly import         │   y  delete it                           │     failed · agy · 1h  etl 
        ↳ exit status 1: conn│   esc  keep it                           │                            

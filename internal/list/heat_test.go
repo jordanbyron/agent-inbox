@@ -2,6 +2,7 @@ package list_test
 
 import (
 	"image/color"
+	"strings"
 	"testing"
 	"time"
 
@@ -53,4 +54,21 @@ func TestOnALightBackgroundTheHeatTakesDeeperShades(t *testing.T) {
 func TestANarrowRowKeepsItsNameOverThePullRequest(t *testing.T) {
 	lines := newScreen(t, fixture(t), 40, 30).lines()
 	require.Contains(t, lines, " ▶ ✓ release notes for v2        #912 ± ", "the badge is its number and one health glyph")
+}
+
+func TestTheProjectIsTheRepositoryNotTheWorktree(t *testing.T) {
+	row := snapshot.Row{
+		Key: "a1", Label: "fix the login page", Status: triage.StatusWorking,
+		Dir: "/src/app/.worktrees/fix-login-page", Repo: "/src/app",
+	}
+	plain := snapshot.Row{Key: "a2", Label: "tidy the readme", Status: triage.StatusWorking, Dir: "/src/site"}
+	snap := snapshot.New("v1", map[triage.Section][]snapshot.Row{triage.SectionActive: {row, plain}}, snapshot.SortDefault)
+	lines := newScreen(t, snap, 100, 20).lines()
+	var project []string
+	for _, line := range lines {
+		if fields := strings.Fields(line); len(fields) > 0 && (strings.Contains(line, "fix the login") || strings.Contains(line, "tidy the readme")) {
+			project = append(project, fields[len(fields)-1])
+		}
+	}
+	require.Equal(t, []string{"app", "site"}, project)
 }

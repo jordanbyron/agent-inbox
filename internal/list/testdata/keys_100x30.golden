@@ -9,10 +9,10 @@
        ↳ Bash: rm -rf node_modules │  ⏎/l    show              │                                    
    ✓ migrate billing to the new que│  n      new agent         │    done · 50m · #77 draft  billing 
        ↳ Split the work across thre│  t      pin               │                                    
- ● ?   queue names                 │  s      snooze            │ question · codex · 5m  queue-names 
+ ● ?   queue names                 │  s      snooze            │you: question · codex · 5m  billing 
          ↳ Which queue should invoi│  u      wake              │                                    
-   ◦   audit the old cron jobs     │  a      alias             │            closed · 1h  cron-audit 
-   ⠋   port the retry worker       │  x      settle            │         working · 1m  retry-worker 
+   ◦   audit the old cron jobs     │  a      alias             │               closed · 1h  billing 
+   ⠋   port the retry worker       │  x      settle            │              working · 1m  billing 
          ↳ Running go test ./worker│  ^x     delete            │                                    
  ● ✗ nightly import                │  o      open PR           │             failed · agy · 1h  etl 
        ↳ exit status 1: connection │  y      copy PR           │                                    

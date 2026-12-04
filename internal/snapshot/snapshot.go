@@ -115,6 +115,9 @@ type Row struct {
 	// Detail is the msg of the agent's last OSC 7501 report.
 	Detail string `json:"detail,omitempty"`
 	Dir    string `json:"dir,omitempty"`
+	// Repo is the main checkout of the repository a worktree in Dir
+	// belongs to, empty when Dir is not a worktree or that is unknown.
+	Repo string `json:"repo,omitempty"`
 	// RexSession, RexWindow and RexBlock are empty for an agent with no block.
 	RexSession    string        `json:"rex_session,omitempty"`
 	RexWindow     string        `json:"rex_window,omitempty"`

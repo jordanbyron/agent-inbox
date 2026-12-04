@@ -9,8 +9,8 @@
        ↳ Bash: rm -rf │  t      pin                /      filter            │                       
    ✓ migrate billing t│  s      snooze             esc    clear filter      │m · #77 draft  billing 
        ↳ Split the wor│  u      wake               q      quit              │                       
- ● ?   queue names    │  a      alias                                       │odex · 5m  queue-names 
+ ● ?   queue names    │  a      alias                                       │ · codex · 5m  billing 
          ↳ Which queue│                                                     │                       
-   ◦   audit the old c│  ?  close                                           │losed · 1h  cron-audit 
-   ⠋   port the retry └─────────────────────────────────────────────────────┘ing · 1m  retry-worker 
+   ◦   audit the old c│  ?  close                                           │  closed · 1h  billing 
+   ⠋   port the retry └─────────────────────────────────────────────────────┘ working · 1m  billing 
  ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  o PR  x settle  za fold  / filter  q quit

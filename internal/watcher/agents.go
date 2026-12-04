@@ -4,6 +4,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
+	"github.com/jordanbyron/agent-inbox/internal/worktree"
 )
 
 // sighting is one look at an agent: a block that is an agent, or a
@@ -36,6 +37,17 @@ func (a sighting) dir() string {
 		return a.block.dir
 	}
 	return ""
+}
+
+// repo is the main checkout of the repository the agent's worktree belongs
+// to: as the record kept it, else read from the worktree's .git file, which
+// costs a file read rather than a git run, since it is asked on every
+// loop.
+func (a sighting) repo() string {
+	if a.record.Repo != "" {
+		return a.record.Repo
+	}
+	return worktree.MainCheckout(a.dir())
 }
 
 // triage is what the rules need to know about the agent. prs are the

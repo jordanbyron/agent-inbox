@@ -1,6 +1,7 @@
 package list
 
 import (
+	"cmp"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -266,7 +267,7 @@ func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []
 	chrome := theme.Width(lead) + 2 + theme.Width(meta) + 2 + 1
 	// The project gives way only once the label has given up all its room,
 	// so the row never runs past the screen.
-	project := theme.Truncate(projectName(row.Dir), max(m.width-chrome, 0))
+	project := theme.Truncate(projectName(row), max(m.width-chrome, 0))
 	labelWidth := max(m.width-chrome-theme.Width(project), 0)
 	label := styleLabel(theme.Truncate(row.Label, labelWidth), row, quiet, selected || unread)
 	projectHue := theme.Cyan
@@ -285,7 +286,11 @@ func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []
 	return []string{first, theme.Dim(arrow + theme.Truncate(detail, max(m.width-theme.Width(arrow)-1, 0)))}
 }
 
-func projectName(dir string) string {
+// projectName is the repository a row works in: its worktree's main
+// checkout, whose name a worktree's own directory would only repeat as the
+// agent's, else its directory.
+func projectName(row snapshot.Row) string {
+	dir := cmp.Or(row.Repo, row.Dir)
 	if dir == "" {
 		return ""
 	}
