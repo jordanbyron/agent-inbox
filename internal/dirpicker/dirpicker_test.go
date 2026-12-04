@@ -447,3 +447,19 @@ func TestADeepDirectoryKeepsItsNameOnTheField(t *testing.T) {
 	d := field(t, "/home/code/app/src")
 	require.Equal(t, "…/app/src", ansi.Strip(d.p.Row(9, false)))
 }
+
+func TestTheChosenPathIsCutAtASegment(t *testing.T) {
+	cases := []struct {
+		width int
+		want  string
+	}{
+		{40, "~/code/agent-inbox-for-billing/src"},
+		{30, "…/agent-inbox-for-billing/src"},
+		{20, "…/src"},
+		{4, "…src"},
+	}
+	for _, tc := range cases {
+		d := field(t, "/home/code/agent-inbox-for-billing/src")
+		require.Equal(t, tc.want, d.p.Row(tc.width, false), "width %d", tc.width)
+	}
+}

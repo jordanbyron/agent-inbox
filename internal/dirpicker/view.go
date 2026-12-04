@@ -33,11 +33,17 @@ func (p Picker) Row(width int, focused bool) string {
 	return text
 }
 
-// keepEnd cuts path to width from the left, since its end names the
-// repository.
+// keepEnd cuts path to width from the left a segment at a time, since its
+// end names the repository.
 func keepEnd(path string, width int) string {
 	if theme.Width(path) <= width {
 		return path
+	}
+	segments := strings.Split(path, "/")
+	for i := 1; i < len(segments); i++ {
+		if rest := "…/" + strings.Join(segments[i:], "/"); theme.Width(rest) <= width {
+			return rest
+		}
 	}
 	return "…" + ansi.TruncateLeft(path, theme.Width(path)-width+1, "")
 }
