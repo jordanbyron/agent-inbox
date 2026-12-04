@@ -356,6 +356,25 @@ func TestSectionWorkingFold(t *testing.T) {
 	}
 }
 
+func TestStatusFinished(t *testing.T) {
+	cases := []struct {
+		status triage.Status
+		want   bool
+	}{
+		{triage.StatusStarting, false},
+		{triage.StatusIdle, true},
+		{triage.StatusWorking, false},
+		{triage.StatusDone, true},
+		{triage.StatusBlocked, false},
+		{triage.StatusError, false},
+	}
+	for _, tc := range cases {
+		t.Run(string(tc.status), func(t *testing.T) {
+			require.Equal(t, tc.want, tc.status.Finished())
+		})
+	}
+}
+
 func TestUnread(t *testing.T) {
 	finished := triage.Entry{LastStatus: triage.StatusDone, StateSince: unixtime.At(now.Add(-time.Minute))}
 	seenSince := finished
