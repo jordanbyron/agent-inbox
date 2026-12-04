@@ -247,7 +247,7 @@ func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []
 			if pr != "" {
 				pr += " "
 			}
-			pr += waitAge(m.now().Sub(spokeAt(row)))
+			pr += waitAge(m.now().Sub(spokeAt(row)), m.background.dark)
 		}
 		gap := ""
 		if pr != "" {
@@ -351,7 +351,7 @@ func (m Model) meta(row snapshot.Row, section triage.Section) string {
 	case row.Closed:
 		base = theme.Dim("closed" + harnessTag(row) + " · " + ago)
 	case waitsOnYou(row, section):
-		base = stateBadge(row) + theme.Dim(harnessTag(row)+" · ") + waitAge(now.Sub(spokeAt(row)))
+		base = stateBadge(row) + theme.Dim(harnessTag(row)+" · ") + waitAge(now.Sub(spokeAt(row)), m.background.dark)
 	default:
 		base = stateBadge(row) + theme.Dim(harnessTag(row)+" · "+ago)
 	}

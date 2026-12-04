@@ -1,9 +1,11 @@
 package list_test
 
 import (
+	"image/color"
 	"testing"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
@@ -39,4 +41,11 @@ func TestAWaitOnYouHeatsUpWithAge(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestOnALightBackgroundTheHeatTakesDeeperShades(t *testing.T) {
+	row := snapshot.Row{Key: "a1", Label: "an agent", Status: triage.StatusDone, StateSince: unixtime.At(now.Add(-45 * time.Minute))}
+	snap := snapshot.New("v1", map[triage.Section][]snapshot.Row{triage.SectionNeedsYou: {row}}, snapshot.SortDefault)
+	s := newScreen(t, snap, 100, 20).send(tea.BackgroundColorMsg{Color: color.White})
+	require.Regexp(t, `38;5;166m45m`, s.model.View().Content)
 }

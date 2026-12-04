@@ -108,18 +108,27 @@ const (
 	burnAfter = 2 * time.Hour
 )
 
+// heat is the warm, hot and burning shades of a wait, for a dark
+// background and a light one: the dark theme's pale yellow and orange
+// wash out on white, so a light one gets deeper shades of each.
+var heat = map[bool][3]lipgloss.Style{
+	true:  {theme.Yellow, theme.Orange, theme.Red.Bold(true)},
+	false: {lipgloss.NewStyle().Foreground(lipgloss.Color("136")), lipgloss.NewStyle().Foreground(lipgloss.Color("166")), lipgloss.NewStyle().Foreground(lipgloss.Color("160")).Bold(true)},
+}
+
 // waitAge draws how long a row has waited on the human, dim while fresh
 // and hotter as it ages. The oldest is bold too, so it still stands out
 // with no color.
-func waitAge(d time.Duration) string {
+func waitAge(d time.Duration, dark bool) string {
 	text := age(d)
+	shades := heat[dark]
 	switch {
 	case d >= burnAfter:
-		return theme.Red.Bold(true).Render(text)
+		return shades[2].Render(text)
 	case d >= hotAfter:
-		return theme.Orange.Render(text)
+		return shades[1].Render(text)
 	case d >= warmAfter:
-		return theme.Yellow.Render(text)
+		return shades[0].Render(text)
 	default:
 		return theme.Dim(text)
 	}

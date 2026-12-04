@@ -14,6 +14,7 @@ import (
 	"charm.land/bubbles/v2/spinner"
 	"charm.land/bubbles/v2/textinput"
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
@@ -81,6 +82,12 @@ type Model struct {
 	// row's state last changed, for as long as it shows.
 	seen      map[string]string
 	changedAt map[string]time.Time
+	// background is the terminal's, as it answered, which the fade blends
+	// toward and the heat picks its shades for.
+	background background
+	// profile is the colors the terminal takes, which decides how the
+	// fade is drawn.
+	profile   colorprofile.Profile
 	writtenAt time.Time
 	loadErr   error
 
@@ -120,20 +127,22 @@ type Model struct {
 // rows.
 func New(c Config) Model {
 	m := Model{
-		load:      c.Load,
-		actions:   c.Actions,
-		now:       c.Now,
-		home:      c.Home,
-		restart:   c.Restart,
-		modal:     c.Modal,
-		tab:       c.Tab,
-		version:   c.Version,
-		installed: c.Installed,
-		upgrade:   c.Upgrade,
-		expanded:  map[triage.Section]bool{},
-		changedAt: map[string]time.Time{},
-		filter:    newInput("", 0),
-		spinner:   spinner.New(spinner.WithSpinner(spinner.MiniDot), spinner.WithStyle(theme.Yellow)),
+		load:       c.Load,
+		actions:    c.Actions,
+		now:        c.Now,
+		home:       c.Home,
+		restart:    c.Restart,
+		modal:      c.Modal,
+		tab:        c.Tab,
+		version:    c.Version,
+		installed:  c.Installed,
+		upgrade:    c.Upgrade,
+		expanded:   map[triage.Section]bool{},
+		changedAt:  map[string]time.Time{},
+		background: darkBackground,
+		profile:    colorprofile.TrueColor,
+		filter:     newInput("", 0),
+		spinner:    spinner.New(spinner.WithSpinner(spinner.MiniDot), spinner.WithStyle(theme.Yellow)),
 	}
 	m.filter.Prompt = ""
 	m.reload()
@@ -153,7 +162,7 @@ func newInput(value string, width int) textinput.Model {
 
 // Init starts the reload tick and the spinner.
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(tick(), m.spinner.Tick)
+	return tea.Batch(tick(), m.spinner.Tick, tea.RequestBackgroundColor)
 }
 
 func tick() tea.Cmd {
@@ -166,6 +175,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
+	case tea.BackgroundColorMsg:
+		m.background = backgroundFrom(msg)
+	case tea.ColorProfileMsg:
+		m.profile = msg.Profile
 	case ReloadMsg:
 		m.reload()
 	case tickMsg:

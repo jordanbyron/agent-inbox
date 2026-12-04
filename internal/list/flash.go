@@ -7,6 +7,9 @@ import (
 	"strings"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/colorprofile"
+
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/theme"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
@@ -24,11 +27,29 @@ const (
 // rgb is a color the fade blends.
 type rgb struct{ r, g, b int }
 
-// The fade blends a hue into a dark background. Bubble Tea brings the
-// blend down to 256 colors, or drops it under NO_COLOR, where the gutter
-// bar alone marks the row.
+// background is the terminal's default background and whether it is dark.
+type background struct {
+	color rgb
+	dark  bool
+}
+
+// darkBackground stands in until the terminal says, or when it never
+// does, since most terminals that run agents are dark.
+var darkBackground = background{color: rgb{0x1e, 0x21, 0x27}, dark: true}
+
+func backgroundFrom(msg tea.BackgroundColorMsg) background {
+	if msg.Color == nil {
+		return darkBackground
+	}
+	r, g, b, _ := msg.RGBA()
+	return background{color: rgb{int(r >> 8), int(g >> 8), int(b >> 8)}, dark: msg.IsDark()}
+}
+
+// The fade blends a hue into the terminal's own background, so it reads as
+// a tint on a light theme as on a dark one. Bubble Tea brings the blend
+// down to 256 colors, or drops it under NO_COLOR, where the gutter bar
+// alone marks the row.
 var (
-	fadeBase  = rgb{0x1e, 0x21, 0x27}
 	fadeRed   = rgb{0xe0, 0x6c, 0x75}
 	fadeGreen = rgb{0x98, 0xc3, 0x79}
 	fadeBlue  = rgb{0x61, 0xaf, 0xef}
@@ -85,7 +106,7 @@ func (m Model) flash(row snapshot.Row, section triage.Section, lines []string) [
 	case row.Status == triage.StatusDone:
 		hue, bar = fadeGreen, theme.Green
 	}
-	bg := fadeBase.mix(hue, fadeMix[step])
+	on := m.tintFor(hue, step)
 	out := make([]string, len(lines))
 	for i, line := range lines {
 		// The gutter's blank column carries a bar for the first half of
@@ -93,16 +114,43 @@ func (m Model) flash(row snapshot.Row, section triage.Section, lines []string) [
 		if step < fadeSteps/2 {
 			line = bar.Render("▎") + strings.TrimPrefix(line, " ")
 		}
-		out[i] = tint(theme.Pad(line, m.width), bg)
+		out[i] = tint(theme.Pad(line, m.width), on)
 	}
 	return out
 }
 
+// fade256 are 256-color stand-ins for each hue's tint, on a dark
+// background and a light one, then the greys the fade steps down through.
+// Left to Bubble Tea, a blend comes down to its nearest grey and the hue
+// is lost.
+var fade256 = map[bool]map[rgb][fadeSteps]int{
+	true:  {fadeRed: {52, 52, 236, 235}, fadeGreen: {22, 22, 236, 235}, fadeBlue: {17, 17, 236, 235}},
+	false: {fadeRed: {224, 224, 255, 255}, fadeGreen: {194, 194, 255, 255}, fadeBlue: {189, 189, 255, 255}},
+}
+
+// tintFor is the SGR that lays the fade's step under a row: a blend into
+// the terminal's background where it takes any color, a fixed 256-color
+// shade where it takes those, and nothing with fewer, where the gutter bar
+// marks the row alone.
+func (m Model) tintFor(hue rgb, step int) string {
+	switch m.profile {
+	case colorprofile.TrueColor:
+		bg := m.background.color.mix(hue, fadeMix[step])
+		return fmt.Sprintf("\x1b[48;2;%d;%d;%dm", bg.r, bg.g, bg.b)
+	case colorprofile.ANSI256:
+		return fmt.Sprintf("\x1b[48;5;%dm", fade256[m.background.dark][hue][step])
+	default:
+		return ""
+	}
+}
+
 var reset = regexp.MustCompile(`\x1b\[0?m`)
 
-// tint lays bg under a styled line, setting it again after each reset
-// inside it.
-func tint(line string, bg rgb) string {
-	on := fmt.Sprintf("\x1b[48;2;%d;%d;%dm", bg.r, bg.g, bg.b)
+// tint lays the background on sets under a styled line, setting it again
+// after each reset inside it.
+func tint(line, on string) string {
+	if on == "" {
+		return line
+	}
 	return on + reset.ReplaceAllStringFunc(line, func(r string) string { return r + on }) + "\x1b[m"
 }
