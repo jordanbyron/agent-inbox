@@ -24,8 +24,8 @@ const pr7 = "https://github.com/o/r/pull/7"
 
 var newerBuildUnknowns = [][]string{
 	{"last_choices", "worktree"},
-	{"runners"},
-	{"dirs"},
+	{"runners", "0", "pinned"},
+	{"dirs", "0", "pinned"},
 	{"ratio"},
 	{"note"},
 	{"cleared"},
@@ -125,6 +125,13 @@ func TestUpdateKeepsFieldsItDoesNotKnow(t *testing.T) {
 			name: "the last choices change",
 			change: func(st *state.State) {
 				st.LastChoices.Model = "sonnet"
+			},
+		},
+		{
+			name: "a runner and a directory are picked again",
+			change: func(st *state.State) {
+				st.Ran(state.Runner{Harness: "claude", Model: "opus", Effort: "high"}, now)
+				st.UsedDir("/src/app", now)
 			},
 		},
 		{

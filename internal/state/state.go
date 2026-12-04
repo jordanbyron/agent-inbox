@@ -53,6 +53,23 @@ type Runner struct {
 	Effort  string        `json:"effort,omitempty"`
 	Uses    int           `json:"uses,omitempty"`
 	Last    unixtime.Time `json:"last,omitzero"`
+
+	extra unknown.Fields
+}
+
+// UnmarshalJSON reads a Runner, keeping the fields it does not know.
+func (r *Runner) UnmarshalJSON(data []byte) error {
+	type plain Runner
+	extra, err := unknown.Unmarshal(data, (*plain)(r))
+	r.extra = extra
+	return err
+}
+
+// MarshalJSON writes a Runner with the fields it was read with but does not
+// know.
+func (r Runner) MarshalJSON() ([]byte, error) {
+	type plain Runner
+	return unknown.Marshal(plain(r), r.extra)
 }
 
 // DirUse is a directory an agent was started in, and how often and lately.
@@ -60,6 +77,23 @@ type DirUse struct {
 	Dir  string        `json:"dir"`
 	Uses int           `json:"uses,omitempty"`
 	Last unixtime.Time `json:"last,omitzero"`
+
+	extra unknown.Fields
+}
+
+// UnmarshalJSON reads a DirUse, keeping the fields it does not know.
+func (d *DirUse) UnmarshalJSON(data []byte) error {
+	type plain DirUse
+	extra, err := unknown.Unmarshal(data, (*plain)(d))
+	d.extra = extra
+	return err
+}
+
+// MarshalJSON writes a DirUse with the fields it was read with but does not
+// know.
+func (d DirUse) MarshalJSON() ([]byte, error) {
+	type plain DirUse
+	return unknown.Marshal(plain(d), d.extra)
 }
 
 // MaxRunners is how many combinations Runners keeps.
@@ -78,6 +112,7 @@ func (s *State) Ran(r Runner, at time.Time) {
 		switch {
 		case old.Harness == r.Harness && old.Model == r.Model && old.Effort == r.Effort:
 			runners[0].Uses = max(old.Uses, 1) + 1
+			runners[0].extra = old.extra
 		case len(runners) < MaxRunners:
 			runners = append(runners, old)
 		}
@@ -93,6 +128,7 @@ func (s *State) UsedDir(dir string, at time.Time) {
 		switch {
 		case old.Dir == dir:
 			dirs[0].Uses = max(old.Uses, 1) + 1
+			dirs[0].extra = old.extra
 		case len(dirs) < MaxDirs:
 			dirs = append(dirs, old)
 		}
