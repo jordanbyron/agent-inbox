@@ -36,3 +36,9 @@ var InRexEnv = inRexEnv
 func NewInbox(stateDir string) (*verbs.Inbox, error) {
 	return newInbox(server{dir: stateDir})
 }
+
+// LooksInstalled is whether a binary may install the Rex actions unasked.
+var LooksInstalled = looksInstalled
+
+// RexActionsOffer is what the list says of a config the watcher left.
+var RexActionsOffer = offer

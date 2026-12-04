@@ -42,6 +42,7 @@ func TestLoadMissingFileIsTheDefaults(t *testing.T) {
 	require.Equal(t, "default", cfg.Sort)
 	require.False(t, cfg.FoldWorking)
 	require.False(t, cfg.Reap)
+	require.True(t, cfg.RexActions)
 	require.Equal(t, config.Worktree{
 		Default: true,
 		Path:    "{repo}/.worktrees/{name}",
@@ -56,6 +57,7 @@ func TestLoadOverrides(t *testing.T) {
 sort = "activity"
 fold_working = true
 reap = true
+rex_actions = false
 
 [worktree]
 default = false
@@ -69,6 +71,7 @@ base = "head"
 	require.Equal(t, "activity", cfg.Sort)
 	require.True(t, cfg.FoldWorking)
 	require.True(t, cfg.Reap)
+	require.False(t, cfg.RexActions)
 	require.Equal(t, config.Worktree{
 		Default: false,
 		Path:    "~/worktrees/{name}",

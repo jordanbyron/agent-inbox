@@ -18,6 +18,51 @@ brew install jordanbyron/tap/agent-inbox
 
 Or from a checkout, `go install ./cmd/agent-inbox`.
 
+Then run `agent-inbox` in a Rex pane. There is nothing else to do: it puts
+its actions in Rex's config, and the Agent Inbox commands are in Rex's
+palette with `cmd+i` opening their menu. The list says so once.
+
+## Rex actions
+
+agent-inbox installs its actions the first time it runs, and brings them up
+to date after each upgrade. It writes two things beside Rex's `init.lua`:
+
+- `agent_inbox.lua`, the actions themselves. agent-inbox owns this file and
+  rewrites it after each upgrade, then has Rex reload its config.
+- A block in `init.lua`, between `-- >>> agent-inbox >>>` and
+  `-- <<< agent-inbox <<<`, that loads the file. agent-inbox rewrites only
+  what is between those two lines.
+
+The keys are yours. The install puts a few under the block to start you off,
+and never touches them again:
+
+```lua
+rex.bind("cmd+i", "agent_inbox_menu")
+-- rex.bind("cmd+shift+i", "agent_inbox_modal")
+-- rex.bind("left", agent_inbox.left_arrow)
+```
+
+A snippet pasted from an older `agent-inbox lua` is replaced by the block,
+with the keys you chose kept. Before it changes `init.lua`, agent-inbox has
+Rex load a copy of the result, and it keeps the old file as
+`init.lua.agent-inbox.bak`. It won't edit an `init.lua` whose agent-inbox
+lines it can't tell from yours, such as a pasted snippet you have edited;
+`agent-inbox lua status` says which lines are in the way.
+
+Only a binary from Homebrew or `go install` installs unasked. A build in a
+checkout offers to with `I` in the list, or does it when told:
+
+```
+agent-inbox lua status
+agent-inbox lua install [--dry-run]     --dry-run shows the diff
+agent-inbox lua uninstall [--dry-run]   leaves your keys, and stays uninstalled
+agent-inbox lua                         the actions as a snippet, to keep by hand
+```
+
+After an uninstall nothing is installed again until you run
+`agent-inbox lua install`. Setting `rex_actions = false` in the config also
+stops the installs and the updates.
+
 ## Commands
 
 ```
@@ -27,7 +72,7 @@ agent-inbox new             the new-agent form, or flags for scripts
 agent-inbox open|snooze|wake|pin|settle|restore|alias|link|delete [AGENT]
 agent-inbox ls --json       the rows, for other tools
 agent-inbox reap [--dry-run]
-agent-inbox lua             Rex actions to paste into init.lua
+agent-inbox lua install     Rex actions, in init.lua and kept current
 agent-inbox watch           the watcher; other commands start it for you
 ```
 
@@ -47,6 +92,7 @@ snoozing closes an agent's tab, and waking or restoring brings it back.
 sort = "default"            # or "activity"
 fold_working = false        # agents at work go under Working
 reap = false                # delete families settled for 14 days
+rex_actions = true          # install the Rex actions, and keep them current
 
 [worktree]
 default = true

@@ -58,7 +58,47 @@ type Config struct {
 	// Upgrade installs the newest release over this binary. Nil leaves the
 	// pill saying a release is out, with nothing to press.
 	Upgrade func() error
+	// RexActions reports how Rex's config stands with agent-inbox's
+	// actions, asked as the list opens and now and then after. Nil never
+	// says anything of them.
+	RexActions func() RexActions
+	// InstallRexActions puts them there, where the watcher has not.
+	InstallRexActions func() error
+	// DismissRexActions is told once the user has seen that the watcher
+	// installed them.
+	DismissRexActions func() error
 }
+
+// RexActions is what the list has to say about Rex's config.
+type RexActions struct {
+	State RexActionsState
+	// Migrated is whether an install replaced a pasted snippet, and Backup
+	// the copy it kept of the old init.lua, when the State is
+	// RexActionsInstalled.
+	Migrated bool
+	Backup   string
+}
+
+// RexActionsState is how Rex's config stands with agent-inbox's actions.
+type RexActionsState int
+
+// The states of Rex's config that the list tells apart.
+const (
+	// RexActionsSet has nothing to say.
+	RexActionsSet RexActionsState = iota
+	// RexActionsInstalled were installed by the watcher, unasked, which
+	// the user is told once.
+	RexActionsInstalled
+	// RexActionsMissing are not there and this binary won't install them
+	// unasked, so the list offers to.
+	RexActionsMissing
+	// RexActionsPasted is the same for the snippet `agent-inbox lua` used
+	// to print.
+	RexActionsPasted
+	// RexActionsDamaged is an init.lua agent-inbox won't edit until the
+	// user has put it right.
+	RexActionsDamaged
+)
 
 // ReloadMsg tells the model that the snapshot file changed.
 type ReloadMsg struct{}
@@ -110,6 +150,13 @@ type Model struct {
 	checking    bool
 	checkedAt   time.Time
 	relaunching bool
+
+	rexActions          RexActions
+	askRexActions       func() RexActions
+	installRexActions   func() error
+	dismissRexActions   func() error
+	checkingRexActions  bool
+	checkedRexActionsAt time.Time
 }
 
 // New returns the list, with the snapshot read once so the first frame has
@@ -126,9 +173,13 @@ func New(c Config) Model {
 		version:   c.Version,
 		installed: c.Installed,
 		upgrade:   c.Upgrade,
-		expanded:  map[triage.Section]bool{},
-		filter:    newInput("", 0),
-		spinner:   spinner.New(spinner.WithSpinner(spinner.MiniDot), spinner.WithStyle(theme.Yellow)),
+
+		askRexActions:     c.RexActions,
+		installRexActions: c.InstallRexActions,
+		dismissRexActions: c.DismissRexActions,
+		expanded:          map[triage.Section]bool{},
+		filter:            newInput("", 0),
+		spinner:           spinner.New(spinner.WithSpinner(spinner.MiniDot), spinner.WithStyle(theme.Yellow)),
 	}
 	m.filter.Prompt = ""
 	m.reload()
@@ -148,7 +199,29 @@ func newInput(value string, width int) textinput.Model {
 
 // Init starts the reload tick and the spinner.
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(tick(), m.spinner.Tick)
+	return tea.Batch(tick(), m.spinner.Tick, m.checkRexActions())
+}
+
+// rexActionsMsg is how Rex's config stands now.
+type rexActionsMsg RexActions
+
+func (m Model) checkRexActions() tea.Cmd {
+	ask := m.askRexActions
+	if ask == nil {
+		return nil
+	}
+	return func() tea.Msg { return rexActionsMsg(ask()) }
+}
+
+// recheckRexActions asks again every so often, since the watcher installs
+// them a moment after the list that started it has opened.
+func (m *Model) recheckRexActions() tea.Cmd {
+	if m.checkingRexActions || m.now().Sub(m.checkedRexActionsAt) < upgradeEvery {
+		return nil
+	}
+	cmd := m.checkRexActions()
+	m.checkingRexActions, m.checkedRexActionsAt = cmd != nil, m.now()
+	return cmd
 }
 
 func tick() tea.Cmd {
@@ -165,7 +238,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.reload()
 	case tickMsg:
 		m.reload()
-		cmd = tea.Batch(tick(), m.restartIfStale(), m.checkInstalled())
+		cmd = tea.Batch(tick(), m.restartIfStale(), m.checkInstalled(), m.recheckRexActions())
 	case installedMsg:
 		m.checking = false
 		if msg.err == nil {
@@ -174,6 +247,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.newer = msg.version
 			}
 		}
+	case rexActionsMsg:
+		m.checkingRexActions = false
+		m.rexActions = RexActions(msg)
 	case restartMsg:
 		m.restarted(msg.err)
 	case spinner.TickMsg:
@@ -269,6 +345,27 @@ func (m Model) released() bool {
 	return m.newer == "" && upgrade.Newer(m.snap.Latest, m.version)
 }
 
+// actOnRexActions is the key the Rex actions' pill names: it dismisses the
+// news of an install, or makes one the watcher would not.
+func (m *Model) actOnRexActions() tea.Cmd {
+	switch m.rexActions.State {
+	case RexActionsInstalled:
+		if m.dismissRexActions == nil {
+			return nil
+		}
+		dismiss := m.dismissRexActions
+		return m.run("dismissing", func(Actions) error { return dismiss() }, afterAction{rexActions: true})
+	case RexActionsMissing, RexActionsPasted:
+		if m.installRexActions == nil {
+			return nil
+		}
+		install := m.installRexActions
+		return m.run("installing Rex actions", func(Actions) error { return install() },
+			afterAction{rexActions: true, notice: "Rex has agent-inbox's actions, and upgrades keep them current"})
+	}
+	return nil
+}
+
 // Relaunching reports whether the list quit to make way for the newer
 // binary, which the caller then runs in its place.
 func (m Model) Relaunching() bool {
@@ -310,6 +407,8 @@ func (m *Model) perform(a action) tea.Cmd {
 		}
 		upgrade := m.upgrade
 		return m.run(upgradingRelease, func(Actions) error { return upgrade() }, afterAction{recheck: true})
+	case actionInstallRexActions:
+		return m.actOnRexActions()
 	case actionRelaunch:
 		if m.newer == "" {
 			return nil
@@ -462,6 +561,8 @@ type afterAction struct {
 	quit bool
 	// recheck asks at once what binary is installed.
 	recheck bool
+	// rexActions means there is no more to say about Rex's config.
+	rexActions bool
 }
 
 // run calls an action in a Cmd, since one that goes to Rex or git can take
@@ -515,6 +616,9 @@ func (m *Model) finish(msg doneMsg) tea.Cmd {
 	}
 	if msg.then.quit {
 		return tea.Quit
+	}
+	if msg.then.rexActions {
+		m.rexActions = RexActions{}
 	}
 	if msg.then.recheck {
 		m.checkedAt = time.Time{}

@@ -442,9 +442,10 @@ func overlay(lines, box []string, screenWidth int) []string {
 // up the pill.
 const pillRoom = 3
 
-// pill warns that pull requests can't update, or offers the newest
-// release and to relaunch once a different agent-inbox is installed, in
-// rows of its own above the footer so it hides no agent.
+// pill warns that pull requests can't update, offers the newest release
+// and to relaunch once a different agent-inbox is installed, or offers
+// Rex its actions, in rows of its own above the footer so it hides no
+// agent.
 func (m Model) pill() []string {
 	if m.height < chromeRows+pillRoom+3 {
 		return nil
@@ -460,6 +461,29 @@ func (m Model) pill() []string {
 		return m.drawPill(theme.Blue, "↑", "agent-inbox "+m.snap.Latest+" available", m.snap.Latest, "", "")
 	case m.released():
 		return m.drawPill(theme.Blue, "↑", "agent-inbox "+m.snap.Latest+" available", m.snap.Latest, "U", "upgrade")
+	}
+	return m.rexActionsPill()
+}
+
+// rexActionsPill tells of an install the watcher made, offers one it
+// would not make, or says that init.lua needs the user first.
+func (m Model) rexActionsPill() []string {
+	switch m.rexActions.State {
+	case RexActionsInstalled:
+		news := "Rex actions installed in init.lua"
+		if m.rexActions.Migrated {
+			news = "Pasted Rex actions replaced in init.lua"
+		}
+		if m.rexActions.Backup != "" {
+			news += ", old one kept as " + filepath.Base(m.rexActions.Backup)
+		}
+		return m.drawPill(theme.Green, "✓", news, "Rex actions installed", "I", "dismiss")
+	case RexActionsMissing:
+		return m.drawPill(theme.Blue, "+", "Rex's init.lua has no agent-inbox actions", "No Rex actions", "I", "install")
+	case RexActionsPasted:
+		return m.drawPill(theme.Blue, "+", "Rex's init.lua has agent-inbox's actions pasted by hand", "Pasted Rex actions", "I", "keep them current")
+	case RexActionsDamaged:
+		return m.drawPill(theme.Yellow, "!", "Can't install Rex actions: `agent-inbox lua status` says why", "See agent-inbox lua status", "", "")
 	}
 	return nil
 }
