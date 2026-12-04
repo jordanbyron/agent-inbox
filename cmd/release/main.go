@@ -1,12 +1,15 @@
-// Command release cuts an agent-inbox release; bin/release runs it. See CONTRIBUTING.md.
+// Command release cuts an agent-inbox release on each channel; bin/release runs it. See CONTRIBUTING.md.
 package main
 
 import (
-	"flag"
+	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/release"
 )
@@ -23,12 +26,74 @@ func (shell) Run(name string, args ...string) (string, error) {
 	return strings.TrimSpace(string(out)), nil
 }
 
+type ci struct {
+	ws       *release.GitWorkspace
+	progress io.Writer
+}
+
+func (c ci) Check() (string, error) {
+	head, err := c.ws.Head()
+	if err != nil {
+		return "", err
+	}
+	start := time.Now()
+	_, _ = fmt.Fprintf(c.progress, "running bin/ci on %.7s... ", head)
+	out, err := exec.Command(filepath.Join(c.ws.Dir(), "bin", "ci"), "--no-signoff").CombinedOutput()
+	var exit *exec.ExitError
+	switch {
+	case err == nil:
+		_, _ = fmt.Fprintf(c.progress, "passed in %s\n", time.Since(start).Round(time.Second))
+		return "", nil
+	case !errors.As(err, &exit):
+		return "", fmt.Errorf("running bin/ci: %w", err)
+	}
+	failed := release.FailedSteps(string(out))
+	_, _ = fmt.Fprintf(c.progress, "failed: %s (log: %s)\n", failed, keepLog(out))
+	return failed, nil
+}
+
+func keepLog(out []byte) string {
+	log, err := os.CreateTemp("", "agent-inbox-ci-*.log")
+	if err != nil {
+		return "not kept: " + err.Error()
+	}
+	defer func() { _ = log.Close() }()
+	if _, err := log.Write(out); err != nil {
+		return "not kept: " + err.Error()
+	}
+	return log.Name()
+}
+
+func nightly(out io.Writer, dryRun bool) error {
+	sh := shell{}
+	ws, err := release.OpenWorkspace(sh)
+	if err != nil {
+		return err
+	}
+	defer ws.Close()
+	tap := release.NewShellTap(sh)
+	defer tap.Close()
+	return release.Nightly(release.NightlyEnv{
+		Candidates:    release.GitHubCandidates{Shell: sh},
+		Workspace:     ws,
+		Checker:       ci{ws: ws, progress: os.Stderr},
+		Tap:           tap,
+		Now:           time.Now,
+		ArchiveSHA256: func(url string) (string, error) { return release.ArchiveSHA256(sh, url) },
+	}, out, dryRun)
+}
+
 func main() {
-	var opts release.Options
-	flag.BoolVar(&opts.DryRun, "dry-run", false, "show the version it would release and the labels it would add")
-	flag.StringVar(&opts.FormulaTag, "formula", "", "only move the Homebrew formula to this released `tag`")
-	flag.Parse()
-	if err := release.Cut(shell{}, os.Stdout, opts); err != nil {
+	opts, err := release.ParseArgs(os.Args[1:])
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	channels := map[string]release.Channel{
+		"stable":  func(out io.Writer) error { return release.Cut(shell{}, out, opts) },
+		"nightly": func(out io.Writer) error { return nightly(out, opts.DryRun) },
+	}
+	if err := release.RunChannels(os.Stdout, opts.Channels, channels); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}

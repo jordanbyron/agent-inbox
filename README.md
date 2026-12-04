@@ -18,6 +18,9 @@ brew install jordanbyron/tap/agent-inbox
 
 Or from a checkout, `go install ./cmd/agent-inbox`.
 
+For the nightly build of main plus the pull requests being tried out,
+`brew unlink agent-inbox && brew install jordanbyron/tap/agent-inbox-nightly`.
+
 ## Commands
 
 ```

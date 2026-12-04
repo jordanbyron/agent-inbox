@@ -82,15 +82,26 @@ gh signoff status                             # is HEAD signed off?
 
 ## Cutting a release
 
-Releases are git tags; there's no version file. Go stamps the tag into the
-binary, so `agent-inbox version` prints it for a build of a tagged, clean
-checkout, or for `go install …@vX.Y.Z`. On `main` with a clean tree that
-matches `origin/main`:
+There are two channels. Stable is a tagged release from `main`. Nightly is
+`main` plus the open PRs labeled `nightly`, for trying changes out before
+they're merged. `bin/release` runs both in turn, or only the channels you name:
 
 ```sh
-bin/release --dry-run   # show the version it would release
-bin/release
+bin/release --dry-run          # show what each channel would do, change nothing
+bin/release                    # stable, then nightly
+bin/release stable             # what bin/release did before there were channels
+bin/release nightly --dry-run
 ```
+
+A channel with nothing new says so and does nothing. If one fails, the other
+still runs, and the summary at the end names the one that failed.
+
+### Stable
+
+Releases are git tags; there's no version file. Go stamps the tag into the
+binary, so `agent-inbox version` prints it for a build of a tagged, clean
+checkout, or for `go install …@vX.Y.Z`. Run it on `main` with a clean tree
+that matches `origin/main`.
 
 The version comes from the conventional-commit prefixes since the last `v*`
 tag: `feat` is a minor bump, `fix` a patch, and `!` or a `BREAKING CHANGE:`
@@ -111,3 +122,45 @@ If the tap step fails after the release is out, finish it with:
 ```sh
 bin/release --formula vX.Y.Z
 ```
+
+### Nightly
+
+Label a PR `nightly` to put it in the next nightly. Removing the label drops
+it from the next one. Promoting a change to stable is what it always was:
+merge its PR to `main`, and it goes out with the next stable release.
+
+The nightly channel works in a scratch worktree, so it doesn't matter which
+branch you're on. It rebuilds the `next` branch from scratch every time:
+`origin/main`, then a merge commit for the head of each labeled PR in PR-number
+order. A stacked PR merges like any other, after the PR below it. A PR whose
+merge conflicts is left out. Nobody commits to `next` by hand; it is
+force-pushed.
+
+Then it runs `bin/ci --no-signoff` on the result, the same checks without a
+signoff. If they fail, it checks `main` alone and adds the PRs back one at a
+time, leaving out each one that breaks them. If `main` alone fails, there's no
+nightly. When the tree is the one the nightly formula already builds, it
+stops there. Otherwise it force-pushes `next` and points
+`agent-inbox-nightly` in the tap at that commit's tarball, versioned like
+`0.13.2-nightly.20261204.2105.4f2a9c1`: the latest stable version, the UTC
+date and time, and the commit. The time is there because Homebrew compares the
+short sha as text, so two nightlies of one day would otherwise upgrade in no
+particular order. Nightlies make no tag and no GitHub release, so the stable
+version never counts them. The report at the end lists the PRs in, the ones
+left out and why, the commit and the version.
+
+Both formulas install the `agent-inbox` binary and declare
+`conflicts_with` each other, so only one is linked at a time:
+
+```sh
+brew unlink agent-inbox && brew install jordanbyron/tap/agent-inbox-nightly  # to nightly
+brew unlink agent-inbox-nightly && brew link agent-inbox                     # back to stable
+```
+
+`brew upgrade` keeps the unlinked one up to date without linking it, so rolling
+back is instant. Once both are installed, switching either way is an unlink
+and a link.
+
+Both channels read and write the same state directory, and someone may switch
+back and forth, so a state change must only add fields: the other channel's
+build still reads and writes the same files.

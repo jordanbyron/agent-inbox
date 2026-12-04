@@ -1,8 +1,10 @@
 package release
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -36,46 +38,116 @@ func BumpFormula(formula, url, sha256 string) (string, error) {
 
 // UpdateTap pushes a commit to the tap that moves the formula to tag.
 func UpdateTap(sh Shell, out io.Writer, tag string) error {
-	dir, err := os.MkdirTemp("", "agent-inbox-tap")
+	sha256, err := ArchiveSHA256(sh, ArchiveURL(tag))
 	if err != nil {
-		return fmt.Errorf("making a directory for the tap: %w", err)
+		return err
+	}
+	tap := NewShellTap(sh)
+	defer tap.Close()
+	formula, err := tap.Read(FormulaPath)
+	if err != nil {
+		return err
+	}
+	bumped, err := BumpFormula(formula, ArchiveURL(tag), sha256)
+	if err != nil {
+		return err
+	}
+	if err := tap.Publish(map[string]string{FormulaPath: bumped}, "agent-inbox "+tag); err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(out, "%s now installs %s\n", TapRepo, tag)
+	return err
+}
+
+// ArchiveSHA256 downloads the tarball at url and returns its sha256, as a formula declares it.
+func ArchiveSHA256(sh Shell, url string) (string, error) {
+	dir, err := os.MkdirTemp("", "agent-inbox-archive")
+	if err != nil {
+		return "", fmt.Errorf("making a directory for the tarball: %w", err)
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 
 	tarball := filepath.Join(dir, "source.tar.gz")
-	if _, err := sh.Run("curl", "--fail", "--silent", "--show-error", "--location", "--output", tarball, ArchiveURL(tag)); err != nil {
-		return err
+	if _, err := sh.Run("curl", "--fail", "--silent", "--show-error", "--location", "--output", tarball, url); err != nil {
+		return "", err
 	}
 	sum, err := sh.Run("shasum", "--algorithm", "256", tarball)
 	if err != nil {
-		return err
+		return "", err
 	}
 	sha256, _, _ := strings.Cut(sum, " ")
+	return sha256, nil
+}
 
+// ShellTap is a clone of the tap made with gh, so it pushes with the maintainer's own GitHub login.
+type ShellTap struct {
+	sh  Shell
+	dir string
+}
+
+// NewShellTap clones the tap on first use; Close removes the clone.
+func NewShellTap(sh Shell) *ShellTap {
+	return &ShellTap{sh: sh}
+}
+
+func (t *ShellTap) clone() (string, error) {
+	if t.dir != "" {
+		return filepath.Join(t.dir, "tap"), nil
+	}
+	dir, err := os.MkdirTemp("", "agent-inbox-tap")
+	if err != nil {
+		return "", fmt.Errorf("making a directory for the tap: %w", err)
+	}
+	t.dir = dir
 	tap := filepath.Join(dir, "tap")
-	if _, err := sh.Run("gh", "repo", "clone", TapRepo, tap, "--", "--quiet", "--depth=1"); err != nil {
+	if _, err := t.sh.Run("gh", "repo", "clone", TapRepo, tap, "--", "--quiet", "--depth=1"); err != nil {
+		return "", err
+	}
+	return tap, nil
+}
+
+// Read returns the file at path in the tap, or "" when the tap has none.
+func (t *ShellTap) Read(path string) (string, error) {
+	tap, err := t.clone()
+	if err != nil {
+		return "", err
+	}
+	data, err := os.ReadFile(filepath.Join(tap, path))
+	if errors.Is(err, fs.ErrNotExist) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("reading %s from the tap: %w", path, err)
+	}
+	return string(data), nil
+}
+
+// Publish writes files, keyed by path, into the tap and pushes them as one commit.
+func (t *ShellTap) Publish(files map[string]string, message string) error {
+	tap, err := t.clone()
+	if err != nil {
 		return err
 	}
-	path := filepath.Join(tap, FormulaPath)
-	formula, err := os.ReadFile(path)
-	if err != nil {
-		return fmt.Errorf("reading the formula: %w", err)
-	}
-	bumped, err := BumpFormula(string(formula), ArchiveURL(tag), sha256)
-	if err != nil {
-		return err
-	}
-	if err := os.WriteFile(path, []byte(bumped), 0o644); err != nil {
-		return fmt.Errorf("writing the formula: %w", err)
+	for path, text := range files {
+		if err := os.WriteFile(filepath.Join(tap, path), []byte(text), 0o644); err != nil {
+			return fmt.Errorf("writing %s: %w", path, err)
+		}
 	}
 	for _, args := range [][]string{
-		{"-C", tap, "commit", "--quiet", "--all", "--message", "agent-inbox " + tag},
+		{"-C", tap, "add", "--all"},
+		{"-C", tap, "commit", "--quiet", "--message", message},
 		{"-C", tap, "push", "--quiet"},
 	} {
-		if _, err := sh.Run("git", args...); err != nil {
+		if _, err := t.sh.Run("git", args...); err != nil {
 			return err
 		}
 	}
-	_, err = fmt.Fprintf(out, "%s now installs %s\n", TapRepo, tag)
-	return err
+	return nil
+}
+
+// Close removes the clone.
+func (t *ShellTap) Close() {
+	if t.dir != "" {
+		_ = os.RemoveAll(t.dir)
+	}
 }

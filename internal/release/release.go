@@ -13,12 +13,6 @@ type Shell interface {
 	Run(name string, args ...string) (string, error)
 }
 
-// Options are the flags bin/release takes.
-type Options struct {
-	DryRun     bool
-	FormulaTag string
-}
-
 // Cut releases main's HEAD as the next tag, or with DryRun says what it would do.
 func Cut(sh Shell, out io.Writer, opts Options) error {
 	if opts.FormulaTag != "" {

@@ -1,0 +1,31 @@
+class AgentInboxNightly < Formula
+  desc "Triage inbox for coding agents running in Rex, built from open pull requests"
+  homepage "https://github.com/jordanbyron/agent-inbox"
+  url "https://github.com/jordanbyron/agent-inbox/archive/4f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39.tar.gz"
+  version "0.13.2-nightly.20261204.2105.4f2a9c1"
+  sha256 "fff"
+  license "MIT"
+
+  depends_on "go" => :build
+  depends_on "gh"
+  depends_on :macos
+
+  conflicts_with "agent-inbox", because: "both install the agent-inbox binary"
+
+  def install
+    ldflags = "-s -w -X github.com/jordanbyron/agent-inbox/internal/cli.stampedVersion=v#{version}"
+    system "go", "build", *std_go_args(ldflags:, output: bin/"agent-inbox"), "./cmd/agent-inbox"
+  end
+
+  def caveats
+    <<~EOS
+      This is the nightly channel: main plus the open pull requests labeled nightly.
+      Back to stable with:
+        brew unlink agent-inbox-nightly && brew link agent-inbox
+    EOS
+  end
+
+  test do
+    assert_match "v#{version}", shell_output("#{bin}/agent-inbox version")
+  end
+end

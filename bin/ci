@@ -3,11 +3,19 @@
 # Local CI: format, lint, vulnerability audit, tests, build. If everything
 # passes and HEAD is on the remote, sets a green `signoff` status via
 # gh-signoff. See CONTRIBUTING.md.
+#
+# --no-signoff runs the checks alone, as bin/release does on the nightly branch.
 
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
+signoff=1
+if [ "${1-}" = "--no-signoff" ]; then
+  signoff=0
+fi
+
 failed=0
+failed_steps=""
 
 heading() { printf '\n\033[%sm%s\033[0m\n' "$1" "$2"; }
 
@@ -16,7 +24,10 @@ step() {
   shift
   heading "1;35" "$title"
   heading "1;90" "$*"
-  "$@" || failed=1
+  if ! "$@"; then
+    failed=1
+    failed_steps="${failed_steps:+$failed_steps, }$title"
+  fi
 }
 
 # The linters are pinned in tools/go.mod, apart from the program's own modules.
@@ -37,8 +48,10 @@ head_is_pushed() {
 }
 
 if [ "$failed" -ne 0 ]; then
-  heading "1;31" "Signoff: CI failed. Do not merge."
+  heading "1;31" "Signoff: CI failed ($failed_steps). Do not merge."
   exit 1
+elif [ "$signoff" -eq 0 ]; then
+  heading "1;90" "Signoff: skipped, as --no-signoff asked."
 elif head_is_pushed; then
   step "Signoff: All systems go. Ready for merge." gh signoff
   exit "$failed"

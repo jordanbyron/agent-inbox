@@ -1,0 +1,315 @@
+package release_test
+
+import (
+	"bytes"
+	"crypto/sha1"
+	"encoding/hex"
+	"errors"
+	"slices"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/jordanbyron/agent-inbox/internal/release"
+)
+
+type fakeWorkspace struct {
+	stacks    map[int][]int
+	conflicts map[int][]string
+	head      []int
+	commits   map[string][]int
+	pushed    []string
+}
+
+func newFakeWorkspace() *fakeWorkspace {
+	return &fakeWorkspace{stacks: map[int][]int{}, conflicts: map[int][]string{}, commits: map[string][]int{}}
+}
+
+func (w *fakeWorkspace) commit(prs []int) string {
+	sum := sha1.Sum([]byte(mainPlus(prs)))
+	id := hex.EncodeToString(sum[:])
+	w.commits[id] = slices.Clone(prs)
+	return id
+}
+
+func (w *fakeWorkspace) LatestTag() (string, error) { return "v0.13.2", nil }
+
+func (w *fakeWorkspace) Head() (string, error) { return w.commit(w.head), nil }
+
+func (w *fakeWorkspace) Merge(c release.Candidate) ([]string, error) {
+	if files := w.conflicts[c.Number]; files != nil {
+		return files, nil
+	}
+	brings := append(slices.Clone(w.stacks[c.Number]), c.Number)
+	for _, n := range brings {
+		if !slices.Contains(w.head, n) {
+			w.head = append(w.head, n)
+		}
+	}
+	return nil, nil
+}
+
+func (w *fakeWorkspace) Reset(commit string) error {
+	prs, ok := w.commits[commit]
+	if !ok {
+		return errors.New("unknown commit " + commit)
+	}
+	w.head = slices.Clone(prs)
+	return nil
+}
+
+func (w *fakeWorkspace) Tree(commit string) (string, error) {
+	prs, ok := w.commits[commit]
+	if !ok {
+		return "", nil
+	}
+	return "tree of " + mainPlus(prs), nil
+}
+
+func (w *fakeWorkspace) Push(commit string) error {
+	w.pushed = append(w.pushed, commit)
+	return nil
+}
+
+type fakeChecker struct {
+	ws         *fakeWorkspace
+	breaks     []int
+	mainBroken bool
+	ran        []string
+}
+
+func (c *fakeChecker) Check() (string, error) {
+	c.ran = append(c.ran, mainPlus(c.ws.head))
+	if c.mainBroken {
+		return "Style: lint", nil
+	}
+	for _, n := range c.breaks {
+		if slices.Contains(c.ws.head, n) {
+			return "Tests", nil
+		}
+	}
+	return "", nil
+}
+
+func mainPlus(prs []int) string {
+	s := "main"
+	for _, n := range prs {
+		s += "+" + strconv.Itoa(n)
+	}
+	return s
+}
+
+type fakeFormulaTap struct {
+	files     map[string]string
+	published map[string]string
+}
+
+func (t *fakeFormulaTap) Read(path string) (string, error) { return t.files[path], nil }
+
+func (t *fakeFormulaTap) Publish(files map[string]string, _ string) error {
+	t.published = files
+	return nil
+}
+
+type fakeCandidates []release.Candidate
+
+func (c fakeCandidates) Labeled() ([]release.Candidate, error) { return c, nil }
+
+func candidates(numbers ...int) fakeCandidates {
+	var cs fakeCandidates
+	for _, n := range numbers {
+		cs = append(cs, release.Candidate{Number: n, Title: "feat: pr " + strconv.Itoa(n), Branch: "b" + strconv.Itoa(n)})
+	}
+	return cs
+}
+
+type nightlyRun struct {
+	ws       *fakeWorkspace
+	checker  *fakeChecker
+	tap      *fakeFormulaTap
+	hashed   []string
+	out      bytes.Buffer
+	env      release.NightlyEnv
+	commitOf func(prs ...int) string
+}
+
+func newNightlyRun(cs fakeCandidates) *nightlyRun {
+	ws := newFakeWorkspace()
+	r := &nightlyRun{
+		ws:      ws,
+		checker: &fakeChecker{ws: ws},
+		tap:     &fakeFormulaTap{files: map[string]string{release.FormulaPath: formula}},
+	}
+	r.commitOf = func(prs ...int) string { return ws.commit(prs) }
+	r.env = release.NightlyEnv{
+		Candidates: cs,
+		Workspace:  ws,
+		Checker:    r.checker,
+		Tap:        r.tap,
+		Now:        func() time.Time { return time.Date(2026, 12, 4, 9, 30, 0, 0, time.UTC) },
+		ArchiveSHA256: func(url string) (string, error) {
+			r.hashed = append(r.hashed, url)
+			return "fff", nil
+		},
+	}
+	return r
+}
+
+func TestNightly(t *testing.T) {
+	cases := []struct {
+		name      string
+		prs       fakeCandidates
+		setup     func(r *nightlyRun)
+		wantHead  []int
+		wantIn    []string
+		wantSkip  []string
+		wantCheck []string
+	}{
+		{
+			name:      "no labeled pull requests",
+			wantHead:  nil,
+			wantIn:    []string{"in:      main only"},
+			wantCheck: []string{"main"},
+		},
+		{
+			name:      "several pull requests, one check",
+			prs:       candidates(11, 12, 13),
+			wantHead:  []int{11, 12, 13},
+			wantIn:    []string{"in:      #11 feat: pr 11 (b11)", "         #12 feat: pr 12 (b12)", "         #13 feat: pr 13 (b13)"},
+			wantCheck: []string{"main+11+12+13"},
+		},
+		{
+			name:      "a conflicting pull request is skipped",
+			prs:       candidates(11, 12, 13),
+			setup:     func(r *nightlyRun) { r.ws.conflicts[12] = []string{"a.go", "b.go"} },
+			wantHead:  []int{11, 13},
+			wantSkip:  []string{"skipped: #12 feat: pr 12 (b12): conflicts in a.go, b.go"},
+			wantCheck: []string{"main+11+13"},
+		},
+		{
+			name:      "a pull request that fails the checks is skipped",
+			prs:       candidates(11, 12, 13),
+			setup:     func(r *nightlyRun) { r.checker.breaks = []int{12} },
+			wantHead:  []int{11, 13},
+			wantSkip:  []string{"skipped: #12 feat: pr 12 (b12): checks failed: Tests"},
+			wantCheck: []string{"main+11+12+13", "main", "main+11", "main+11+12", "main+11+13"},
+		},
+		{
+			name:      "stacked pull requests merge in order",
+			prs:       candidates(11, 12),
+			setup:     func(r *nightlyRun) { r.ws.stacks[12] = []int{11} },
+			wantHead:  []int{11, 12},
+			wantIn:    []string{"in:      #11 feat: pr 11 (b11)", "         #12 feat: pr 12 (b12)"},
+			wantCheck: []string{"main+11+12"},
+		},
+		{
+			name: "a pull request stacked on a failing one goes with it",
+			prs:  candidates(11, 12, 13),
+			setup: func(r *nightlyRun) {
+				r.ws.stacks[12] = []int{11}
+				r.checker.breaks = []int{11}
+			},
+			wantHead: []int{13},
+			wantSkip: []string{
+				"skipped: #11 feat: pr 11 (b11): checks failed: Tests",
+				"skipped: #12 feat: pr 12 (b12): checks failed: Tests",
+			},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r := newNightlyRun(c.prs)
+			if c.setup != nil {
+				c.setup(r)
+			}
+
+			require.NoError(t, release.Nightly(r.env, &r.out, false))
+
+			commit := r.commitOf(c.wantHead...)
+			require.Equal(t, []string{commit}, r.ws.pushed)
+			require.Equal(t, []string{release.CommitArchiveURL(commit)}, r.hashed)
+			version := "0.13.2-nightly.20261204.0930." + commit[:7]
+			require.Equal(t, release.NightlyFormula(commit, version, "fff"), r.tap.published[release.NightlyFormulaPath])
+			require.Contains(t, r.tap.published[release.FormulaPath], `conflicts_with "agent-inbox-nightly"`)
+			for _, line := range append(append(c.wantIn, c.wantSkip...), "commit:  "+commit, "version: "+version, "brew install jordanbyron/tap/agent-inbox-nightly") {
+				require.Contains(t, r.out.String(), line)
+			}
+			if c.wantCheck != nil {
+				require.Equal(t, c.wantCheck, r.checker.ran)
+			}
+		})
+	}
+}
+
+func TestNightlyStopsWhenMainFails(t *testing.T) {
+	for _, prs := range []fakeCandidates{nil, candidates(11)} {
+		r := newNightlyRun(prs)
+		r.checker.mainBroken = true
+
+		err := release.Nightly(r.env, &r.out, false)
+
+		require.ErrorContains(t, err, "main fails the checks on its own (Style: lint)")
+		require.Empty(t, r.ws.pushed)
+		require.Nil(t, r.tap.published)
+	}
+}
+
+func TestNightlyWithAnUnchangedTreeDoesNothing(t *testing.T) {
+	cases := []struct {
+		name      string
+		setup     func(r *nightlyRun)
+		wantCheck []string
+	}{
+		{name: "same merges", wantCheck: nil},
+		{
+			name:      "same after leaving out a failing pull request",
+			setup:     func(r *nightlyRun) { r.checker.breaks = []int{13} },
+			wantCheck: []string{"main+11+12+13", "main", "main+11", "main+11+12", "main+11+12+13"},
+		},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r := newNightlyRun(candidates(11, 12, 13))
+			published := r.commitOf(11, 12)
+			if c.name == "same merges" {
+				published = r.commitOf(11, 12, 13)
+			}
+			r.tap.files[release.NightlyFormulaPath] = release.NightlyFormula(published, "0.13.2-nightly.20261203.1200."+published[:7], "eee")
+			if c.setup != nil {
+				c.setup(r)
+			}
+
+			require.NoError(t, release.Nightly(r.env, &r.out, false))
+
+			require.Contains(t, r.out.String(), "nothing new for nightly")
+			require.Empty(t, r.ws.pushed)
+			require.Empty(t, r.hashed)
+			require.Nil(t, r.tap.published)
+			require.Equal(t, c.wantCheck, r.checker.ran)
+		})
+	}
+}
+
+func TestNightlyDryRunChangesNothingRemote(t *testing.T) {
+	r := newNightlyRun(candidates(11))
+
+	require.NoError(t, release.Nightly(r.env, &r.out, true))
+
+	require.Empty(t, r.ws.pushed)
+	require.Empty(t, r.hashed)
+	require.Nil(t, r.tap.published)
+	commit := r.commitOf(11)
+	for _, want := range []string{
+		"in:      #11 feat: pr 11 (b11)",
+		"would force-push " + commit + " to origin next",
+		"would write Formula/agent-inbox-nightly.rb in jordanbyron/homebrew-tap:",
+		`url "` + release.CommitArchiveURL(commit) + `"`,
+		`version "0.13.2-nightly.20261204.0930.` + commit[:7] + `"`,
+		"would write Formula/agent-inbox.rb in jordanbyron/homebrew-tap:",
+		"to nightly: brew unlink agent-inbox && brew install jordanbyron/tap/agent-inbox-nightly",
+	} {
+		require.Contains(t, r.out.String(), want)
+	}
+}
