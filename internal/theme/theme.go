@@ -55,3 +55,11 @@ func Pad(s string, w int) string {
 	s = Truncate(s, w)
 	return s + strings.Repeat(" ", max(w-Width(s), 0))
 }
+
+// ShortenHome writes a path under home with ~ in place of home.
+func ShortenHome(dir, home string) string {
+	if home != "" && (dir == home || strings.HasPrefix(dir, home+"/")) {
+		return "~" + strings.TrimPrefix(dir, home)
+	}
+	return dir
+}

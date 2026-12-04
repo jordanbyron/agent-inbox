@@ -100,7 +100,7 @@ func (m Model) title() string {
 		return " " + theme.Red.Bold(true).Render("Discard this prompt? (y/n)")
 	}
 	if m.confirmTrust != "" {
-		question := fmt.Sprintf("%s doesn't trust %s. Trust it? (y/n)", m.result.Harness, m.shortenHome(m.confirmTrust))
+		question := fmt.Sprintf("%s doesn't trust %s. Trust it? (y/n)", m.result.Harness, theme.ShortenHome(m.confirmTrust, m.opts.Home))
 		return " " + theme.Yellow.Bold(true).Render(theme.Truncate(question, max(m.width-1, 1)))
 	}
 	return " " + theme.Plain.Bold(true).Render("New agent")
@@ -332,11 +332,4 @@ func (m Model) hints(pairs ...string) string {
 		out += next
 	}
 	return out
-}
-
-func (m Model) shortenHome(dir string) string {
-	if m.opts.Home != "" && (dir == m.opts.Home || strings.HasPrefix(dir, m.opts.Home+"/")) {
-		return "~" + strings.TrimPrefix(dir, m.opts.Home)
-	}
-	return dir
 }

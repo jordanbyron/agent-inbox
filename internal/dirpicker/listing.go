@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/jordanbyron/agent-inbox/internal/theme"
 )
 
 // FS is the filesystem as the picker browses it.
@@ -112,7 +114,7 @@ func checkRecents(dirs FS, recents []string, home string) tea.Cmd {
 				continue
 			}
 			seen[dir] = true
-			out = append(out, entry{name: shortenHome(dir, home), path: dir, repo: dirs.IsRepo(dir)})
+			out = append(out, entry{name: theme.ShortenHome(dir, home), path: dir, repo: dirs.IsRepo(dir)})
 		}
 		return out
 	}
@@ -151,16 +153,9 @@ func expandPath(typed, base, home string) string {
 	}
 }
 
-func shortenHome(dir, home string) string {
-	if home != "" && (dir == home || strings.HasPrefix(dir, home+"/")) {
-		return "~" + strings.TrimPrefix(dir, home)
-	}
-	return dir
-}
-
 // The trailing slash is what lets Backspace go to the parent.
 func asTyped(dir, home string) string {
-	short := shortenHome(dir, home)
+	short := theme.ShortenHome(dir, home)
 	if strings.HasSuffix(short, "/") {
 		return short
 	}
