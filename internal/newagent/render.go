@@ -32,6 +32,7 @@ var (
 	markerStyle = theme.Yellow.Bold(true)
 	pickStyle   = theme.Cyan.Bold(true)
 	focusedPick = theme.Cyan.Bold(true).Reverse(true)
+	startStyle  = theme.Green.Bold(true)
 )
 
 func painter(style lipgloss.Style) func(string) string {
@@ -62,7 +63,12 @@ func (m Model) render() string {
 	if gaps > 0 {
 		lines = append(lines, "")
 	}
-	for _, key := range m.fields()[1:] {
+	fields := m.fields()[1:]
+	for _, key := range fields {
+		// Start stands apart from the fields when there is a row to spare.
+		if key == fieldStart && len(lines)+2 <= m.height-1 {
+			lines = append(lines, "")
+		}
 		lines = append(lines, m.fieldLine(key))
 	}
 	return m.screen(lines)
@@ -103,12 +109,13 @@ func (m Model) title() string {
 		question := fmt.Sprintf("%s doesn't trust %s. Trust it? (y/n)", m.result.Harness, theme.ShortenHome(m.confirmTrust, m.opts.Home))
 		return " " + theme.Yellow.Bold(true).Render(theme.Truncate(question, max(m.width-1, 1)))
 	}
-	return " " + theme.Plain.Bold(true).Render("New agent")
+	return " " + theme.Cyan.Bold(true).Render("▌ New agent")
 }
 
 func (m Model) promptBox(rows int) []string {
 	focused := m.focus == fieldPrompt
-	edge := theme.Plain
+	// The box is the form's one frame, so it lights only while it has focus.
+	edge := theme.Faint
 	if focused {
 		edge = theme.Cyan
 	}
@@ -133,7 +140,7 @@ func (m Model) promptBox(rows int) []string {
 		more = theme.Dim(" ↑ " + strconv.Itoa(hidden) + " more ")
 	}
 	fill := max(m.width-4-1-theme.Width(label)-theme.Width(more), 0)
-	out := []string{" " + edge.Render("┌") + marker + label + edge.Render(strings.Repeat("─", fill)) + more + edge.Render("┐")}
+	out := []string{" " + edge.Render("╭") + marker + label + edge.Render(strings.Repeat("─", fill)) + more + edge.Render("╮")}
 	for i := range rows {
 		line := ""
 		if i < len(text) {
@@ -143,7 +150,7 @@ func (m Model) promptBox(rows int) []string {
 		// past the text into the margin.
 		out = append(out, " "+edge.Render("│")+" "+theme.Pad(line, inner+1)+edge.Render("│"))
 	}
-	return append(out, " "+edge.Render("└"+strings.Repeat("─", max(m.width-4, 0))+"┘"))
+	return append(out, " "+edge.Render("╰"+strings.Repeat("─", max(m.width-4, 0))+"╯"))
 }
 
 // menuLines keep the pick in view, and count what is cut on the last row
@@ -199,13 +206,13 @@ func (m Model) fieldLine(key fieldKey) string {
 }
 
 // startButton keeps its brackets in both states, so it reads as a button
-// on a terminal without color.
+// on a terminal without color. Away from it, it names the key that
+// presses it from anywhere.
 func (m Model) startButton() string {
-	marker, button := " ", theme.Plain.Bold(true).Render("[ Start ]")
 	if m.focus == fieldStart {
-		marker, button = markerStyle.Render("▶"), focusedPick.Render("[ Start ]")
+		return " " + markerStyle.Render("▶") + " " + startStyle.Reverse(true).Render("[ Start ]")
 	}
-	return " " + marker + " " + button
+	return "   " + startStyle.Render("[ Start ]") + theme.Dim("  ^S")
 }
 
 func (m Model) fieldValue(key fieldKey, width int) string {
@@ -226,14 +233,24 @@ func (m Model) fieldValue(key fieldKey, width int) string {
 		return m.name.Row(width, paint)
 	case fieldDir:
 		return m.dir.Row(width, focused)
-	default:
-		return choiceRow(m.choices[key], width, focused)
 	}
+	c := m.choices[key]
+	if !focused {
+		// A row away from focus shows only its pick, so the focused row is
+		// the one with choices on it, and a pick left on the harness's
+		// default dims, so what was changed stands out.
+		pick := theme.Truncate(c.label(c.pick), width)
+		if c.value() == "default" {
+			return theme.Dim(pick)
+		}
+		return pick
+	}
+	return choiceRow(c, width)
 }
 
 // choiceRow marks the pick with brackets as well as color, so it reads on
 // a terminal without color. A row too long for width scrolls to the pick.
-func choiceRow(c *choice, width int, focused bool) string {
+func choiceRow(c *choice, width int) string {
 	items := make([]string, len(c.values))
 	for i := range c.values {
 		items[i] = " " + c.label(i) + " "
@@ -253,12 +270,9 @@ func choiceRow(c *choice, width int, focused bool) string {
 		parts = append(parts, theme.Dim("…"))
 	}
 	for i := first; i < last; i++ {
-		switch {
-		case i == c.pick && focused:
+		if i == c.pick {
 			parts = append(parts, focusedPick.Render(items[i]))
-		case i == c.pick:
-			parts = append(parts, pickStyle.Render(items[i]))
-		default:
+		} else {
 			parts = append(parts, theme.Dim(items[i]))
 		}
 	}
@@ -299,21 +313,19 @@ func (m Model) footer() string {
 }
 
 func (m Model) keyHints() string {
-	var pairs []string
+	// Start leads, where a narrow layer won't cut it off.
+	pairs := []string{"^S", "start"}
 	switch {
 	case m.focus == fieldDir && m.dir.HasRecent():
-		pairs = []string{"⏎", "browse", "← →", "recent"}
+		pairs = append(pairs, "⏎", "browse", "← →", "recent")
 	case m.focus == fieldDir:
-		pairs = []string{"⏎", "browse"}
+		pairs = append(pairs, "⏎", "browse")
 	case m.focus == fieldStart:
 		pairs = []string{"⏎", "start"}
 	case m.focus == fieldPrompt:
-		pairs = []string{"⏎", "newline", "^V", "image"}
+		pairs = append(pairs, "⏎", "newline", "^V", "image")
 	case m.buffer() == nil:
-		pairs = []string{"← →", "change"}
-	}
-	if m.focus != fieldStart {
-		pairs = append(pairs, "^S", "start")
+		pairs = append(pairs, "← →", "change")
 	}
 	pairs = append(pairs, "^O", "start & show", "esc", "cancel", "⇥", "next")
 	return m.hints(pairs...)

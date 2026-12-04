@@ -141,7 +141,10 @@ func TestChangingHarness(t *testing.T) {
 	s.press("shift+tab", "shift+tab", "shift+tab", "shift+tab", "shift+tab")
 	require.Equal(t, "Harness", s.focusedLabel())
 	s.press("l")
+	// A row shows its other choices only while it has focus.
+	s.to("Model")
 	require.Contains(t, s.lineWith("Model"), "gpt-6-luna")
+	s.to("Permissions")
 	require.Contains(t, s.lineWith("Permissions"), "workspace-write")
 	s.press("ctrl+s")
 	r := s.result()
@@ -168,13 +171,13 @@ func TestPickerHiddenWhenTheHarnessOffersNothing(t *testing.T) {
 
 func TestWorktreeFollowsTheDirectory(t *testing.T) {
 	s := newScreen(t, 100, 30).typing("do it").to("Directory")
-	require.Contains(t, s.lineWith("Worktree"), "[yes]")
+	require.Contains(t, s.lineWith("Worktree"), "Worktree     yes")
 
 	s.press("ctrl+u").typing("~/notes").press("enter")
 	require.Empty(t, s.lineWith("Worktree"), "~/notes is not a git repository")
 
 	s.press("ctrl+u").typing("~/code/site").press("enter")
-	require.Contains(t, s.lineWith("Worktree"), "[yes]")
+	require.Contains(t, s.lineWith("Worktree"), "Worktree     yes")
 	s.to("Worktree").press("h")
 	require.Contains(t, s.lineWith("Worktree"), "[no]")
 
@@ -185,7 +188,7 @@ func TestWorktreeFollowsTheDirectory(t *testing.T) {
 
 func TestWorktreeLeftOffInARepositoryUntilAsked(t *testing.T) {
 	s := newScreen(t, 100, 30, func(s *screen) { s.opts.WorktreeDefault = false })
-	require.Contains(t, s.lineWith("Worktree"), "[no]")
+	require.Contains(t, s.lineWith("Worktree"), "Worktree     no")
 	s.typing("do it").press("ctrl+s")
 	require.False(t, s.result().Worktree)
 }
@@ -264,7 +267,7 @@ func TestDirectoryPicker(t *testing.T) {
 		require.Empty(t, s.lineWith("Worktree"), "~/code is not a git repository")
 		s.press("enter", "down", "down", "enter")
 		require.Contains(t, s.lineWith("Directory"), "~/code/site")
-		require.Contains(t, s.lineWith("Worktree"), "[yes]")
+		require.Contains(t, s.lineWith("Worktree"), "Worktree     yes")
 		s.press("ctrl+s")
 		require.Equal(t, filepath.Join(s.home, "code", "site"), s.result().Dir)
 	})
@@ -370,7 +373,7 @@ func TestOptionSlips(t *testing.T) {
 func TestRexSession(t *testing.T) {
 	t.Run("starts on the current session", func(t *testing.T) {
 		s := newScreen(t, 100, 30, func(s *screen) { s.opts.CurrentSession = "s2" })
-		require.Contains(t, s.lineWith("Rex session"), "[side projects]")
+		require.Contains(t, s.lineWith("Rex session"), "Rex session  side projects")
 	})
 
 	t.Run("offers a new session after the others", func(t *testing.T) {
@@ -382,7 +385,7 @@ func TestRexSession(t *testing.T) {
 
 	t.Run("starts on a new session with no current one", func(t *testing.T) {
 		s := newScreen(t, 100, 30, func(s *screen) { s.opts.Sessions, s.opts.CurrentSession = nil, "" })
-		require.Contains(t, s.lineWith("Rex session"), "[new session]")
+		require.Contains(t, s.lineWith("Rex session"), "Rex session  new session")
 	})
 }
 

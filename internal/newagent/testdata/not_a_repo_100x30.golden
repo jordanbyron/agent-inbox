@@ -1,19 +1,20 @@
- New agent                                                                                          
+ ▌ New agent                                                                                        
                                                                                                     
- ┌▶ Prompt ───────────────────────────────────────────────────────────────────────────────────────┐ 
+ ╭▶ Prompt ───────────────────────────────────────────────────────────────────────────────────────╮ 
  │  What should this agent do?                                                                    │ 
  │                                                                                                │ 
  │                                                                                                │ 
- └────────────────────────────────────────────────────────────────────────────────────────────────┘ 
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯ 
                                                                                                     
    Directory    ~/code/app                                                                          
-   Harness      [claude]  codex   agy   cursor                                                      
+   Harness      claude                                                                              
    Name         Agent                                                                               
-   Rex session  [work]  side projects   new session                                                 
-   Model        [default]  fable   opus   sonnet   haiku                                            
-   Effort       [default]  low   medium   high   xhigh   max                                        
-   Permissions  [default]  acceptEdits   auto   plan   bypassPermissions                            
-   [ Start ]                                                                                        
+   Rex session  work                                                                                
+   Model        default                                                                             
+   Effort       default                                                                             
+   Permissions  default                                                                             
+                                                                                                    
+   [ Start ]  ^S                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     
@@ -26,5 +27,4 @@
                                                                                                     
                                                                                                     
                                                                                                     
-                                                                                                    
- ⏎ newline  ^V image  ^S start  ^O start & show  esc cancel  ⇥ next                                 
+ ^S start  ⏎ newline  ^V image  ^O start & show  esc cancel  ⇥ next                                 

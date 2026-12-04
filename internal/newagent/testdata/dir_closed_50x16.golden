@@ -1,16 +1,16 @@
- New agent                                        
- ┌─ Prompt ─────────────────────────────────────┐ 
+ ▌ New agent                                      
+ ╭─ Prompt ─────────────────────────────────────╮ 
  │ fix it                                       │ 
  │                                              │ 
  │                                              │ 
- └──────────────────────────────────────────────┘ 
+ ╰──────────────────────────────────────────────╯ 
  ▶ Directory    ~/code/app                        
-   Harness      [claude]  codex   agy   cursor    
+   Harness      claude                            
    Name         Fix it                            
-   Rex session  [work]  side projects  …          
-   Model        [default]  fable   opus  …        
-   Effort       [default]  low   medium   high  … 
-   Permissions  [default]  acceptEdits   auto  …  
-   Worktree      no  [yes]                        
-   [ Start ]                                      
- ⏎ browse  ^S start  ^O start & show  esc cancel  
+   Rex session  work                              
+   Model        default                           
+   Effort       default                           
+   Permissions  default                           
+   Worktree     yes                               
+   [ Start ]  ^S                                  
+ ^S start  ⏎ browse  ^O start & show  esc cancel  

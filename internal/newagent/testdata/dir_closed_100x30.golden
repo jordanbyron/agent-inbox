@@ -1,20 +1,21 @@
- New agent                                                                                          
+ ▌ New agent                                                                                        
                                                                                                     
- ┌─ Prompt ───────────────────────────────────────────────────────────────────────────────────────┐ 
+ ╭─ Prompt ───────────────────────────────────────────────────────────────────────────────────────╮ 
  │ fix it                                                                                         │ 
  │                                                                                                │ 
  │                                                                                                │ 
- └────────────────────────────────────────────────────────────────────────────────────────────────┘ 
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯ 
                                                                                                     
  ▶ Directory    ~/code/app                                                                          
-   Harness      [claude]  codex   agy   cursor                                                      
+   Harness      claude                                                                              
    Name         Fix it                                                                              
-   Rex session  [work]  side projects   new session                                                 
-   Model        [default]  fable   opus   sonnet   haiku                                            
-   Effort       [default]  low   medium   high   xhigh   max                                        
-   Permissions  [default]  acceptEdits   auto   plan   bypassPermissions                            
-   Worktree      no  [yes]                                                                          
-   [ Start ]                                                                                        
+   Rex session  work                                                                                
+   Model        default                                                                             
+   Effort       default                                                                             
+   Permissions  default                                                                             
+   Worktree     yes                                                                                 
+                                                                                                    
+   [ Start ]  ^S                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     
@@ -26,5 +27,4 @@
                                                                                                     
                                                                                                     
                                                                                                     
-                                                                                                    
- ⏎ browse  ^S start  ^O start & show  esc cancel  ⇥ next                                            
+ ^S start  ⏎ browse  ^O start & show  esc cancel  ⇥ next                                            

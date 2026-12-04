@@ -1,20 +1,21 @@
- New agent                                                                                          
+ ▌ New agent                                                                                        
                                                                                                     
- ┌─ Prompt ───────────────────────────────────────────────────────────────────────────────────────┐ 
+ ╭─ Prompt ───────────────────────────────────────────────────────────────────────────────────────╮ 
  │ fix the login redirect loop that sends people back to the sign-in page after their session     │ 
  │ expires, see [Image #1]                                                                        │ 
  │                                                                                                │ 
- └────────────────────────────────────────────────────────────────────────────────────────────────┘ 
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯ 
                                                                                                     
    Directory    ~/code/app                                                                          
-   Harness      [claude]  codex   agy   cursor                                                      
+   Harness      claude                                                                              
    Name         Fix the login redirect loop that sends people…                                      
-   Rex session   work  [side projects]  new session                                                 
-   Model         default   fable  [opus]  sonnet   haiku                                            
-   Effort        default   low   medium   high  [xhigh]  max                                        
+   Rex session  side projects                                                                       
+   Model        opus                                                                                
+   Effort       xhigh                                                                               
  ▶ Permissions   default  [acceptEdits]  auto   plan   bypassPermissions                            
-   Worktree      no  [yes]                                                                          
-   [ Start ]                                                                                        
+   Worktree     yes                                                                                 
+                                                                                                    
+   [ Start ]  ^S                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     
@@ -26,5 +27,4 @@
                                                                                                     
                                                                                                     
                                                                                                     
-                                                                                                    
- ← → change  ^S start  ^O start & show  esc cancel  ⇥ next                                          
+ ^S start  ← → change  ^O start & show  esc cancel  ⇥ next                                          

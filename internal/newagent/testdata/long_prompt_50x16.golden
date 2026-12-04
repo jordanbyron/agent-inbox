@@ -1,16 +1,16 @@
- New agent                                        
- ┌▶ Prompt ────────────────────────── ↑ 26 more ┐ 
+ ▌ New agent                                      
+ ╭▶ Prompt ────────────────────────── ↑ 26 more ╮ 
  │ step 14: and then some more words and then   │ 
  │ some more words                              │ 
  │ done                                         │ 
- └──────────────────────────────────────────────┘ 
+ ╰──────────────────────────────────────────────╯ 
    Directory    ~/code/app                        
-   Harness      [claude]  codex   agy   cursor    
+   Harness      claude                            
    Name         Step 1: and then some more word…  
-   Rex session  [work]  side projects  …          
-   Model        [default]  fable   opus  …        
-   Effort       [default]  low   medium   high  … 
-   Permissions  [default]  acceptEdits   auto  …  
-   Worktree      no  [yes]                        
-   [ Start ]                                      
- ⏎ newline  ^V image  ^S start  ^O start & show   
+   Rex session  work                              
+   Model        default                           
+   Effort       default                           
+   Permissions  default                           
+   Worktree     yes                               
+   [ Start ]  ^S                                  
+ ^S start  ⏎ newline  ^V image  ^O start & show   

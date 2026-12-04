@@ -1,21 +1,21 @@
  agy doesn't trust ~/code/app. Trust it? (y/n)                                                      
                                                                                                     
- ┌─ Prompt ───────────────────────────────────────────────────────────────────────────────────────┐ 
+ ╭─ Prompt ───────────────────────────────────────────────────────────────────────────────────────╮ 
  │ fix it                                                                                         │ 
  │                                                                                                │ 
  │                                                                                                │ 
- └────────────────────────────────────────────────────────────────────────────────────────────────┘ 
+ ╰────────────────────────────────────────────────────────────────────────────────────────────────╯ 
                                                                                                     
    Directory    ~/code/app                                                                          
  ▶ Harness       claude   codex  [agy]  cursor                                                      
    Name         Fix it                                                                              
-   Rex session  [work]  side projects   new session                                                 
-   Model        [default]                                                                           
-   Effort       [default]  low   medium   high   xhigh   max                                        
-   Permissions  [default]  accept-edits   auto   plan                                               
-   Worktree      no  [yes]                                                                          
-   [ Start ]                                                                                        
+   Rex session  work                                                                                
+   Model        default                                                                             
+   Effort       default                                                                             
+   Permissions  default                                                                             
+   Worktree     yes                                                                                 
                                                                                                     
+   [ Start ]  ^S                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     
