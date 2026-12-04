@@ -1,15 +1,12 @@
 package cli
 
 import (
-	"fmt"
 	"log/slog"
-	"os"
 	"os/signal"
 	"syscall"
 
 	"github.com/spf13/cobra"
 
-	"github.com/jordanbyron/agent-inbox/internal/config"
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/upgrade"
 	"github.com/jordanbyron/agent-inbox/internal/watcher"
@@ -28,11 +25,8 @@ func newWatchCommand() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			path, err := config.Path()
-			if err != nil {
-				return err
-			}
-			cfg, err := config.Load(path)
+			// newInbox, not openInbox, which would start another watcher.
+			inbox, err := newInbox(srv)
 			if err != nil {
 				return err
 			}
@@ -42,23 +36,14 @@ func newWatchCommand() *cobra.Command {
 			}
 			defer func() { _ = log.Close() }()
 			logger := slog.New(slog.NewTextHandler(log, nil))
-			// newInbox, not openInbox, which would start another watcher.
-			inbox, err := newInbox(srv)
-			if err != nil {
-				return err
-			}
-			home, err := os.UserHomeDir()
-			if err != nil {
-				return fmt.Errorf("finding the home directory: %w", err)
-			}
 			return watcher.Run(ctx, watcher.Options{
 				Rex:      srv.rex,
 				GH:       pulls.GH{},
 				Git:      worktree.ExecGit{},
 				Clock:    watcher.SystemClock{},
 				StateDir: srv.dir,
-				Home:     home,
-				Config:   cfg,
+				Home:     inbox.Home,
+				Config:   inbox.Config,
 				Version:  version(),
 				Log:      logger,
 				Deleter:  inbox,
