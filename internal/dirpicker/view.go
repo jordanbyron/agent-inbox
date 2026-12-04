@@ -27,11 +27,20 @@ var cursor = editor.Paint{Cursor: func(cell string) string { return lipgloss.New
 // Row draws the chosen directory as the field's value in at most width
 // columns.
 func (p Picker) Row(width int, focused bool) string {
-	text := theme.Truncate(theme.ShortenHome(p.chosen, p.home), width)
+	text := keepEnd(theme.ShortenHome(p.chosen, p.home), width)
 	if focused {
 		return pickStyle.Render(text)
 	}
 	return text
+}
+
+// keepEnd cuts path to width from the left, since its end names the
+// repository.
+func keepEnd(path string, width int) string {
+	if theme.Width(path) <= width {
+		return path
+	}
+	return "…" + ansi.TruncateLeft(path, theme.Width(path)-width+1, "")
 }
 
 // Lines draw the open picker in height rows of width columns: a title, the
@@ -110,9 +119,8 @@ func label(r row) string {
 
 func line(r row, on bool, nameWidth int) string {
 	name := theme.Pad(label(r), nameWidth)
-	if r.recent && theme.Width(label(r)) > nameWidth {
-		// A deep path keeps its end, which names the repository.
-		name = "…" + ansi.TruncateLeft(label(r), theme.Width(label(r))-nameWidth+1, "")
+	if r.recent {
+		name = theme.Pad(keepEnd(label(r), nameWidth), nameWidth)
 	}
 	marker := "  "
 	if on {

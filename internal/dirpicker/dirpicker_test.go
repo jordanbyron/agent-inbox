@@ -441,3 +441,8 @@ func TestLeftAndRightStepThroughRecents(t *testing.T) {
 	d.press("left")
 	require.Equal(t, "/home/code/app", d.p.Dir())
 }
+
+func TestADeepDirectoryKeepsItsNameOnTheField(t *testing.T) {
+	d := field(t, "/home/code/app/src")
+	require.Equal(t, "…/app/src", ansi.Strip(d.p.Row(9, false)))
+}
