@@ -75,7 +75,8 @@
     "harness": "claude",
     "model": "opus",
     "effort": "high",
-    "permissions": "auto"
+    "permissions": "auto",
+    "worktree": true
   },
   "runners": [
     {"harness": "claude", "model": "opus", "effort": "high", "uses": 3, "last": 1790000000},

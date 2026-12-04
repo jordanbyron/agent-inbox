@@ -44,6 +44,23 @@ type Choices struct {
 	Model       string `json:"model,omitempty"`
 	Effort      string `json:"effort,omitempty"`
 	Permissions string `json:"permissions,omitempty"`
+
+	extra unknown.Fields
+}
+
+// UnmarshalJSON reads Choices, keeping the fields it does not know.
+func (c *Choices) UnmarshalJSON(data []byte) error {
+	type plain Choices
+	extra, err := unknown.Unmarshal(data, (*plain)(c))
+	c.extra = extra
+	return err
+}
+
+// MarshalJSON writes Choices with the fields they were read with but do not
+// know.
+func (c Choices) MarshalJSON() ([]byte, error) {
+	type plain Choices
+	return unknown.Marshal(plain(c), c.extra)
 }
 
 func emptyState() *State {

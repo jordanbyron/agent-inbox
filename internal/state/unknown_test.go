@@ -23,7 +23,7 @@ import (
 const pr7 = "https://github.com/o/r/pull/7"
 
 var newerBuildUnknowns = [][]string{
-	{"last_choices"},
+	{"last_choices", "worktree"},
 	{"runners"},
 	{"dirs"},
 	{"ratio"},
@@ -120,6 +120,12 @@ func TestUpdateKeepsFieldsItDoesNotKnow(t *testing.T) {
 		{
 			name:   "the last directory changes",
 			change: func(st *state.State) { st.LastDir = "/src/other" },
+		},
+		{
+			name: "the last choices change",
+			change: func(st *state.State) {
+				st.LastChoices.Model = "sonnet"
+			},
 		},
 		{
 			name:    "an agent is forgotten",
