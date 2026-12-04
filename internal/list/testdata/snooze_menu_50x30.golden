@@ -1,11 +1,11 @@
  ▌ agent-inbox   ★ 1  ● 7  ✻ 2  ◌ 1  z 2  ◦ 3     
                                                   
  ▎ PINNED ──────────────────────────────────── 1  
- ▶ ✓ release note…  #912 open · changes requested 
+ ▶ ✓ release notes for v2                  #912 ± 
                                                   
  ▎ NEEDS YOU ───────────────────────────────── 7  
- ● ? fix the login red…  #901 open · ✗ checks 12s 
-   ✓ migrate billing to the new q…  #77 draft 50m 
+ ● ? fix the login redirect loop       #901 ✗ 12s 
+   ✓ migrate billing to the new queue     #77 50m 
  ● ?   queue names                             5m 
    ◦   audit the old cron jobs                    
    ┌ Snooze ──────────────────────────────────┐   
@@ -16,9 +16,9 @@
    │   5  custom                              │   
    │   p  until PR changes                    │s… 
    │                                          │   
- ● │   esc  cancel                            │ts 
-   └──────────────────────────────────────────┘+1 
-   ■ triage github …  github.com/acme/app/pull/77 
+ ● │   esc  cancel                            │ ≠ 
+   └──────────────────────────────────────────┘40 
+   ■ triage github issues                      PR 
                                                   
  ▎ WORKING ─────────────────────────────────── 1  
    … 1 working                                    

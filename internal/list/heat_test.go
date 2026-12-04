@@ -49,3 +49,8 @@ func TestOnALightBackgroundTheHeatTakesDeeperShades(t *testing.T) {
 	s := newScreen(t, snap, 100, 20).send(tea.BackgroundColorMsg{Color: color.White})
 	require.Regexp(t, `38;5;166m45m`, s.model.View().Content)
 }
+
+func TestANarrowRowKeepsItsNameOverThePullRequest(t *testing.T) {
+	lines := newScreen(t, fixture(t), 40, 30).lines()
+	require.Contains(t, lines, " ▶ ✓ release notes for v2        #912 ± ", "the badge is its number and one health glyph")
+}

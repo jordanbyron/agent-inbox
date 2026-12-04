@@ -55,6 +55,23 @@ func prHealthNote(h triage.Health) (string, bool) {
 	}
 }
 
+// healthGlyph is a pull request's health in one column, for a narrow row:
+// what blocks it, else whether it is ready.
+func healthGlyph(pr state.PullRequest) string {
+	switch {
+	case pr.Health == triage.HealthFailing:
+		return theme.Red.Render("✗")
+	case pr.Health == triage.HealthChangesRequested:
+		return theme.Red.Render("±")
+	case pr.Health == triage.HealthConflicting:
+		return theme.Faint.Render("≠")
+	case pr.Ready:
+		return theme.Green.Render("✓")
+	default:
+		return ""
+	}
+}
+
 func prName(pr state.PullRequest) string {
 	if pr.Number == 0 {
 		return strings.TrimPrefix(strings.TrimPrefix(pr.URL, "https://"), "www.")

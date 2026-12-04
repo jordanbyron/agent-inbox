@@ -1,13 +1,13 @@
  ▌ agent-inbox   ★ 1  ● 7  ✻ 2  ◌ 1  z 2  ◦ 3     
                                                   
  ▎ THIS TAB ────────────────────────────────── 1  
- ▶ ? fix the login red…  #901 open · ✗ checks 12s 
+ ▶ ? fix the login redirect loop       #901 ✗ 12s 
                                                   
  ▎ PINNED ──────────────────────────────────── 1  
-   ✓ release note…  #912 open · changes requested 
+   ✓ release notes for v2                  #912 ± 
                                                   
  ▎ NEEDS YOU ───────────────────────────────── 6  
-   ✓ migrate billing to the new q…  #77 draft 50m 
+   ✓ migrate billing to the new queue     #77 50m 
  ● ?   queue names                             5m 
    ◦   audit the old cron jobs                    
    ⠋   port the retry worker                      
@@ -18,9 +18,9 @@
    · claude                                       
    ⠋ Explain why the flaky spec in spec/poller_s… 
    ◌ deploy preview                               
- ● ✓ 🚀 launch checklist …  #230 open · conflicts 
-   ✓ bump dependencies           #940 merged · +1 
-   ■ triage github …  github.com/acme/app/pull/77 
+ ● ✓ 🚀 launch checklist for the mobile …  #230 ≠ 
+   ✓ bump dependencies                       #940 
+   ■ triage github issues                      PR 
                                                   
  ▎ WORKING ─────────────────────────────────── 1  
    … 1 working                                    

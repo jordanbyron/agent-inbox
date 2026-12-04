@@ -240,7 +240,7 @@ func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []
 	lead := " " + marker + " " + m.glyph(row, section) + " " + indent
 
 	if m.width < compactBelow {
-		pr := m.pullRequestBadge(row, section)
+		pr := m.compactBadge(row, section)
 		// A narrow row has no room for ages, but one that waits on you
 		// keeps its own, so a neglected agent shows from the side.
 		if waitsOnYou(row, section) {
@@ -359,6 +359,33 @@ func (m Model) meta(row snapshot.Row, section triage.Section) string {
 		base += theme.Dim(" · ") + pr
 	}
 	return base
+}
+
+// compactBadge is a narrow row's pull request: its number in its state's
+// hue and one glyph for its health, so the label keeps the room. The full
+// badge, health in words, is the wide row's.
+func (m Model) compactBadge(row snapshot.Row, section triage.Section) string {
+	pr, ok := row.Headline()
+	if !ok {
+		return ""
+	}
+	quiet := section == triage.SectionSettled || row.Closed
+	hue, named := prStateStyles[pr.State]
+	if quiet || !named {
+		hue = theme.Faint
+	}
+	name := "PR"
+	if pr.Number != 0 {
+		name = "#" + strconv.Itoa(pr.Number)
+	}
+	badge := hue.Underline(true).Hyperlink(pr.URL).Render(name)
+	if quiet {
+		return badge
+	}
+	if glyph := healthGlyph(pr); glyph != "" {
+		badge += " " + glyph
+	}
+	return badge
 }
 
 func (m Model) pullRequestBadge(row snapshot.Row, section triage.Section) string {

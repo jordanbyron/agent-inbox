@@ -153,6 +153,7 @@ func TestGoldenFrames(t *testing.T) {
 	}{
 		{name: "fixture_100x30", width: 100, height: 30},
 		{name: "fixture_50x30", width: 50, height: 30},
+		{name: "fixture_40x30", width: 40, height: 30},
 		{name: "folded_100x60", width: 100, height: 60},
 		{name: "expanded_100x60", width: 100, height: 60, drive: func(s *screen) {
 			s.press("G", "z", "o", "shift+tab", "z", "o", "shift+tab", "z", "o")

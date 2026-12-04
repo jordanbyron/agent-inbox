@@ -1,11 +1,11 @@
  ▌ agent-inbox   ★ 1  ● 7  ✻ 2  ◌ 1  z 2  ◦ 3     
                                                   
  ▎ PINNED ┌ Help · v1.4.0 ────────────┐─────── 1  
- ▶ ✓ relea│  j/k    move              │ requested 
+ ▶ ✓ relea│  j/k    move              │    #912 ± 
           │  gg/G   top / bottom      │           
  ▎ NEEDS Y│  ^d/^u  half page         │─────── 7  
- ● ? fix t│  ^f/^b  page              │checks 12s 
-   ✓ migra│  ⇥/⇧⇥   section           │ draft 50m 
+ ● ? fix t│  ^f/^b  page              │#901 ✗ 12s 
+   ✓ migra│  ⇥/⇧⇥   section           │   #77 50m 
  ● ?   que│  ⏎/l    show              │        5m 
    ◦   aud│  n      new agent         │           
    ⠋   por│  t      pin               │           
@@ -16,9 +16,9 @@
    · claud│  ^x     delete            │           
    ⠋ Expla│  o      open PR           │/poller_s… 
    ◌ deplo│  y      copy PR           │           
- ● ✓ 🚀 la│  P      link PR           │ conflicts 
-   ✓ bump │  za     fold              │erged · +1 
-   ■ triag│  zo/zc  open / close fold │pp/pull/77 
+ ● ✓ 🚀 la│  P      link PR           │ …  #230 ≠ 
+   ✓ bump │  za     fold              │      #940 
+   ■ triag│  zo/zc  open / close fold │        PR 
           │  /      filter            │           
  ▎ WORKING│  esc    clear filter      │─────── 1  
    … 1 wor│  q      quit              │           

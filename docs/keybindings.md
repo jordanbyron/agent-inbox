@@ -43,6 +43,10 @@ as it ages: dim under 5 minutes, yellow from 5, orange from 30, bold red from
 2 hours. A working agent's age stays dim. A list narrower than 60 columns
 shows only these ages, at the right edge.
 
+A narrow list shows a pull request as its number, in the color of its state,
+and one mark for its health: `✗` checks failing, `±` changes requested, `≠`
+conflicts, `✓` ready to merge.
+
 ## The new-agent form
 
 `n` in the list, or `agent-inbox new`. The fields go prompt, Directory, then
