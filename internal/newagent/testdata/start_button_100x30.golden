@@ -1,30 +1,30 @@
- ▌ New agent                                                                                        
                                                                                                     
- ╭─ Prompt ───────────────────────────────────────────────────────────────────────────────────────╮ 
- │ fix it                                                                                         │ 
- │                                                                                                │ 
- │                                                                                                │ 
- ╰────────────────────────────────────────────────────────────────────────────────────────────────╯ 
+  ▌ New agent                                                                                       
                                                                                                     
-   Directory    ~/code/app                                                                          
-   Harness      claude                                                                              
-   Name         Fix it                                                                              
-   Rex session  work                                                                                
-   Model        default                                                                             
-   Effort       default                                                                             
-   Permissions  default                                                                             
-   Worktree     yes  on branch fix                                                                  
+  │  fix it                                                                                         
+  │                                                                                                 
+  │                                                                                                 
+  │                                                                                                 
+  │                                                                                                 
+  │                                                                                                 
+  │                                                                                                 
+  │                                                                                                 
+  │                                                                                                 
+  │                                                                                                 
+  │                                                                                                 
+  │                                                                                                 
+  │                                                                                                 
+  │                                                                                                 
+  │                                                                                                 
+  │                                                                                                 
                                                                                                     
- ▶ [ Start ]                                                                                        
+  In ~/code/app, start ✳ claude as “Fix it” in this session, with the default model, effort and     
+  permissions, on a new worktree fix.                                                    [ Start ]  
                                                                                                     
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
+                ⏎ start it   ^O start it and show its tab                                           
                                                                                                     
                                                                                                     
                                                                                                     
- ⏎ start  ^O start & show  esc cancel  ⇥ next                                                       
+                                                                                                    
+                                                                                                    
+  ⏎ start  ^O start & show  esc cancel  ⇥ next                                                      

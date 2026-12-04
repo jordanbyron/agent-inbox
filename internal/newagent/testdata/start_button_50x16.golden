@@ -1,16 +1,16 @@
- ▌ New agent                                      
- ╭─ Prompt ─────────────────────────────────────╮ 
- │ fix it                                       │ 
- │                                              │ 
- │                                              │ 
- ╰──────────────────────────────────────────────╯ 
-   Directory    ~/code/app                        
-   Harness      claude                            
-   Name         Fix it                            
-   Rex session  work                              
-   Model        default                           
-   Effort       default                           
-   Permissions  default                           
-   Worktree     yes  on branch fix                
- ▶ [ Start ]                                      
- ⏎ start  ^O start & show  esc cancel  ⇥ next     
+  ▌ New agent                                     
+                                                  
+  │  fix it                                       
+  │                                               
+  │                                               
+  │                                               
+  │                                               
+  │                                               
+                                                  
+  In ~/code/app, start ✳ claude as “Fix it” in    
+  this session, with the default model, effort    
+  and permissions, on a new worktree fix.         
+                                       [ Start ]  
+                                                  
+                ⏎ start it   ^O start it and show…
+  ⏎ start  ^O start & show  esc cancel  ⇥ next    

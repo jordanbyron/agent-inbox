@@ -183,6 +183,8 @@ type Model struct {
 
 	submitted bool
 	result    Result
+
+	dark bool
 }
 
 // New returns the form, focused on the prompt.
@@ -194,6 +196,8 @@ func New(opts Options) Model {
 		opts.InRepo = func(string) bool { return false }
 	}
 	m := Model{
+		// Most terminals that run agents are dark, until the terminal says.
+		dark:   true,
 		opts:   opts,
 		prompt: editor.New(""),
 		name:   editor.New(""),
@@ -249,9 +253,9 @@ func sessionChoice(sessions []Session, current string) *choice {
 	return c
 }
 
-// Init does nothing; the form waits on keys.
+// Init asks the terminal for its background, which the colors follow.
 func (m Model) Init() tea.Cmd {
-	return nil
+	return tea.RequestBackgroundColor
 }
 
 // Update handles a key, a paste, a resize or a directory read.
@@ -260,6 +264,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
+	case tea.BackgroundColorMsg:
+		m.dark = msg.IsDark()
 	case tea.KeyPressMsg:
 		cmd = m.press(msg)
 	case tea.PasteMsg:

@@ -193,15 +193,7 @@ func (s *screen) footer() string {
 }
 
 func (s *screen) focusedLabel() string {
-	// A field Start refused is marked ✗ in place of ▶.
-	for _, l := range s.lines() {
-		for _, marker := range []string{"▶", "✗"} {
-			if _, rest, ok := strings.Cut(l, marker); ok {
-				return strings.Fields(strings.TrimLeft(rest, " ["))[0]
-			}
-		}
-	}
-	return ""
+	return s.model.FocusLabel()
 }
 
 // to tabs to the field whose label starts with label, so a test says
@@ -209,7 +201,7 @@ func (s *screen) focusedLabel() string {
 func (s *screen) to(label string) *screen {
 	s.t.Helper()
 	for range 12 {
-		if s.focusedLabel() == label {
+		if strings.HasPrefix(s.focusedLabel(), label) {
 			return s
 		}
 		s.press("tab")

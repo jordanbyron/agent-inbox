@@ -1,16 +1,16 @@
- ▌ New agent                                      
- ╭─ Prompt ─────────────────────────────────────╮ 
- │ fix the login redirect loop that sends       │ 
- │ people back to the sign-in page after their  │ 
- │ session expires, see [Image #1]              │ 
- ╰──────────────────────────────────────────────╯ 
-   Directory    ~/code/app                        
-   Harness      claude                            
-   Name         Fix the login redirect loop tha…  
-   Rex session  side projects                     
-   Model        opus                              
-   Effort       xhigh                             
- ▶ Permissions   default  [acceptEdits]  auto  …  
-   Worktree     yes  on branch fix-login-redirec… 
-   [ Start ]  ^S                                  
- ^S start  ← → change  ^O start & show            
+  ▌ New agent                                     
+                                                  
+  │  fix the login redirect loop that sends       
+  │  people back to the sign-in page after their  
+  │  session expires, see  Image #1               
+  │                                               
+  │                                               
+                                                  
+  In ~/code/app, start ✳ claude as                
+  “Fix the login redirect loop that send…” in     
+  session side projects, with opus, xhigh effort  
+  and acceptEdits, on a new worktree              
+  fix-login-redirect-loop-sends.    [ Start ] ^S  
+                                                  
+  ▸ Permissions  default   acceptEdits   auto  …  
+  ^S start  ← → change  ^O start & show           

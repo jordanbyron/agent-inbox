@@ -1,16 +1,16 @@
- ▌ Choose a directory                             
+  ▌ Choose a directory                            
                                                   
-   ~/code/t                                       
+    ~/code/t                                      
                                                   
- ▶ tria/                                          
-   agent-inbox/  git                              
-   Notebook/                                      
-   site/         git                              
+  ▶ tria/                                         
+    agent-inbox/  git                             
+    Notebook/                                     
+    site/         git                             
                                                   
+  In ~/code/app, start ✳ claude as “Fix it” in    
+  this session, with the default model, effort    
+  and permissions, on a new worktree fix.         
+                                    [ Start ] ^S  
                                                   
-                                                  
-                                                  
-                                                  
-                                                  
-                                                  
- ⏎ use  ↑↓ move  → open  ← parent  esc back       
+  ▸ Directory   ~/code/app  ⏎ browse              
+  ⏎ use  ↑↓ move  → open  ← parent  esc back      

@@ -1,16 +1,16 @@
- agy doesn't trust ~/code/app. Trust it? (y/n)    
- ╭─ Prompt ─────────────────────────────────────╮ 
- │ fix it                                       │ 
- │                                              │ 
- │                                              │ 
- ╰──────────────────────────────────────────────╯ 
-   Directory    ~/code/app                        
- ▶ Harness       claude   codex  [agy]  cursor    
-   Name         Fix it                            
-   Rex session  work                              
-   Model        default                           
-   Effort       default                           
-   Permissions  default                           
-   Worktree     yes  on branch fix                
-   [ Start ]  ^S                                  
- y trust & start  n start without                 
+  agy doesn't trust ~/code/app. Trust it? (y/n)   
+                                                  
+  │  fix it                                       
+  │                                               
+  │                                               
+  │                                               
+  │                                               
+  │                                               
+                                                  
+  In ~/code/app, start ▲ agy as “Fix it” in       
+  this session, with the default model, effort    
+  and permissions, on a new worktree fix.         
+                                    [ Start ] ^S  
+                                                  
+  ▸ Harness      ✳ claude   ◎ codex   ▲ agy   ◆…  
+  y trust & start  n start without                

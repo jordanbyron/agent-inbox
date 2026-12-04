@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/dirpicker"
+	"github.com/jordanbyron/agent-inbox/internal/theme"
 )
 
 const home = "/home"
@@ -112,7 +113,7 @@ func (d *driver) typing(text string) *driver {
 
 func (d *driver) lines() []string {
 	var out []string
-	for _, line := range d.p.Lines(60, 20) {
+	for _, line := range d.p.Lines(60, 20, theme.Cyan) {
 		out = append(out, strings.Join(strings.Fields(ansi.Strip(line)), " "))
 	}
 	return out
@@ -423,7 +424,7 @@ func TestADeepRecentKeepsItsName(t *testing.T) {
 	deep := "/home/code/app/src"
 	d := open(t, "/home/code", deep)
 	var lines []string
-	for _, line := range d.p.Lines(18, 20) {
+	for _, line := range d.p.Lines(18, 20, theme.Cyan) {
 		lines = append(lines, strings.TrimSpace(ansi.Strip(line)))
 	}
 	require.Contains(t, lines, "…/app/src")

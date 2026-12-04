@@ -1,16 +1,16 @@
- ▌ New agent                                      
- ╭─ Prompt ─────────────────────────────────────╮ 
- │ What should this agent do?                   │ 
- │                                              │ 
- │                                              │ 
- ╰──────────────────────────────────────────────╯ 
-   Directory    ~/code/app                        
- ▶ Harness       claude  [codex]  agy   cursor    
-   Name         Agent                             
-   Rex session  work                              
-   Model        default                           
-   Effort       default                           
-   Permissions  default                           
-   Worktree     yes  on branch agent              
-   [ Start ]  ^S                                  
- ^S start  ← → change  ^O start & show            
+  ▌ New agent                                     
+                                                  
+  │  What should this agent do?                   
+  │                                               
+  │  / for commands · paste or drop a file to a…  
+  │                                               
+  │                                               
+  │                                               
+                                                  
+  In ~/code/app, start ◎ codex as “Agent” in      
+  this session, with the default model, effort    
+  and permissions, on a new worktree agent.       
+                                    [ Start ] ^S  
+                                                  
+  ▸ Harness      ✳ claude   ◎ codex   ▲ agy   ◆…  
+  ^S start  ← → change  ^O start & show           

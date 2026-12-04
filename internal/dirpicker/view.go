@@ -19,7 +19,6 @@ const maxNameWidth = 36
 var (
 	markerStyle = theme.Yellow.Bold(true)
 	pickStyle   = theme.Cyan.Bold(true)
-	focusedPick = theme.Cyan.Bold(true).Reverse(true)
 )
 
 var cursor = editor.Paint{Cursor: func(cell string) string { return lipgloss.NewStyle().Reverse(true).Render(cell) }}
@@ -45,21 +44,21 @@ func keepEnd(path string, width int) string {
 
 // Lines draw the open picker in height rows of width columns: a title, the
 // path being typed, and the list under it scrolled to keep the highlight in
-// view.
-func (p Picker) Lines(width, height int) []string {
+// view. The title and the highlight take accent's color.
+func (p Picker) Lines(width, height int, accent lipgloss.Style) []string {
 	lines := []string{
-		" " + theme.Cyan.Bold(true).Render("▌ Choose a directory"),
+		" " + accent.Bold(true).Render("▌ Choose a directory"),
 		"",
 		"   " + p.text.Row(max(width-4, 1), cursor),
 		"",
 	}
-	for _, line := range p.list(max(width-2, 1), height-len(lines)) {
+	for _, line := range p.list(max(width-2, 1), height-len(lines), accent.Bold(true).Reverse(true)) {
 		lines = append(lines, " "+line)
 	}
 	return lines[:min(len(lines), max(height, 0))]
 }
 
-func (p Picker) list(width, height int) []string {
+func (p Picker) list(width, height int, highlight lipgloss.Style) []string {
 	if height <= 0 {
 		return nil
 	}
@@ -95,7 +94,7 @@ func (p Picker) list(width, height int) []string {
 		if !r.recent {
 			w = min(nameWidth, maxNameWidth)
 		}
-		lines = append(lines, line(r, i == at, w))
+		lines = append(lines, line(r, i == at, w, highlight))
 	}
 	first := max(atLine-height+1, 0)
 	shown := lines[first:min(first+height, len(lines))]
@@ -117,14 +116,14 @@ func label(r row) string {
 	return r.name + "/"
 }
 
-func line(r row, on bool, nameWidth int) string {
+func line(r row, on bool, nameWidth int, highlight lipgloss.Style) string {
 	name := theme.Pad(label(r), nameWidth)
 	if r.recent {
 		name = theme.Pad(keepEnd(label(r), nameWidth), nameWidth)
 	}
 	marker := "  "
 	if on {
-		marker, name = markerStyle.Render("▶")+" ", focusedPick.Render(name)
+		marker, name = markerStyle.Render("▶")+" ", highlight.Render(name)
 	}
 	var notes []string
 	if r.here {

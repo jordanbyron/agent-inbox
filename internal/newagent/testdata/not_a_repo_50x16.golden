@@ -1,16 +1,16 @@
- ▌ New agent                                      
- ╭▶ Prompt ─────────────────────────────────────╮ 
- │  What should this agent do?                  │ 
- │                                              │ 
- │                                              │ 
- ╰──────────────────────────────────────────────╯ 
+  ▌ New agent                                     
                                                   
-   Directory    ~/code/app                        
-   Harness      claude                            
-   Name         Agent                             
-   Rex session  work                              
-   Model        default                           
-   Effort       default                           
-   Permissions  default                           
-   [ Start ]  ^S                                  
- ^S start  ⏎ newline  ^V image  ^O start & show   
+  ┃   What should this agent do?                  
+  ┃                                               
+  ┃  / for commands · paste or drop a file to a…  
+  ┃                                               
+  ┃                                               
+  ┃                                               
+  ┃                                               
+                                                  
+  In ~/code/app, start ✳ claude as “Agent” in     
+  this session, with the default model, effort    
+  and permissions.                  [ Start ] ^S  
+                                                  
+                                                  
+  ^S start  ⏎ newline  ^V image  ^O start & show  

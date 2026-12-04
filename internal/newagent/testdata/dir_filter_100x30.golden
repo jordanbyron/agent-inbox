@@ -1,14 +1,12 @@
- ▌ Choose a directory                                                                               
                                                                                                     
-   ~/code/t                                                                                         
+  ▌ Choose a directory                                                                              
                                                                                                     
- ▶ tria/                                                                                            
-   agent-inbox/  git                                                                                
-   Notebook/                                                                                        
-   site/         git                                                                                
+    ~/code/t                                                                                        
                                                                                                     
-                                                                                                    
-                                                                                                    
+  ▶ tria/                                                                                           
+    agent-inbox/  git                                                                               
+    Notebook/                                                                                       
+    site/         git                                                                               
                                                                                                     
                                                                                                     
                                                                                                     
@@ -20,11 +18,13 @@
                                                                                                     
                                                                                                     
                                                                                                     
+  In ~/code/app, start ✳ claude as “Fix it” in this session, with the default model, effort and     
+  permissions, on a new worktree fix.                                                 [ Start ] ^S  
+                                                                                                    
+  ▸ Directory   ~/code/app  ⏎ browse                                                                
                                                                                                     
                                                                                                     
                                                                                                     
                                                                                                     
                                                                                                     
-                                                                                                    
-                                                                                                    
- ⏎ use  ↑↓ move  → open  ← parent  esc back                                                         
+  ⏎ use  ↑↓ move  → open  ← parent  esc back                                                        

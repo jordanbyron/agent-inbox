@@ -171,15 +171,15 @@ func TestPickerHiddenWhenTheHarnessOffersNothing(t *testing.T) {
 
 func TestWorktreeFollowsTheDirectory(t *testing.T) {
 	s := newScreen(t, 100, 30).typing("do it").to("Directory")
-	require.Contains(t, s.lineWith("Worktree"), "Worktree     yes")
+	require.Contains(t, s.frame(), "on a new worktree")
 
 	s.press("ctrl+u").typing("~/notes").press("enter")
-	require.Empty(t, s.lineWith("Worktree"), "~/notes is not a git repository")
+	require.NotContains(t, s.frame(), "worktree", "~/notes is not a git repository")
 
 	s.press("ctrl+u").typing("~/code/site").press("enter")
-	require.Contains(t, s.lineWith("Worktree"), "Worktree     yes")
+	require.Contains(t, s.frame(), "on a new worktree")
 	s.to("Worktree").press("h")
-	require.Contains(t, s.lineWith("Worktree"), "[no]")
+	require.Contains(t, s.frame(), "without a worktree")
 
 	s.press("ctrl+s")
 	require.Equal(t, filepath.Join(s.home, "code", "site"), s.result().Dir)
@@ -188,7 +188,7 @@ func TestWorktreeFollowsTheDirectory(t *testing.T) {
 
 func TestWorktreeLeftOffInARepositoryUntilAsked(t *testing.T) {
 	s := newScreen(t, 100, 30, func(s *screen) { s.opts.WorktreeDefault = false })
-	require.Contains(t, s.lineWith("Worktree"), "Worktree     no")
+	require.Contains(t, s.frame(), "without a worktree")
 	s.typing("do it").press("ctrl+s")
 	require.False(t, s.result().Worktree)
 }
@@ -264,10 +264,10 @@ func TestDirectoryPicker(t *testing.T) {
 		s.press("enter", "left", "up", "enter")
 		require.NotContains(t, s.frame(), title)
 		require.Contains(t, s.lineWith("Directory"), "~/code")
-		require.Empty(t, s.lineWith("Worktree"), "~/code is not a git repository")
+		require.NotContains(t, s.frame(), "worktree", "~/code is not a git repository")
 		s.press("enter", "down", "down", "enter")
 		require.Contains(t, s.lineWith("Directory"), "~/code/site")
-		require.Contains(t, s.lineWith("Worktree"), "Worktree     yes")
+		require.Contains(t, s.frame(), "on a new worktree")
 		s.press("ctrl+s")
 		require.Equal(t, filepath.Join(s.home, "code", "site"), s.result().Dir)
 	})
@@ -373,26 +373,27 @@ func TestOptionSlips(t *testing.T) {
 func TestRexSession(t *testing.T) {
 	t.Run("starts on the current session", func(t *testing.T) {
 		s := newScreen(t, 100, 30, func(s *screen) { s.opts.CurrentSession = "s2" })
-		require.Contains(t, s.lineWith("Rex session"), "Rex session  side projects")
+		s.typing("do it").press("ctrl+s")
+		require.Equal(t, "s2", s.result().Session)
 	})
 
 	t.Run("offers a new session after the others", func(t *testing.T) {
 		s := newScreen(t, 100, 30).typing("do it").to("Rex").press("l", "l")
-		require.Contains(t, s.lineWith("Rex session"), "[new session]")
+		require.Contains(t, s.frame(), "in a new session")
 		s.press("ctrl+s")
 		require.Empty(t, s.result().Session)
 	})
 
 	t.Run("starts on a new session with no current one", func(t *testing.T) {
 		s := newScreen(t, 100, 30, func(s *screen) { s.opts.Sessions, s.opts.CurrentSession = nil, "" })
-		require.Contains(t, s.lineWith("Rex session"), "Rex session  new session")
+		require.Contains(t, s.frame(), "in a new session")
 	})
 }
 
 func TestName(t *testing.T) {
 	t.Run("shows the name it would get from the prompt", func(t *testing.T) {
 		s := newScreen(t, 100, 30).typing("Fix the flaky spec in billing")
-		require.Contains(t, s.lineWith("Name"), "Fix the flaky spec in billing")
+		require.Contains(t, s.frame(), "Fix the flaky spec in billing")
 		s.press("ctrl+s")
 		require.Empty(t, s.result().Name, "the caller fills an empty name")
 	})
@@ -408,7 +409,7 @@ func TestPastingImages(t *testing.T) {
 		s := newScreen(t, 100, 30)
 		s.clip.image = true
 		s.typing("match ").paste("")
-		require.Contains(t, s.lineWith("match"), "match [Image #1]")
+		require.Contains(t, s.lineWith("match"), "match  Image #1 ")
 		s.press("ctrl+s")
 		image := filepath.Join(s.home, "images", "20261123-093000.000.png")
 		require.Equal(t, "match @"+image, s.result().Prompt)
@@ -419,7 +420,7 @@ func TestPastingImages(t *testing.T) {
 		s := newScreen(t, 100, 30)
 		s.clip.image = true
 		s.press("ctrl+v")
-		require.Contains(t, s.lineWith("│"), "[Image #1]")
+		require.Contains(t, s.lineWith("┃"), " Image #1 ")
 	})
 
 	t.Run("pastes the clipboard's text when that is what it holds", func(t *testing.T) {
@@ -468,7 +469,7 @@ func TestDroppingFiles(t *testing.T) {
 		s := newScreen(t, 100, 30)
 		s.write("a.png", "png")
 		s.typing("see ").paste(filepath.Join(s.home, "a.png") + " ").paste(" not " + s.home + "/nope.txt")
-		require.Contains(t, s.lineWith("see"), "see [Image #1] not ")
+		require.Contains(t, s.lineWith("see"), "see  Image #1  not ")
 		s.press("ctrl+s")
 		require.Equal(t, "see @"+s.home+"/a.png not "+s.home+"/nope.txt", s.result().Prompt)
 	})
@@ -478,7 +479,7 @@ func TestDroppingFiles(t *testing.T) {
 		s.write("notes.md", "")
 		s.write("b.png", "png")
 		s.paste(s.home + "/notes.md " + s.home + "/b.png")
-		require.Contains(t, s.lineWith("│"), "[notes.md] [Image #1]")
+		require.Contains(t, s.lineWith("┃"), " notes.md   Image #1 ")
 		s.press("ctrl+s")
 		require.Equal(t, "@"+s.home+"/notes.md @"+s.home+"/b.png", s.result().Prompt)
 	})
@@ -504,7 +505,7 @@ func TestPastingText(t *testing.T) {
 			log = append(log, "error "+string(rune('a'+i%26)))
 		}
 		s := newScreen(t, 100, 30).typing("why ").paste(strings.Join(log, "\n"))
-		require.Contains(t, s.lineWith("why"), "[Pasted text #1 +39 lines]")
+		require.Contains(t, s.lineWith("why"), " Pasted text #1 +39 lines ")
 		s.press("ctrl+s")
 		require.Equal(t, "why "+strings.Join(log, "\n"), s.result().Prompt)
 	})
@@ -530,7 +531,7 @@ func TestSlashMenu(t *testing.T) {
 		s.typing("uns")
 		require.Contains(t, s.lineWith("/unsplit"), "unsplit does things")
 		require.Empty(t, s.lineWith("/deploy"))
-		require.NotEmpty(t, s.lineWith("Worktree"))
+		require.Contains(t, s.frame(), "worktree")
 		s.typing("zz")
 		require.Empty(t, s.lineWith("/unslop"))
 	})
@@ -627,7 +628,7 @@ func TestNoFrameBeforeTheSizeIsKnown(t *testing.T) {
 
 func TestAWrappedRowsTrailingSpaceIsNotCut(t *testing.T) {
 	s := newScreen(t, 50, 16).typing("ten Xeleven twelve thirteen fourteen fifteen sixteen")
-	require.Contains(t, s.frame(), "│ ten Xeleven twelve thirteen fourteen fifteen │")
+	require.Contains(t, s.frame(), "┃  fifteen sixteen")
 }
 
 func TestNoHarnessesIsNoPanic(t *testing.T) {
@@ -736,9 +737,9 @@ func TestThePromptGrowsIntoTheRoomItHas(t *testing.T) {
 func TestWorktreeNamesItsBranch(t *testing.T) {
 	s := newScreen(t, 100, 30, func(s *screen) { s.opts.WorktreeBranch = "agents/{name}" })
 	s.typing("Fix the login redirect")
-	require.Contains(t, s.lineWith("Worktree"), "on branch agents/fix-login-redirect")
+	require.Contains(t, s.frame(), "agents/fix-login-redirect")
 	s.to("Name").typing("Billing queue")
-	require.Contains(t, s.lineWith("Worktree"), "on branch agents/billing-queue")
+	require.Contains(t, s.frame(), "agents/billing-queue")
 }
 
 func TestALongProblemWrapsAboveTheFooter(t *testing.T) {

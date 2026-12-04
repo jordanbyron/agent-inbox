@@ -1,16 +1,16 @@
- ▌ New agent                                      
- ╭▶ Prompt ─────────────────────────────────────╮ 
- │ /un                                          │ 
- ╰──────────────────────────────────────────────╯ 
-   ▶ /unslop   unslop does things                 
-     /unsplit  unsplit does things                
-   Directory    ~/code/app                        
-   Harness      claude                            
-   Name         /un                               
-   Rex session  work                              
-   Model        default                           
-   Effort       default                           
-   Permissions  default                           
-   Worktree     yes  on branch un                 
-   [ Start ]  ^S                                  
- ↑↓ choose  ⇥ ⏎ pick  esc close                   
+  ▌ New agent                                     
+                                                  
+  ┃  /un                                          
+  ┃                                               
+  ┃                                               
+  ┃                                               
+  │ ▶ /unslop   unslop does things                
+  │   /unsplit  unsplit does things               
+                                                  
+  In ~/code/app, start ✳ claude as “/un” in       
+  this session, with the default model, effort    
+  and permissions, on a new worktree un.          
+                                    [ Start ] ^S  
+                                                  
+                                                  
+  ↑↓ choose  ⇥ ⏎ pick  esc close                  

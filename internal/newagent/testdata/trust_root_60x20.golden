@@ -1,20 +1,20 @@
- agy doesn't trust ~/code/app. Trust it? (y/n)              
+  agy doesn't trust ~/code/app. Trust it? (y/n)             
                                                             
- ╭─ Prompt ───────────────────────────────────────────────╮ 
- │ fix it                                                 │ 
- │                                                        │ 
- │                                                        │ 
- ╰────────────────────────────────────────────────────────╯ 
+  │  fix it                                                 
+  │                                                         
+  │                                                         
+  │                                                         
+  │                                                         
+  │                                                         
+  │                                                         
+  │                                                         
+  │                                                         
+  │                                                         
+  │                                                         
                                                             
-   Directory    ~/code/app                                  
- ▶ Harness       claude   codex  [agy]  cursor              
-   Name         Fix it                                      
-   Rex session  work                                        
-   Model        default                                     
-   Effort       default                                     
-   Permissions  default                                     
-   Worktree     yes  on branch fix                          
+  In ~/code/app, start ▲ agy as “Fix it” in this session,   
+  with the default model, effort and permissions,           
+  on a new worktree fix.                      [ Start ] ^S  
                                                             
-   [ Start ]  ^S                                            
-                                                            
- y trust & start  n start without  esc keep editing         
+  ▸ Harness      ✳ claude   ◎ codex   ▲ agy   ◆ cursor      
+  y trust & start  n start without  esc keep editing        

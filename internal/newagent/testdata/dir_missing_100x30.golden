@@ -1,11 +1,9 @@
- ▌ Choose a directory                                                                               
                                                                                                     
-   ~/code/nope/deeper                                                                               
+  ▌ Choose a directory                                                                              
                                                                                                     
-   nothing in ~/code matches nope                                                                   
+    ~/code/nope/deeper                                                                              
                                                                                                     
-                                                                                                    
-                                                                                                    
+    nothing in ~/code matches nope                                                                  
                                                                                                     
                                                                                                     
                                                                                                     
@@ -20,11 +18,13 @@
                                                                                                     
                                                                                                     
                                                                                                     
+  In ~/code/app, start ✳ claude as “Fix it” in this session, with the default model, effort and     
+  permissions, on a new worktree fix.                                                 [ Start ] ^S  
+                                                                                                    
+  ▸ Directory   ~/code/app  ⏎ browse                                                                
                                                                                                     
                                                                                                     
                                                                                                     
                                                                                                     
                                                                                                     
-                                                                                                    
-                                                                                                    
- ↑↓ move  → open  ← parent  esc back                                                                
+  ↑↓ move  → open  ← parent  esc back                                                               
