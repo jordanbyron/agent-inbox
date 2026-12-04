@@ -1,0 +1,332 @@
+package harness
+
+import (
+	"bufio"
+	"bytes"
+	"cmp"
+	"encoding/json"
+	"io"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+
+	"github.com/BurntSushi/toml"
+)
+
+// Reader reads a harness's own files, never writing them.
+type Reader interface {
+	// ReadFile reads at most limit bytes from the start of the file.
+	ReadFile(path string, limit int64) ([]byte, error)
+	Glob(pattern string) ([]string, error)
+}
+
+// OSReader reads the real filesystem.
+type OSReader struct{}
+
+// ReadFile reads at most limit bytes from the start of path.
+func (OSReader) ReadFile(path string, limit int64) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = f.Close() }()
+	return io.ReadAll(io.LimitReader(f, limit))
+}
+
+// Glob lists the paths that match pattern.
+func (OSReader) Glob(pattern string) ([]string, error) {
+	return filepath.Glob(pattern)
+}
+
+// Where is where a harness keeps what decides its defaults.
+type Where struct {
+	Files  Reader
+	Getenv func(string) string
+	Home   string
+	Dir    string
+}
+
+// Default is what a harness starts on when it is given no model or effort:
+// a model as its settings name it, and an effort, each "" when it can't be
+// told.
+type Default struct {
+	Model  string
+	Effort string
+}
+
+// Started is an agent agent-inbox started: the model it was asked for and
+// the harness's id for the conversation.
+type Started struct {
+	Model     string
+	SessionID string
+}
+
+// DefaultFinder reads a harness's settings for its Default. ids maps a
+// model alias to the full id it stood for, where that is known.
+type DefaultFinder interface {
+	Default(w Where, ids map[string]string) Default
+}
+
+// ModelFinder learns the full model id each alias stood for when an agent
+// was started on it.
+type ModelFinder interface {
+	ModelIDs(w Where, started []Started) map[string]string
+}
+
+// DefaultIn is what the harness starts on in w.Dir with no model or effort
+// given. Its own settings decide; the config's default_model and
+// default_effort fill in only what they leave unsaid, since the settings are
+// what the harness runs on.
+func (r Harness) DefaultIn(w Where, ids map[string]string) Default {
+	var d Default
+	if r.Defaults != nil && w.Files != nil {
+		d = r.Defaults.Default(w, ids)
+	}
+	return Default{Model: cmp.Or(d.Model, r.DefaultModel), Effort: cmp.Or(d.Effort, r.DefaultEffort)}
+}
+
+// ModelIDs maps each model alias the harness was last started on to the
+// full id it ran as, newest start first.
+func (r Harness) ModelIDs(w Where, started []Started) map[string]string {
+	if r.Models == nil || w.Files == nil {
+		return nil
+	}
+	return r.Models.ModelIDs(w, started)
+}
+
+var claudeID = regexp.MustCompile(`^claude-([a-z0-9-]+?)(?:-\d{8})?(?:\[[^\]]*\])?$`)
+
+// ModelName names a model as a person reads it: a Claude id as its family
+// and version, "opus 5.5", and an alias as the id it stood for when ids
+// knows it. Anything else is left as written.
+func ModelName(model string, ids map[string]string) string {
+	m := claudeID.FindStringSubmatch(cmp.Or(ids[model], model))
+	if m == nil {
+		return model
+	}
+	var family, version []string
+	for part := range strings.SplitSeq(m[1], "-") {
+		if strings.Trim(part, "0123456789") == "" {
+			version = append(version, part)
+		} else {
+			family = append(family, part)
+		}
+	}
+	if len(family) == 0 {
+		return model
+	}
+	return strings.TrimSpace(strings.Join(family, "-") + " " + strings.Join(version, "."))
+}
+
+// canonical is the name Claude Code keys modelSettings by: the full id
+// without its date or [1m], or "" for an alias whose id isn't known.
+func canonical(model string, ids map[string]string) string {
+	id := cmp.Or(ids[model], model)
+	if !claudeID.MatchString(id) {
+		return ""
+	}
+	id, _, _ = strings.Cut(id, "[")
+	return regexp.MustCompile(`-\d{8}$`).ReplaceAllString(id, "")
+}
+
+const settingsLimit = 1 << 20
+
+// ClaudeDefaults reads Claude Code's settings files and environment, in
+// the precedence its settings docs give.
+type ClaudeDefaults struct{}
+
+type claudeSettings struct {
+	Model         string `json:"model"`
+	EffortLevel   string `json:"effortLevel"`
+	ModelSettings map[string]struct {
+		EffortLevel string `json:"effortLevel"`
+	} `json:"modelSettings"`
+	Env  map[string]string `json:"env"`
+	user bool
+}
+
+// Claude Code reads these managed settings files on macOS and Linux.
+var claudeManagedDirs = []string{"/Library/Application Support/ClaudeCode", "/etc/claude-code"}
+
+// Default reads the model and effort Claude Code starts on in w.Dir.
+func (ClaudeDefaults) Default(w Where, ids map[string]string) Default {
+	files, ok := claudeFiles(w)
+	if !ok {
+		return Default{}
+	}
+	env := func(key string) string {
+		if v := w.Getenv(key); v != "" {
+			return v
+		}
+		for _, f := range slices.Backward(files) {
+			if v := f.Env[key]; v != "" {
+				return v
+			}
+		}
+		return ""
+	}
+	model := env("ANTHROPIC_MODEL")
+	for _, f := range slices.Backward(files) {
+		model = cmp.Or(model, f.Model)
+	}
+	model = cmp.Or(model, env("ANTHROPIC_DEFAULT_MODEL"))
+	effort := env("CLAUDE_CODE_EFFORT_LEVEL")
+	if effort == "" {
+		effort = claudeEffort(files, canonical(model, ids))
+	}
+	return Default{Model: model, Effort: effort}
+}
+
+// claudeEffort is the effort the highest file that sets one for the model
+// gives it. A top-level effortLevel in the user file applies only to older
+// models, which can't be told apart here, so it leaves the effort unknown.
+func claudeEffort(files []claudeSettings, model string) string {
+	for _, f := range slices.Backward(files) {
+		if e := f.ModelSettings[model].EffortLevel; model != "" && e != "" {
+			return e
+		}
+		if model == "" && len(f.ModelSettings) > 0 {
+			return ""
+		}
+		if f.EffortLevel != "" {
+			if f.user {
+				return ""
+			}
+			return f.EffortLevel
+		}
+	}
+	return ""
+}
+
+// claudeFiles are the settings files lowest precedence first: user,
+// project, project local, managed. Managed drop-in files merge in an order
+// not worth guessing at, so with any of them there is no answer.
+func claudeFiles(w Where) ([]claudeSettings, bool) {
+	config := cmp.Or(w.Getenv("CLAUDE_CONFIG_DIR"), filepath.Join(w.Home, ".claude"))
+	paths := []string{
+		filepath.Join(config, "settings.json"),
+		filepath.Join(w.Dir, ".claude", "settings.json"),
+		filepath.Join(w.Dir, ".claude", "settings.local.json"),
+	}
+	for _, dir := range claudeManagedDirs {
+		if drop, _ := w.Files.Glob(filepath.Join(dir, "managed-settings.d", "*.json")); len(drop) > 0 {
+			return nil, false
+		}
+		paths = append(paths, filepath.Join(dir, "managed-settings.json"))
+	}
+	var files []claudeSettings
+	for i, path := range paths {
+		data, err := w.Files.ReadFile(path, settingsLimit)
+		if err != nil {
+			continue
+		}
+		var s claudeSettings
+		if json.Unmarshal(data, &s) != nil {
+			continue
+		}
+		s.user = i == 0
+		files = append(files, s)
+	}
+	return files, true
+}
+
+// ClaudeModels reads the model each agent ran as from the first reply in
+// its Claude Code transcript.
+type ClaudeModels struct{}
+
+const (
+	transcriptHead  = 256 << 10
+	transcriptReads = 12
+)
+
+// ModelIDs maps each alias in started to the id its newest agent ran as.
+func (ClaudeModels) ModelIDs(w Where, started []Started) map[string]string {
+	ids := map[string]string{}
+	config := cmp.Or(w.Getenv("CLAUDE_CONFIG_DIR"), filepath.Join(w.Home, ".claude"))
+	reads := 0
+	for _, s := range started {
+		if s.SessionID == "" || s.Model == "" || s.Model == "default" || ids[s.Model] != "" || claudeID.MatchString(s.Model) {
+			continue
+		}
+		if reads == transcriptReads {
+			break
+		}
+		reads++
+		paths, err := w.Files.Glob(filepath.Join(config, "projects", "*", s.SessionID+".jsonl"))
+		if err != nil || len(paths) == 0 {
+			continue
+		}
+		data, err := w.Files.ReadFile(paths[0], transcriptHead)
+		if err != nil {
+			continue
+		}
+		if id := firstReplyModel(data); id != "" {
+			ids[s.Model] = id
+		}
+	}
+	return ids
+}
+
+type transcriptLine struct {
+	Type        string `json:"type"`
+	IsSidechain bool   `json:"isSidechain"`
+	Message     struct {
+		Model string `json:"model"`
+	} `json:"message"`
+}
+
+// firstReplyModel is the model of the transcript's first reply: the one it
+// started on, before any /model switch.
+func firstReplyModel(data []byte) string {
+	scanner := bufio.NewScanner(bytes.NewReader(data))
+	scanner.Buffer(make([]byte, 0, 64<<10), transcriptHead)
+	for scanner.Scan() {
+		line := scanner.Bytes()
+		if !bytes.Contains(line, []byte(`"type":"assistant"`)) {
+			continue
+		}
+		var l transcriptLine
+		if json.Unmarshal(line, &l) == nil && !l.IsSidechain && claudeID.MatchString(l.Message.Model) {
+			return l.Message.Model
+		}
+	}
+	return ""
+}
+
+// CodexDefaults reads Codex's config.toml layers.
+type CodexDefaults struct{}
+
+type codexConfig struct {
+	Model  string `toml:"model"`
+	Effort string `toml:"model_reasoning_effort"`
+}
+
+// Default reads the model and effort Codex starts on in w.Dir. Codex loads
+// a project's .codex/config.toml only once the project is trusted, which
+// for a new worktree can't be told ahead, so a key a project sets is unknown.
+func (CodexDefaults) Default(w Where, _ map[string]string) Default {
+	home := cmp.Or(w.Getenv("CODEX_HOME"), filepath.Join(w.Home, ".codex"))
+	var d Default
+	for _, path := range []string{"/etc/codex/config.toml", filepath.Join(home, "config.toml")} {
+		c := readCodex(w.Files, path)
+		d.Model, d.Effort = cmp.Or(c.Model, d.Model), cmp.Or(c.Effort, d.Effort)
+	}
+	project := readCodex(w.Files, filepath.Join(w.Dir, ".codex", "config.toml"))
+	if project.Model != "" {
+		d.Model = ""
+	}
+	if project.Effort != "" {
+		d.Effort = ""
+	}
+	return d
+}
+
+func readCodex(files Reader, path string) codexConfig {
+	var c codexConfig
+	if data, err := files.ReadFile(path, settingsLimit); err == nil {
+		_, _ = toml.Decode(string(data), &c)
+	}
+	return c
+}
