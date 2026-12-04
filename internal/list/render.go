@@ -241,6 +241,14 @@ func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []
 
 	if m.width < compactBelow {
 		pr := m.pullRequestBadge(row, section)
+		// A narrow row has no room for ages, but one that waits on you
+		// keeps its own, so a neglected agent shows from the side.
+		if waitsOnYou(row, section) {
+			if pr != "" {
+				pr += " "
+			}
+			pr += waitAge(m.now().Sub(spokeAt(row)))
+		}
 		gap := ""
 		if pr != "" {
 			gap = "  "
@@ -342,6 +350,8 @@ func (m Model) meta(row snapshot.Row, section triage.Section) string {
 		base = theme.Dim(statusWord(row.Status) + harnessTag(row) + " · " + ago)
 	case row.Closed:
 		base = theme.Dim("closed" + harnessTag(row) + " · " + ago)
+	case waitsOnYou(row, section):
+		base = stateBadge(row) + theme.Dim(harnessTag(row)+" · ") + waitAge(now.Sub(spokeAt(row)))
 	default:
 		base = stateBadge(row) + theme.Dim(harnessTag(row)+" · "+ago)
 	}

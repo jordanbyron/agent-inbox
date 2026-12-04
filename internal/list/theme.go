@@ -9,6 +9,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
+	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
@@ -96,6 +97,46 @@ func prBadge(pr state.PullRequest, name string, quiet bool) string {
 		}
 	}
 	return badge
+}
+
+// The ages at which a wait on the human warms, then runs hot, then burns.
+// Under five minutes is a glance away; half an hour is a meeting; two hours
+// is an agent forgotten.
+const (
+	warmAfter = 5 * time.Minute
+	hotAfter  = 30 * time.Minute
+	burnAfter = 2 * time.Hour
+)
+
+// waitAge draws how long a row has waited on the human, dim while fresh
+// and hotter as it ages. The oldest is bold too, so it still stands out
+// with no color.
+func waitAge(d time.Duration) string {
+	text := age(d)
+	switch {
+	case d >= burnAfter:
+		return theme.Red.Bold(true).Render(text)
+	case d >= hotAfter:
+		return theme.Orange.Render(text)
+	case d >= warmAfter:
+		return theme.Yellow.Render(text)
+	default:
+		return theme.Dim(text)
+	}
+}
+
+// waitsOnYou reports whether a row's age is time the human has kept it
+// waiting: it asks, failed or finished for review. A working agent's age
+// is its own business.
+func waitsOnYou(row snapshot.Row, section triage.Section) bool {
+	switch {
+	case row.Closed || section == triage.SectionSnoozed || section == triage.SectionSettled:
+		return false
+	case row.PRWoke || row.Status == triage.StatusBlocked || row.Status == triage.StatusError:
+		return true
+	default:
+		return section == triage.SectionNeedsYou && row.Status == triage.StatusDone
+	}
 }
 
 func age(d time.Duration) string {
