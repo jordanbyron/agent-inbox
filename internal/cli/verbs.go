@@ -83,7 +83,7 @@ func newInbox(srv server) (*verbs.Inbox, error) {
 		return nil, fmt.Errorf("finding this binary: %w", err)
 	}
 	store := state.New(srv.dir)
-	return &verbs.Inbox{
+	inbox := &verbs.Inbox{
 		Store:  store,
 		Rex:    srv.rex,
 		Config: cfg,
@@ -103,7 +103,11 @@ func newInbox(srv server) (*verbs.Inbox, error) {
 		Files:  harness.OSReader{},
 		Form:   inRexEnv(exe, "new"),
 		Parked: inRexEnv(exe),
-	}, nil
+	}
+	if srv.rex != nil {
+		inbox.Layers = srv.rex
+	}
+	return inbox, nil
 }
 
 // inRexEnv runs this binary with args. Rex starts a pane's command in its
@@ -164,6 +168,7 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 			if !cmd.Flags().Changed("cwd") {
 				req.Dir = ""
 			}
+			fitForm(cmd.Context(), inbox)
 			opts, err := formOptions(cmd.Context(), inbox, req, cmd.OutOrStdout())
 			if err != nil {
 				return hold(err)

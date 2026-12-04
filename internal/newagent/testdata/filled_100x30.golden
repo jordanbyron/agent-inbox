@@ -1,9 +1,4 @@
                                                                                                     
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
       ▌ New agent                                                                                   
                                                                                                     
       │  fix the login redirect loop that sends people back to the sign-in page after their         
@@ -15,6 +10,11 @@
       fix-login-redirect-loop-sends.                                              [ Start ] ^S      
                                                                                                     
       ▸ Permissions  default   acceptEdits   auto   plan   bypassPermissions                        
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     

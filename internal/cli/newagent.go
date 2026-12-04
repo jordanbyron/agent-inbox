@@ -37,6 +37,7 @@ func newFormCommand(open inboxOpener) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			fitForm(cmd.Context(), inbox)
 			req := verbs.StartRequest{Worktree: inbox.Config.Worktree.Default}
 			pane, ok, err := rex.FindPane(cmd.Context(), inbox.Rex, inbox.Getenv)
 			if err != nil {
@@ -62,6 +63,12 @@ func newFormCommand(open inboxOpener) *cobra.Command {
 			return nil
 		},
 	}
+}
+
+// fitForm sizes the form's layer to it before it first draws. A layer left
+// as it opened still works, so a failure here doesn't stop the form.
+func fitForm(ctx context.Context, inbox *verbs.Inbox) {
+	_ = inbox.FitForm(ctx, newagent.LayerColumns, newagent.LayerRows)
 }
 
 // formOptions starts the form from what the request already says, so flags

@@ -51,7 +51,7 @@ func TestTheFormKeepsAColumnOnAWideLayer(t *testing.T) {
 	}
 	require.LessOrEqual(t, right-left, 88)
 	require.InDelta(t, 160-right, left, 2, "centered")
-	require.Greater(t, s.lineIndex("New agent"), 5, "set down from the top")
+	require.Equal(t, 1, s.lineIndex("New agent"), "a row from the top, the layer being sized to the form")
 }
 
 func TestThePromptIsSizedToItsText(t *testing.T) {

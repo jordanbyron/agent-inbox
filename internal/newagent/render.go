@@ -84,13 +84,22 @@ func (m Model) render() string {
 }
 
 // topMargin depends on the layer's height alone, so the form holds still
-// as the prompt grows.
+// as the prompt grows. The layer is sized to the form, so a row is enough.
 func topMargin(height int) int {
 	if height >= 26 {
-		return (height - 12) / 3
+		return 1
 	}
 	return 0
 }
+
+// LayerColumns and LayerRows are the size the form asks its floating layer
+// to be: its column with a margin, and room for the prompt, the sentence,
+// the tallest thing that opens under it and the footer, so the layer needn't
+// change as they open.
+const (
+	LayerColumns = maxColumn + 4
+	LayerRows    = 26
+)
 
 // screen fits lines to the layer above the footer.
 func (m Model) screen(lines []string) string {

@@ -51,6 +51,8 @@ type Inbox struct {
 	// Files reads the harnesses' own settings and transcripts, never
 	// writing them. Nil reads none.
 	Files harness.Reader
+	// Layers sizes the form's floating layer. Nil leaves it as it opened.
+	Layers LayerFitter
 	// Form is the command that shows the new-agent form: this binary's own
 	// absolute path and "new".
 	Form []string

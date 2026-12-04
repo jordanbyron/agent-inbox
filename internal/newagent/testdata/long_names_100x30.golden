@@ -1,9 +1,4 @@
                                                                                                     
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
       ▌ New agent                                                                                   
                                                                                                     
       │  fix it                                                                                     
@@ -14,6 +9,11 @@
       as “rework the billing…” here, on a new worktree.                           [ Start ] ^S      
                                                                                                     
       ▸ Name        rework the billing worker's retry queue so it backs off                         
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     
