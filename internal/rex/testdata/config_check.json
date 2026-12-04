@@ -1,0 +1,11 @@
+{
+  "path": "/Users/me/.config/rex/init.lua",
+  "exists": true,
+  "bindings": 1,
+  "actions": [],
+  "diagnostics": [
+    {"severity": "warning", "message": "something mild"},
+    {"severity": "error", "source": "init.lua:3", "message": "attempt to call a non-function object"},
+    {"severity": "error", "message": "/Users/me/.config/rex/init.lua at EOF:   syntax error"}
+  ]
+}
