@@ -159,7 +159,8 @@ func remember(inbox *verbs.Inbox, result newagent.Result) error {
 	}
 	err := inbox.Store.Update(func(st *state.State) error {
 		st.LastDir, st.LastChoices = result.Dir, choices
-		st.Ran(state.Runner{Harness: result.Harness, Model: result.Model, Effort: result.Effort})
+		st.Ran(state.Runner{Harness: result.Harness, Model: result.Model, Effort: result.Effort}, inbox.Now())
+		st.UsedDir(result.Dir, inbox.Now())
 		return nil
 	})
 	if err != nil {
@@ -202,7 +203,7 @@ func runners(st *state.State, harnesses harness.Set) []newagent.Runner {
 	}
 	if st != nil {
 		for _, r := range st.Runners {
-			add(newagent.Runner(r))
+			add(newagent.Runner{Harness: r.Harness, Model: r.Model, Effort: r.Effort})
 		}
 	}
 	for _, h := range harnesses {

@@ -4,6 +4,7 @@ package state
 
 import (
 	"cmp"
+	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 	"github.com/jordanbyron/agent-inbox/internal/unixtime"
@@ -37,30 +38,66 @@ type State struct {
 	// Runners are the harness, model and effort combinations started from
 	// the form, most recent first.
 	Runners []Runner `json:"runners,omitempty"`
+	// Dirs are the directories agents were started in from the form, most
+	// recent first.
+	Dirs []DirUse `json:"dirs,omitempty"`
 
 	extra unknown.Fields
 }
 
 // Runner is who runs an agent: a harness with its model and effort, ""
-// where the harness offers none.
+// where the harness offers none, and how often and lately it was picked.
 type Runner struct {
-	Harness string `json:"harness"`
-	Model   string `json:"model,omitempty"`
-	Effort  string `json:"effort,omitempty"`
+	Harness string        `json:"harness"`
+	Model   string        `json:"model,omitempty"`
+	Effort  string        `json:"effort,omitempty"`
+	Uses    int           `json:"uses,omitempty"`
+	Last    unixtime.Time `json:"last,omitzero"`
+}
+
+// DirUse is a directory an agent was started in, and how often and lately.
+type DirUse struct {
+	Dir  string        `json:"dir"`
+	Uses int           `json:"uses,omitempty"`
+	Last unixtime.Time `json:"last,omitzero"`
 }
 
 // MaxRunners is how many combinations Runners keeps.
 const MaxRunners = 8
 
-// Ran puts r first in Runners, once, and drops the oldest past MaxRunners.
-func (s *State) Ran(r Runner) {
+// MaxDirs is how many directories Dirs keeps.
+const MaxDirs = 20
+
+// Ran puts r first in Runners, once, counting the use, and drops the
+// oldest past MaxRunners. A runner kept before uses were counted counts as
+// used once.
+func (s *State) Ran(r Runner, at time.Time) {
+	r.Uses, r.Last = 1, unixtime.At(at)
 	runners := []Runner{r}
 	for _, old := range s.Runners {
-		if old != r && len(runners) < MaxRunners {
+		switch {
+		case old.Harness == r.Harness && old.Model == r.Model && old.Effort == r.Effort:
+			runners[0].Uses = max(old.Uses, 1) + 1
+		case len(runners) < MaxRunners:
 			runners = append(runners, old)
 		}
 	}
 	s.Runners = runners
+}
+
+// UsedDir puts dir first in Dirs, once, counting the use, and drops the
+// oldest past MaxDirs.
+func (s *State) UsedDir(dir string, at time.Time) {
+	dirs := []DirUse{{Dir: dir, Uses: 1, Last: unixtime.At(at)}}
+	for _, old := range s.Dirs {
+		switch {
+		case old.Dir == dir:
+			dirs[0].Uses = max(old.Uses, 1) + 1
+		case len(dirs) < MaxDirs:
+			dirs = append(dirs, old)
+		}
+	}
+	s.Dirs = dirs
 }
 
 // Choices are the form's picks for a harness, "" where it offers none.

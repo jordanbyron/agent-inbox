@@ -86,10 +86,22 @@
     {
       "harness": "codex",
       "model": "gpt-6-luna",
-      "effort": "high"
+      "effort": "high",
+      "uses": 3,
+      "last": 1790000000
     },
     {
       "harness": "cursor"
+    }
+  ],
+  "dirs": [
+    {
+      "dir": "/src/app",
+      "uses": 2,
+      "last": 1790000000
+    },
+    {
+      "dir": "/src/web"
     }
   ]
 }
