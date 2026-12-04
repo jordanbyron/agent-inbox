@@ -351,6 +351,19 @@ with Focus Follows Mouse off.
   snippet starts `agent-inbox hold-focus` with `rex.exec.start(..., { detach = true })`
   to watch for that bounce for up to one second and refocus the target once.
 
+## Option and Ctrl arrows
+
+Observed on 2026-12-03 with the server at 1.0.0, through `rex send-key` in a
+throwaway session, read with `od -c` under `stty raw`.
+
+- `alt+left` and `alt+right` arrive as `ESC [1;3D` and `ESC [1;3C`,
+  `alt+backspace` as `ESC DEL`, and `alt+b` as `ESC b`. Bubble Tea reads them
+  as `alt+left`, `alt+right`, `alt+backspace` and `alt+b`, so the form's word
+  keys work; driving the form with them moved and deleted by word.
+- Not checked: a physical Option key in Rex.app. Its Option key setting can
+  send Alt or type special characters, and only the first reaches the form as
+  Alt.
+
 ## Not checked yet
 
 - `done`, and the `question` and `auth` kinds, for any harness.
