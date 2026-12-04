@@ -1,30 +1,30 @@
  ▌ agent-inbox                          
                                         
  ▎ PINNED ────────────────────────── 1  
- ▶ ✓ re…  #912 open · changes requested 
+ ▶ ✓ release notes for v2        #912 ± 
                                         
  ▎ NEEDS YOU ─────────────────────── 7  
- ● ? fix the log…  #901 open · ✗ checks 
-   ✓ migrate billing to the…  #77 draft 
- ● ?   queue names                      
+ ● ? fix the login redirec…  #901 ✗ 12s 
+   ✓ migrate billing to the n…  #77 50m 
+ ● ?   queue names                   5m 
    ◦   audit the old cron jobs          
    ⠋   port the retry worker            
- ● ✗ nightly import                     
- ● ? sync the team calendar             
+ ● ✗ nightly import                  1h 
+ ● ? sync the team calendar          2h 
                                         
  ▎ ACTIVE ────────────────────────── 6  
    · claude                             
    ⠋ Explain why the flaky spec in spe… 
    ◌ deploy preview                     
- ● ✓ 🚀 launch …  #230 open · conflicts 
-   ✓ bump dependenci…  #940 merged · +1 
-   ■ tria…  github.com/acme/app/pull/77 
+ ● ✓ 🚀 launch checklist for t…  #230 ≠ 
+   ✓ bump dependencies             #940 
+   ■ triage github issues            PR 
                                         
  ▎ WORKING ───────────────────────── 1  
    … 1 working                          
                                         
  ▎ SNOOZED ───────────────────────── 2  
-    ╭─────────────────────────────╮     
-    │ + No Rex actions  I install │     
-    ╰─────────────────────────────╯     
+ ╭────────────────────────────────────╮ 
+ │ ✓ Rex actions installed  I dismiss │ 
+ ╰────────────────────────────────────╯ 
  ? help  j/k move  ⏎ show  n new  t pin…

@@ -485,11 +485,29 @@ func (m Model) pill() []string {
 		return m.drawPill(theme.Blue, "↑", "agent-inbox "+m.snap.Latest+" available", m.snap.Latest, "", "")
 	case m.released():
 		return m.drawPill(theme.Blue, "↑", "agent-inbox "+m.snap.Latest+" available", m.snap.Latest, "U", "upgrade")
-	case m.installRexActions == nil:
-	case m.rexActions == RexActionsMissing:
+	}
+	return m.rexActionsPill()
+}
+
+// rexActionsPill tells of an install the watcher made, offers one it
+// would not make, or says that init.lua needs the user first.
+func (m Model) rexActionsPill() []string {
+	switch m.rexActions.State {
+	case RexActionsInstalled:
+		news := "Rex actions installed in init.lua"
+		if m.rexActions.Migrated {
+			news = "Pasted Rex actions replaced in init.lua"
+		}
+		if m.rexActions.Backup != "" {
+			news += ", old one kept as " + filepath.Base(m.rexActions.Backup)
+		}
+		return m.drawPill(theme.Green, "✓", news, "Rex actions installed", "I", "dismiss")
+	case RexActionsMissing:
 		return m.drawPill(theme.Blue, "+", "Rex's init.lua has no agent-inbox actions", "No Rex actions", "I", "install")
-	case m.rexActions == RexActionsPasted:
+	case RexActionsPasted:
 		return m.drawPill(theme.Blue, "+", "Rex's init.lua has agent-inbox's actions pasted by hand", "Pasted Rex actions", "I", "keep them current")
+	case RexActionsDamaged:
+		return m.drawPill(theme.Yellow, "!", "Can't install Rex actions: `agent-inbox lua status` says why", "See agent-inbox lua status", "", "")
 	}
 	return nil
 }

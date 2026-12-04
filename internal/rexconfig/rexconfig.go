@@ -27,6 +27,12 @@ type Installer struct {
 	Rex Rex
 	// Bin is this agent-inbox binary, which new actions run.
 	Bin string
+	// Unattended lets Auto make the first install, which it should for a
+	// binary a package manager or `go install` put where it will stay.
+	Unattended bool
+	// Record is the file that remembers an uninstall, and an unasked
+	// install the user is yet to hear of. Empty remembers nothing.
+	Record string
 }
 
 // Status is how Rex's config stands with agent-inbox's actions.
@@ -44,6 +50,8 @@ type Status struct {
 	Foreign bool
 	// Current is whether an install is what this agent-inbox would write.
 	Current bool
+	// Declined is whether the user uninstalled, and has not installed since.
+	Declined bool
 }
 
 // Change is what an install, update or uninstall did, or would do.
@@ -125,7 +133,7 @@ func (i Installer) Status(ctx context.Context) (Status, error) {
 		return Status{}, err
 	}
 	defer c.unlock()
-	s := Status{Init: c.Init, Module: c.Module, State: c.survey.state}
+	s := Status{Init: c.Init, Module: c.Module, State: c.survey.state, Declined: i.remembered().Declined}
 	if c.handsOff != nil {
 		s.HandsOff = c.handsOff.Error()
 		return s, nil
@@ -157,8 +165,21 @@ func (i Installer) Install(ctx context.Context, dryRun bool) (Change, error) {
 		return Change{}, err
 	}
 	defer c.unlock()
+	if err := i.plan(c); err != nil {
+		return c.Change, err
+	}
+	change, err := c.apply(ctx, i.Rex, dryRun)
+	if err == nil && !dryRun {
+		// The user asked, which takes back an uninstall, and needs no notice.
+		err = i.remember(record{})
+	}
+	return change, err
+}
+
+// plan sets c to become an install that runs this binary.
+func (i Installer) plan(c *config) error {
 	if c.handsOff != nil {
-		return c.Change, fmt.Errorf("leaving %s alone: %w", c.Init, c.handsOff)
+		return fmt.Errorf("leaving %s alone: %w", c.Init, c.handsOff)
 	}
 	// A path already there that reaches this binary is kept: it may be a
 	// stable link, such as Homebrew's, to a path that changes on upgrade.
@@ -167,28 +188,47 @@ func (i Installer) Install(ctx context.Context, dryRun bool) (Change, error) {
 		bin = installed
 	}
 	c.After, c.ModuleAfter = c.survey.installed(c.Before), luasnippet.Module(bin)
-	return c.apply(ctx, i.Rex, dryRun)
+	return nil
 }
 
-// Update brings an install up to date with this binary and touches nothing
-// else: not an init.lua without the block, and not a module that runs some
-// other agent-inbox that is still there, which a build from a checkout
-// must not take over.
-func (i Installer) Update(ctx context.Context) (Change, error) {
+// Auto is what agent-inbox does to Rex's config unasked, each time its
+// watcher starts. An install is brought up to date with this binary, unless
+// its module runs some other agent-inbox that is still there, which a build
+// from a checkout must not take over. With Unattended, an init.lua with
+// nothing of agent-inbox's, or with a pasted snippet that runs this binary
+// or one that is gone, gets its first install, and a Notice of it, unless
+// the user has uninstalled. Anything else is left as it is.
+func (i Installer) Auto(ctx context.Context) (Change, error) {
 	c, err := i.open(ctx, false)
 	if err != nil {
 		return Change{}, err
 	}
 	defer c.unlock()
-	if c.handsOff != nil || c.survey.state != Installed {
+	if c.handsOff != nil {
 		return c.Change, nil
 	}
-	bin, ok := i.binToKeep(c.ModuleBefore)
-	if !ok {
-		return c.Change, nil
+	bin, mine := i.binToKeep(c.runs())
+	switch c.survey.state {
+	case Installed:
+		if !mine {
+			return c.Change, nil
+		}
+		c.After, c.ModuleAfter = c.survey.installed(c.Before), luasnippet.Module(bin)
+		return c.apply(ctx, i.Rex, false)
+	case Absent, Pasted:
+		if !i.Unattended || i.remembered().Declined || c.survey.state == Pasted && !mine {
+			return c.Change, nil
+		}
+		if err := i.plan(c); err != nil {
+			return c.Change, err
+		}
+		change, err := c.apply(ctx, i.Rex, false)
+		if err != nil {
+			return change, err
+		}
+		return change, i.remember(record{Notice: &Notice{Migrated: c.survey.state == Pasted, Backup: change.Backup}})
 	}
-	c.After, c.ModuleAfter = c.survey.installed(c.Before), luasnippet.Module(bin)
-	return c.apply(ctx, i.Rex, false)
+	return c.Change, nil
 }
 
 // binToKeep is the binary an update of lua should run: the path lua has,
@@ -249,7 +289,11 @@ func (i Installer) Uninstall(ctx context.Context, dryRun bool) (Change, error) {
 		c.After = c.survey.uninstalled()
 	}
 	c.ModuleAfter = ""
-	return c.apply(ctx, i.Rex, dryRun)
+	change, err := c.apply(ctx, i.Rex, dryRun)
+	if err == nil && !dryRun {
+		err = i.remember(record{Declined: true})
+	}
+	return change, err
 }
 
 // apply writes the change: the module first, which nothing loads until
@@ -258,6 +302,11 @@ func (i Installer) Uninstall(ctx context.Context, dryRun bool) (Change, error) {
 func (c *config) apply(ctx context.Context, r Rex, dryRun bool) (Change, error) {
 	if dryRun || !c.Changed() {
 		return c.Change, nil
+	}
+	if c.ModuleAfter != "" {
+		if err := os.MkdirAll(filepath.Dir(c.Init), 0o755); err != nil { //nolint:gosec // G301: a config directory, as Rex makes it
+			return c.Change, fmt.Errorf("making %s: %w", filepath.Dir(c.Init), err)
+		}
 	}
 	if err := c.writeModule(c.ModuleAfter); err != nil {
 		return c.Change, err

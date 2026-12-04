@@ -157,6 +157,22 @@ local function snooze(ctx, duration)
   return on_focused_agent(ctx, "snooze", duration)
 end
 
+-- The choice goes back as a link, so a list gone stale fails rather than
+-- opening the wrong pull request.
+local function open_pull_request(ctx)
+  local items = {}
+  for line in on_focused_agent(ctx, "pr", "--list"):gmatch("[^\n]+") do
+    local url, title = line:match("^([^\t]+)\t?(.*)$")
+    items[#items + 1] = { id = url, title = title ~= "" and title or url, subtitle = url, icon = "branch" }
+  end
+  local url = items[1].id
+  if #items > 1 then
+    url = rex.ui.pick{ title = "Open pull request", placeholder = "Filter", items = items }
+    if url == nil then return end
+  end
+  return on_focused_agent(ctx, "pr", "--url", url)
+end
+
 local function reports_status(block_id)
   if block_id == nil then return false end
   local status = rex.block.call(terminal, "program_status", { block_id = block_id })
@@ -195,6 +211,12 @@ rex.action{
 }
 
 rex.action{
+  name = "agent_inbox_pr",
+  title = "Agent Inbox: Open This Agent's Pull Request",
+  run = function(ctx, args) return open_pull_request(ctx) end,
+}
+
+rex.action{
   name = "agent_inbox_settle",
   title = "Agent Inbox: Settle This Agent",
   run = function(ctx, args) return on_focused_agent(ctx, "settle") end,
@@ -211,6 +233,7 @@ rex.action{
       { id = "beside", title = "Park the inbox on the left of this tab", subtitle = "Again to remove it", icon = "terminal" },
     }
     if reports_status(ctx.block_id) then
+      items[#items + 1] = { id = "pr", title = "Open this agent's pull request", icon = "branch" }
       items[#items + 1] = { id = "snooze", title = "Snooze this agent", icon = "clock" }
       items[#items + 1] = { id = "pin", title = "Pin or unpin this agent", icon = "tag" }
       items[#items + 1] = { id = "settle", title = "Settle this agent", subtitle = "Closes its tab", icon = "document" }
@@ -219,6 +242,7 @@ rex.action{
     if choice == "modal" then return toggle_modal(ctx) end
     if choice == "new" then return new_agent(ctx) end
     if choice == "beside" then return toggle_beside(ctx) end
+    if choice == "pr" then return open_pull_request(ctx) end
     if choice == "snooze" then return snooze(ctx) end
     if choice == "pin" then return on_focused_agent(ctx, "pin") end
     if choice == "settle" then return on_focused_agent(ctx, "settle") end

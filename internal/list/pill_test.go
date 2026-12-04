@@ -153,68 +153,110 @@ func TestGHMissingPill(t *testing.T) {
 	require.NotContains(t, s.frame(), "available", "it outranks news of a release")
 }
 
-// offered is the list, 30 rows high, with Rex's config lacking what lacks
-// says, and install to put it right.
-func offered(t *testing.T, width int, lacks list.RexActions, install func() error) *screen {
+// rexActions is the list, 30 rows high, told how Rex's config stands by
+// state, with install and dismiss counting their calls.
+type rexActions struct {
+	*screen
+	state               list.RexActions
+	installs, dismissed int
+	installErr          error
+}
+
+func withRexActions(t *testing.T, width int, state list.RexActions) *rexActions {
 	t.Helper()
 	snap := fixture(t)
-	s := &screen{t: t, actions: &recorder{}, clock: now}
-	s.model = list.New(list.Config{
-		Load:              func() (snapshot.Snapshot, time.Time, error) { return snap, now, nil },
-		Actions:           s.actions,
-		Now:               func() time.Time { return s.clock },
-		RexActions:        func() (list.RexActions, error) { return lacks, nil },
-		InstallRexActions: install,
+	r := &rexActions{screen: &screen{t: t, actions: &recorder{}, clock: now}, state: state}
+	r.model = list.New(list.Config{
+		Load:       func() (snapshot.Snapshot, time.Time, error) { return snap, now, nil },
+		Actions:    r.actions,
+		Now:        func() time.Time { return r.clock },
+		RexActions: func() list.RexActions { return r.state },
+		InstallRexActions: func() error {
+			r.installs++
+			return r.installErr
+		},
+		DismissRexActions: func() error {
+			r.dismissed++
+			return nil
+		},
 	})
-	s.send(tea.WindowSizeMsg{Width: width, Height: 30})
-	asked := s.model.Init()().(tea.BatchMsg)
-	return s.send(asked[len(asked)-1]())
+	r.send(tea.WindowSizeMsg{Width: width, Height: 30})
+	asked := r.model.Init()().(tea.BatchMsg)
+	r.send(asked[len(asked)-1]())
+	return r
+}
+
+// recheck lets the next reload tick ask about Rex's config again.
+func (r *rexActions) recheck() {
+	r.clock = r.clock.Add(5 * time.Second)
+	r.send(r.model.Init()().(tea.BatchMsg)[0]())
+	asked := r.last().(tea.BatchMsg)
+	r.send(asked[len(asked)-1]())
 }
 
 func TestRexActionsPill(t *testing.T) {
-	installs := 0
-	var installErr error
-	install := func() error {
-		installs++
-		return installErr
-	}
-
-	t.Run("a config that has them shows no pill, and I does nothing", func(t *testing.T) {
-		s := offered(t, 100, list.RexActionsSet, install)
-		require.NotContains(t, s.frame(), "I install")
-		s.press("I")
-		require.Zero(t, installs)
+	t.Run("a config with nothing to say shows no pill, and I does nothing", func(t *testing.T) {
+		r := withRexActions(t, 100, list.RexActions{})
+		require.NotContains(t, r.frame(), "Rex")
+		r.press("I")
+		require.Zero(t, r.installs+r.dismissed)
 	})
 
-	t.Run("a pasted snippet is offered a replacement", func(t *testing.T) {
-		s := offered(t, 100, list.RexActionsPasted, install)
-		require.Contains(t, s.frame(), "+ Rex's init.lua has agent-inbox's actions pasted by hand   I keep them current")
+	t.Run("an install the watcher makes after the list opened is told, until dismissed", func(t *testing.T) {
+		r := withRexActions(t, 100, list.RexActions{})
+		r.state = list.RexActions{State: list.RexActionsInstalled}
+		r.recheck()
+		require.Contains(t, r.frame(), "✓ Rex actions installed in init.lua   I dismiss")
+		r.press("I")
+		require.Equal(t, 1, r.dismissed)
+		require.Zero(t, r.installs)
+		require.NotContains(t, r.frame(), "dismiss")
 	})
 
-	s := offered(t, 100, list.RexActionsMissing, install)
+	t.Run("a migration names the backup", func(t *testing.T) {
+		r := withRexActions(t, 100, list.RexActions{
+			State: list.RexActionsInstalled, Migrated: true, Backup: "/home/dev/.config/rex/init.lua.agent-inbox.bak",
+		})
+		require.Contains(t, r.frame(),
+			"✓ Pasted Rex actions replaced in init.lua, old one kept as init.lua.agent-inbox.bak   I dismiss")
+	})
 
-	t.Run("a config without them offers to install", func(t *testing.T) {
-		require.Contains(t, s.frame(), "+ Rex's init.lua has no agent-inbox actions   I install")
+	t.Run("an init.lua agent-inbox won't edit points at the reason, with no key", func(t *testing.T) {
+		r := withRexActions(t, 100, list.RexActions{State: list.RexActionsDamaged})
+		require.Contains(t, r.frame(), "! Can't install Rex actions: `agent-inbox lua status` says why │")
+		r.press("I")
+		require.Zero(t, r.installs+r.dismissed)
+	})
+
+	t.Run("a pasted snippet the watcher left is offered a replacement", func(t *testing.T) {
+		r := withRexActions(t, 100, list.RexActions{State: list.RexActionsPasted})
+		require.Contains(t, r.frame(), "+ Rex's init.lua has agent-inbox's actions pasted by hand   I keep them current")
+	})
+
+	r := withRexActions(t, 100, list.RexActions{State: list.RexActionsMissing})
+
+	t.Run("a config the watcher left without them offers to install", func(t *testing.T) {
+		require.Contains(t, r.frame(), "+ Rex's init.lua has no agent-inbox actions   I install")
 	})
 
 	t.Run("a refused install says why and keeps the offer", func(t *testing.T) {
-		installErr = errors.New("leaving init.lua alone: its agent-inbox block is damaged")
-		s.press("I")
-		require.Contains(t, s.header(), "block is damaged")
-		require.Contains(t, s.frame(), "I install")
-		installErr = nil
+		r.installErr = errors.New("leaving init.lua alone: its agent-inbox block is damaged")
+		r.press("I")
+		require.Contains(t, r.header(), "block is damaged")
+		require.Contains(t, r.frame(), "I install")
+		r.installErr = nil
 	})
 
 	t.Run("I installs, and the offer goes", func(t *testing.T) {
-		s.press("I")
-		require.Equal(t, 2, installs)
-		require.Contains(t, s.header(), "Rex has agent-inbox's actions")
-		require.NotContains(t, s.frame(), "I install")
+		r.press("I")
+		require.Equal(t, 2, r.installs)
+		require.Contains(t, r.header(), "Rex has agent-inbox's actions")
+		require.NotContains(t, r.frame(), "I install")
 	})
 }
 
 func TestGoldenRexActionsPill(t *testing.T) {
-	install := func() error { return nil }
-	golden.Require(t, "rex_actions_pill_100x30", offered(t, 100, list.RexActionsMissing, install).frame())
-	golden.Require(t, "rex_actions_pill_40x30", offered(t, 40, list.RexActionsMissing, install).frame())
+	installed := list.RexActions{State: list.RexActionsInstalled, Backup: "/home/dev/.config/rex/init.lua.agent-inbox.bak"}
+	golden.Require(t, "rex_actions_pill_100x30", withRexActions(t, 100, installed).frame())
+	golden.Require(t, "rex_actions_pill_40x30", withRexActions(t, 40, installed).frame())
 }

@@ -20,13 +20,17 @@ const (
 	Pasted
 	// Installed has agent-inbox's block.
 	Installed
-	// ByHand has agent-inbox's actions in a form agent-inbox can't prove
-	// is its own to replace, so it leaves the file alone.
+	// ByHand has agent-inbox's actions as the user wrote or pasted them,
+	// which is their choice, so agent-inbox leaves the file alone.
 	ByHand
+	// Damaged has something of agent-inbox's that it can't prove is its
+	// own to replace: half a block, an edited paste, the actions twice.
+	// It leaves the file alone until the user has put it right.
+	Damaged
 )
 
 func (s State) String() string {
-	return [...]string{"absent", "pasted", "installed", "by hand"}[s]
+	return [...]string{"absent", "pasted", "installed", "by hand", "damaged"}[s]
 }
 
 // A HandsOffError says why agent-inbox won't edit an init.lua, and what the
@@ -82,6 +86,7 @@ func look(text string) (survey, error) {
 	case len(opens) == 1 && len(closes) == 1 && opens[0] < closes[0]:
 		s.state, s.from, s.to = Installed, opens[0], closes[0]+1
 	case len(opens)+len(closes) > 0:
+		s.state = Damaged
 		return s, handsOff("its agent-inbox block is damaged: it opens on %s and closes on %s. "+
 			"Put back the missing marker, or delete what is left of the block, then run `agent-inbox lua install`",
 			lineNumbers(opens), lineNumbers(closes))
@@ -91,12 +96,13 @@ func look(text string) (survey, error) {
 		}
 	}
 	if i := s.definedOutside(); i >= 0 {
-		s.state = ByHand
 		if s.from < s.to {
+			s.state = Damaged
 			return s, handsOff("line %d defines agent-inbox's actions a second time, outside lines %d to %d that "+
 				"agent-inbox would replace. Delete the copy you don't want, then run `agent-inbox lua install`",
 				i+1, s.from+1, s.to)
 		}
+		s.state = ByHand
 		return s, handsOff("line %d defines agent-inbox's actions by hand. To have agent-inbox keep them "+
 			"current instead, delete them and run `agent-inbox lua install`", i+1)
 	}

@@ -23,8 +23,8 @@ type Config struct {
 	FoldWorking bool `toml:"fold_working"`
 	// Reap deletes families settled for 14 days.
 	Reap bool `toml:"reap"`
-	// RexActions lets agent-inbox offer to install its actions in Rex's
-	// init.lua, and keep an install current.
+	// RexActions lets agent-inbox install its actions in Rex's init.lua
+	// and keep them current.
 	RexActions bool `toml:"rex_actions"`
 	// Worktree is how agent-inbox makes an agent's worktree.
 	Worktree Worktree `toml:"worktree"`
