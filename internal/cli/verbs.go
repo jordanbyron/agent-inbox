@@ -199,7 +199,11 @@ func startFromForm(cmd *cobra.Command, inbox *verbs.Inbox, result newagent.Resul
 	// A root left untrusted only means the harness asks again, so the
 	// agent starts anyway.
 	trustErr := trustRoot(inbox, result)
-	a, err := start(cmd, inbox, fromForm(result, flags))
+	req := fromForm(result, flags)
+	// The form's Rex layer is blank until the agent starts, which a fetch
+	// can make seconds.
+	say(cmd, "%s", inbox.Starting(cmd.Context(), req))
+	a, err := start(cmd, inbox, req)
 	return a, errors.Join(trustErr, err)
 }
 

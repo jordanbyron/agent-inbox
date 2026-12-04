@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/jordanbyron/agent-inbox/internal/config"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/state"
@@ -150,6 +151,17 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 		errs = append(errs, in.Rex.Show(ctx, started.SessionID, started.BlockID))
 	}
 	return a, errors.Join(errs...)
+}
+
+// Starting says what Start is about to do for req, for whoever waits on
+// it: the agent's name, and whether origin is fetched first for its
+// worktree.
+func (in *Inbox) Starting(ctx context.Context, req StartRequest) string {
+	name := cmp.Or(req.Name, worktree.NameFromPrompt(req.Prompt))
+	if req.Worktree && in.Config.Worktree.Base == config.BaseFresh && worktree.InRepo(ctx, in.Git, req.Dir) {
+		return "starting " + name + ": fetching origin…"
+	}
+	return "starting " + name + "…"
 }
 
 // ParkedWidth is the parked inbox's share of an agent's tab, the same as
