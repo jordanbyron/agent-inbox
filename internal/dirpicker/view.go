@@ -48,7 +48,7 @@ func keepEnd(path string, width int) string {
 // view.
 func (p Picker) Lines(width, height int) []string {
 	lines := []string{
-		" " + theme.Plain.Bold(true).Render("Choose a directory"),
+		" " + theme.Cyan.Bold(true).Render("▌ Choose a directory"),
 		"",
 		"   " + p.text.Row(max(width-4, 1), cursor),
 		"",
