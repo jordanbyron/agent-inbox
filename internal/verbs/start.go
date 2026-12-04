@@ -165,9 +165,23 @@ func (in *Inbox) Starting(ctx context.Context, req StartRequest) string {
 	return "starting " + name + "…"
 }
 
-// ParkedWidth is the parked inbox's share of an agent's tab, the same as
-// the init.lua snippet's. At 16% a large font cut every name to a few letters.
-const ParkedWidth = 0.3
+// The parked inbox takes ParkedWidth of an agent's tab, widened to
+// ParkedMinColumns but never past ParkedMaxWidth. The init.lua snippet
+// parks by the same rule.
+const (
+	ParkedWidth      = 0.2
+	ParkedMinColumns = 40
+	ParkedMaxWidth   = 0.5
+)
+
+// ParkedFraction is the share of a tab tabColumns wide that the parked
+// inbox takes. With tabColumns unknown, zero, it is ParkedWidth.
+func ParkedFraction(tabColumns int) float64 {
+	if tabColumns <= 0 {
+		return ParkedWidth
+	}
+	return min(max(ParkedWidth, float64(ParkedMinColumns)/float64(tabColumns)), ParkedMaxWidth)
+}
 
 // park opens the inbox on the left of a tab just made for an agent, when
 // there is a command to park. Its error is a notParkedError: the agent
@@ -180,12 +194,27 @@ func (in *Inbox) park(ctx context.Context, started rex.Started, name string) err
 		SessionID:     started.SessionID,
 		BlockID:       started.BlockID,
 		Command:       in.Parked,
-		WidthFraction: ParkedWidth,
+		WidthFraction: ParkedFraction(in.tabColumns(ctx)),
 	})
 	if err != nil {
 		return notParkedError{fmt.Errorf("parking the inbox beside %s: %w", name, err)}
 	}
 	return nil
+}
+
+// tabColumns is how wide the tab of the pane this runs from is, or zero
+// when that can't be told. The agent's own new tab is no use: until the
+// app shows it, Rex sizes it 80 columns whatever the window.
+func (in *Inbox) tabColumns(ctx context.Context) int {
+	pane, ok, err := rex.FindPane(ctx, in.Rex, in.Getenv)
+	if err != nil || !ok {
+		return 0
+	}
+	columns, err := in.Rex.TabColumns(ctx, pane.SessionID, pane.BlockID)
+	if err != nil {
+		return 0
+	}
+	return columns
 }
 
 // notParkedError is a failure to park the inbox, which leaves the agent
