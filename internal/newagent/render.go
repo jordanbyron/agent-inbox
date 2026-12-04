@@ -1,6 +1,7 @@
 package newagent
 
 import (
+	"cmp"
 	"fmt"
 	"strconv"
 	"strings"
@@ -235,6 +236,13 @@ func (m Model) fieldValue(key fieldKey, width int) string {
 		return m.dir.Row(width, focused)
 	}
 	c := m.choices[key]
+	if key == fieldWorktree && c.value() == "yes" {
+		row := choiceRow(c, width)
+		if !focused {
+			row = c.label(c.pick)
+		}
+		return theme.Truncate(row+theme.Dim("  on branch "+m.branch()), width)
+	}
 	if !focused {
 		// A row away from focus shows only its pick, so the focused row is
 		// the one with choices on it, and a pick left on the harness's
@@ -246,6 +254,16 @@ func (m Model) fieldValue(key fieldKey, width int) string {
 		return pick
 	}
 	return choiceRow(c, width)
+}
+
+// branch is the branch a worktree would be made on, as worktree.Create
+// names it, short of the -2 it adds when the name is taken.
+func (m Model) branch() string {
+	name := strings.TrimSpace(m.name.String())
+	if name == "" {
+		name = worktree.NameFromPrompt(m.prompt.Expand(m.mention))
+	}
+	return strings.ReplaceAll(cmp.Or(m.opts.WorktreeBranch, "{name}"), "{name}", worktree.Slug(name))
 }
 
 // choiceRow marks the pick with brackets as well as color, so it reads on

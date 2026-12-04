@@ -91,6 +91,7 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 		CurrentSession:  current,
 		Dir:             dir,
 		WorktreeDefault: req.Worktree,
+		WorktreeBranch:  inbox.Config.Worktree.Branch,
 		InRepo: func(dir string) bool {
 			return worktree.InRepo(ctx, inbox.Git, dir)
 		},

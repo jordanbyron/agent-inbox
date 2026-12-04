@@ -11,6 +11,6 @@
    Model        opus                              
    Effort       xhigh                             
  ▶ Permissions   default  [acceptEdits]  auto  …  
-   Worktree     yes                               
+   Worktree     yes  on branch fix-login-redirec… 
    [ Start ]  ^S                                  
  ^S start  ← → change  ^O start & show            

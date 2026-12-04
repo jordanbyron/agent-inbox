@@ -15,6 +15,6 @@
    Model        default                                     
    Effort       default                                     
    Permissions  default                                     
-   Worktree     yes                                         
+   Worktree     yes  on branch un                           
    [ Start ]  ^S                                            
  ↑↓ choose  ⇥ ⏎ pick  esc close                             

@@ -45,6 +45,9 @@ type Options struct {
 	// WorktreeDefault is config's worktree.default: whether Worktree starts
 	// on yes in a git repository.
 	WorktreeDefault bool
+	// WorktreeBranch is config's worktree.branch, the branch a worktree is
+	// made on with {name} filled in; "{name}" when empty.
+	WorktreeBranch string
 	// InRepo reports whether a directory is in a git repository.
 	InRepo func(dir string) bool
 	// UntrustedRoot returns the repository root holding dir when the

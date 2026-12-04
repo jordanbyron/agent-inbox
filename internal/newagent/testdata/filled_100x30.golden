@@ -13,7 +13,7 @@
    Model        opus                                                                                
    Effort       xhigh                                                                               
  ▶ Permissions   default  [acceptEdits]  auto   plan   bypassPermissions                            
-   Worktree     yes                                                                                 
+   Worktree     yes  on branch fix-login-redirect-loop-sends                                        
                                                                                                     
    [ Start ]  ^S                                                                                    
                                                                                                     

@@ -732,3 +732,11 @@ func TestThePromptGrowsIntoTheRoomItHas(t *testing.T) {
 	require.NotContains(t, s.frame(), "more", "fourteen rows fit in forty")
 	require.NotEmpty(t, s.lineWith("step 1"))
 }
+
+func TestWorktreeNamesItsBranch(t *testing.T) {
+	s := newScreen(t, 100, 30, func(s *screen) { s.opts.WorktreeBranch = "agents/{name}" })
+	s.typing("Fix the login redirect")
+	require.Contains(t, s.lineWith("Worktree"), "on branch agents/fix-login-redirect")
+	s.to("Name").typing("Billing queue")
+	require.Contains(t, s.lineWith("Worktree"), "on branch agents/billing-queue")
+}

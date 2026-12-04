@@ -11,6 +11,6 @@
    Model        default                           
    Effort       default                           
    Permissions  default                           
-   Worktree     yes                               
+   Worktree     yes  on branch step-1-then-some-… 
    [ Start ]  ^S                                  
  ^S start  ⏎ newline  ^V image  ^O start & show   

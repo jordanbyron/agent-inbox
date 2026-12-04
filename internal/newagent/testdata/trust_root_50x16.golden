@@ -11,6 +11,6 @@
    Model        default                           
    Effort       default                           
    Permissions  default                           
-   Worktree     yes                               
+   Worktree     yes  on branch fix                
    [ Start ]  ^S                                  
  y trust & start  n start without                 
