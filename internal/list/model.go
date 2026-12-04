@@ -75,8 +75,12 @@ type Model struct {
 	modal   bool
 	tab     string
 
-	snap      snapshot.Snapshot
-	loaded    bool
+	snap   snapshot.Snapshot
+	loaded bool
+	// seen is each row's state in the last snapshot, and changedAt when a
+	// row's state last changed, for as long as it shows.
+	seen      map[string]string
+	changedAt map[string]time.Time
 	writtenAt time.Time
 	loadErr   error
 
@@ -127,6 +131,7 @@ func New(c Config) Model {
 		installed: c.Installed,
 		upgrade:   c.Upgrade,
 		expanded:  map[triage.Section]bool{},
+		changedAt: map[string]time.Time{},
 		filter:    newInput("", 0),
 		spinner:   spinner.New(spinner.WithSpinner(spinner.MiniDot), spinner.WithStyle(theme.Yellow)),
 	}
@@ -204,6 +209,7 @@ func (m *Model) reload() {
 	if err != nil {
 		return
 	}
+	m.noteChanges(snap)
 	m.snap, m.writtenAt, m.loaded = snap, writtenAt, true
 }
 

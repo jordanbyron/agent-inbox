@@ -189,7 +189,7 @@ func (m Model) body(snap snapshot.Snapshot) []bodyLine {
 			if section == sectionTab {
 				section, _ = sectionOf(m.filtered(), rowStop(row.Key))
 			}
-			for i, text := range m.rowLines(row, section, child) {
+			for i, text := range m.flash(row, section, m.rowLines(row, section, child)) {
 				line := bodyLine{text: text, detail: i > 0}
 				if i == 0 {
 					line.stop = rowStop(row.Key)
