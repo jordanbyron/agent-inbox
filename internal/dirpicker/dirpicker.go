@@ -69,6 +69,11 @@ func (p Picker) HasRecent() bool {
 	return len(p.history) > 1
 }
 
+// Choose takes dir as the directory chosen, as the form's finder picks it.
+func (p *Picker) Choose(dir string) {
+	p.chosen = filepath.Clean(dir)
+}
+
 // Dir is the absolute directory chosen. It changes only when the picker
 // closes on one, never while browsing.
 func (p Picker) Dir() string {

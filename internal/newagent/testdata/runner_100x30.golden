@@ -27,4 +27,4 @@
                                                                                                     
                                                                                                     
                                                                                                     
-      ^S start  ← → recent  ⏎ change  ^O start & show  esc cancel  ⇥ next                           
+      ^S start  ← → recent  type find  ⏎ change  ^O start & show  esc cancel  ⇥ next                

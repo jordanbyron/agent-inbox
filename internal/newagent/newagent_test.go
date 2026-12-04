@@ -251,10 +251,12 @@ func TestDirectoryPicker(t *testing.T) {
 		require.Contains(t, s.lineWith("Directory"), "~/code/app")
 	})
 
-	t.Run("typing on the field opens it with the typing in", func(t *testing.T) {
-		s := newScreen(t, 100, 30).to("Directory").typing("s")
-		require.Contains(t, s.frame(), title)
-		require.Contains(t, s.frame(), "~/code/app/s")
+	t.Run("typing a path on the field opens it on that path", func(t *testing.T) {
+		for _, path := range []string{"/", "~/no", "./s"} {
+			s := newScreen(t, 100, 30).to("Directory").typing(path)
+			require.Contains(t, s.frame(), title, path)
+			require.Equal(t, "┃  "+path, strings.TrimSpace(s.lineWith("┃")), path)
+		}
 	})
 
 	t.Run("arrow keys pass over the field without opening it", func(t *testing.T) {

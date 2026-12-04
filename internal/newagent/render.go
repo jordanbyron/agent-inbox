@@ -663,6 +663,8 @@ func (m Model) drawer(width, rows int) []string {
 		return []string{theme.Pad("", indent) + theme.Hint("⏎", "start it") + "   " + theme.Hint("^O", "start it and show its tab")}
 	case m.runner.open:
 		return m.runnerDrawer(width, rows)
+	case m.find.field != fieldPrompt:
+		return m.finderLines(width, rows)
 	}
 	label := m.drawerLabel(width)
 	return []string{label + m.drawerValue(m.focus, max(width-theme.Width(label), 1))}
@@ -865,6 +867,8 @@ func (m Model) footer() []string {
 		text = m.hints(width, m.dir.Hints()...)
 	case m.runner.open:
 		text = m.hints(width, "↑↓", "choose", "← →", "harness, model, effort", "⏎", "done", "^S", "start")
+	case m.find.field != fieldPrompt:
+		text = m.hints(width, "↑↓", "choose", "⏎", "take", "⇥", "take & next", "^S", "take & start", "esc", "back")
 	case len(m.menu()) > 0:
 		text = m.hints(width, "↑↓", "choose", "⇥ ⏎", "pick", "esc", "close")
 	default:
@@ -878,11 +882,11 @@ func (m Model) keyHints(width int) string {
 	pairs := []string{"^S", "start"}
 	switch {
 	case m.focus == fieldDir && m.dir.HasRecent():
-		pairs = append(pairs, "← →", "recent", "⏎", "browse")
+		pairs = append(pairs, "← →", "recent", "type", "find", "⏎", "browse")
 	case m.focus == fieldDir:
-		pairs = append(pairs, "⏎", "browse")
+		pairs = append(pairs, "type", "find", "⏎", "browse")
 	case m.focus == fieldRunner:
-		pairs = append(pairs, "← →", "recent", "⏎", "change")
+		pairs = append(pairs, "← →", "recent", "type", "find", "⏎", "change")
 	case m.focus == fieldStart:
 		pairs = []string{"⏎", "start"}
 	case m.focus == fieldPrompt:

@@ -15,6 +15,7 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/dirpicker"
 	"github.com/jordanbyron/agent-inbox/internal/editor"
+	"github.com/jordanbyron/agent-inbox/internal/fuzzy"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/images"
 	"github.com/jordanbyron/agent-inbox/internal/slash"
@@ -37,6 +38,10 @@ type Options struct {
 	// ModelIDs maps, for each harness by name, a model alias to the full id
 	// it ran as when last started, so the form can name its version.
 	ModelIDs map[string]map[string]string
+	// DirUses and RunnerUses say how often and lately each directory and
+	// runner was picked, which the finders rank by.
+	DirUses    map[string]fuzzy.Use
+	RunnerUses map[Runner]fuzzy.Use
 	// Defaults tells what a harness starts on in dir when given no model or
 	// effort. Nil tells nothing, and the form says "default model".
 	Defaults func(r harness.Harness, dir string) harness.Default
@@ -179,6 +184,12 @@ type Model struct {
 	// harness name, read again when the directory changes.
 	defaults map[string]harness.Default
 
+	find finder
+	// siblingList are the repositories found beside the directories picked
+	// before, once scanned.
+	siblingList []string
+	scanned     bool
+
 	inRepo  bool
 	repoFor string
 
@@ -283,6 +294,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd = m.press(msg)
 	case tea.PasteMsg:
 		m.paste(msg.Content)
+	case siblings:
+		m.siblingList, m.scanned = msg.dirs, true
 	default:
 		m.dir.Update(msg)
 	}

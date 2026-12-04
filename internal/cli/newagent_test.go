@@ -301,3 +301,25 @@ func TestTheFormNamesWhatTheHarnessStartsOn(t *testing.T) {
 	codex, _ := opts.Harnesses.Named("codex")
 	require.Equal(t, harness.Default{Model: "gpt-6-luna"}, opts.Defaults(codex, "/src"))
 }
+
+func TestTheFormRanksByHowOftenAndLatelyEachWasPicked(t *testing.T) {
+	f := newFixture(t)
+	f.inbox.Config.Harnesses = harness.Builtins()
+	app, web := t.TempDir(), t.TempDir()
+	for _, r := range []newagent.Result{
+		{Dir: app, Harness: "claude", Model: "opus", Effort: "high"},
+		{Dir: web, Harness: "claude", Model: "opus", Effort: "high"},
+		{Dir: app, Harness: "codex", Model: "default", Effort: "default"},
+	} {
+		require.NoError(t, cli.Remember(f.inbox, r))
+	}
+
+	opts, err := cli.FormOptions(t.Context(), f.inbox, verbs.StartRequest{Dir: "."}, io.Discard)
+
+	require.NoError(t, err)
+	require.Equal(t, 2, opts.DirUses[app].Uses)
+	require.Equal(t, 1, opts.DirUses[web].Uses)
+	require.Equal(t, now, opts.DirUses[app].Last)
+	require.Equal(t, 2, opts.RunnerUses[newagent.Runner{Harness: "claude", Model: "opus", Effort: "high"}].Uses)
+	require.Equal(t, 1, opts.RunnerUses[newagent.Runner{Harness: "codex", Model: "default", Effort: "default"}].Uses)
+}

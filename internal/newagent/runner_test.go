@@ -3,6 +3,7 @@ package newagent_test
 import (
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -201,4 +202,15 @@ func TestANarrowSentenceKeepsTheVersion(t *testing.T) {
 	s := newScreen(t, 50, 16, named).typing("fix the flaky login spec in the billing worker")
 	require.Contains(t, s.sentence(), "opus 5.5 · medium effort")
 	require.Less(t, s.lineIndex("[ Start ]")-s.lineIndex("In ~/code/app"), 4)
+}
+
+func (s *screen) underlined(text string) bool {
+	s.t.Helper()
+	styled := regexp.MustCompile(`\x1b\[([0-9;]*)m` + regexp.QuoteMeta(text))
+	for _, m := range styled.FindAllStringSubmatch(s.model.View().Content, -1) {
+		if slices.Contains(strings.Split(m[1], ";"), "4") {
+			return true
+		}
+	}
+	return false
 }

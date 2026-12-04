@@ -16,6 +16,7 @@ import (
 	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
 
+	"github.com/jordanbyron/agent-inbox/internal/fuzzy"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/images"
 	"github.com/jordanbyron/agent-inbox/internal/newagent"
@@ -86,6 +87,7 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 		return newagent.Options{}, fmt.Errorf("reading the directory: %w", err)
 	}
 	installed := offered(inbox, req)
+	dirs, dirUses := recentDirs(ctx, inbox.Git, st)
 	where := func(dir string) harness.Where {
 		return harness.Where{Files: inbox.Files, Getenv: inbox.Getenv, Home: inbox.Home, Dir: dir}
 	}
@@ -117,7 +119,9 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 		Clipboard:  images.Pasteboard{},
 		ImageDir:   filepath.Join(inbox.Store.Dir(), "images"),
 		Output:     output,
-		RecentDirs: recentDirs(ctx, inbox.Git, st),
+		RecentDirs: dirs,
+		DirUses:    dirUses,
+		RunnerUses: runnerUses(st),
 	}, nil
 }
 
@@ -212,6 +216,17 @@ func runners(st *state.State, harnesses harness.Set) []newagent.Runner {
 	return out
 }
 
+func runnerUses(st *state.State) map[newagent.Runner]fuzzy.Use {
+	if st == nil {
+		return nil
+	}
+	out := map[newagent.Runner]fuzzy.Use{}
+	for _, r := range st.Runners {
+		out[newagent.Runner{Harness: r.Harness, Model: r.Model, Effort: r.Effort}] = fuzzy.Use{Uses: max(r.Uses, 1), Last: r.Last.Time}
+	}
+	return out
+}
+
 func firstOf(values []string) string {
 	if len(values) == 0 {
 		return ""
@@ -219,15 +234,18 @@ func firstOf(values []string) string {
 	return values[0]
 }
 
-// recentDirs lists where agents were started, most recent first. An agent
-// in a worktree counts as its repository, since that is what was chosen.
-func recentDirs(ctx context.Context, git worktree.Git, st *state.State) []string {
+// recentDirs lists where agents were started, most recent first, and how
+// often and lately each. An agent in a worktree counts as its repository,
+// since that is what was chosen. Records are forgotten as families are
+// reaped, so the counts state keeps are taken where they are higher.
+func recentDirs(ctx context.Context, git worktree.Git, st *state.State) ([]string, map[string]fuzzy.Use) {
 	if st == nil {
-		return nil
+		return nil, nil
 	}
 	records := slices.Collect(maps.Values(st.Records))
 	slices.SortFunc(records, func(a, b state.Record) int { return b.Began.Compare(a.Began.Time) })
 	var dirs []string
+	uses := map[string]fuzzy.Use{}
 	for _, r := range records {
 		dir := r.Dir
 		if r.Worktree != "" {
@@ -237,11 +255,28 @@ func recentDirs(ctx context.Context, git worktree.Git, st *state.State) []string
 			}
 			dir = root
 		}
-		if dir != "" && !slices.Contains(dirs, dir) {
+		if dir == "" {
+			continue
+		}
+		if !slices.Contains(dirs, dir) {
 			dirs = append(dirs, dir)
 		}
+		u := uses[dir]
+		u.Uses++
+		if r.Began.After(u.Last) {
+			u.Last = r.Began.Time
+		}
+		uses[dir] = u
 	}
-	return dirs
+	for _, d := range st.Dirs {
+		u := uses[d.Dir]
+		u.Uses = max(u.Uses, d.Uses, 1)
+		if d.Last.After(u.Last) {
+			u.Last = d.Last.Time
+		}
+		uses[d.Dir] = u
+	}
+	return dirs, uses
 }
 
 // offered is the harnesses installed here, so one the user can't run stays
