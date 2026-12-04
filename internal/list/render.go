@@ -267,7 +267,7 @@ func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []
 	}
 	detail := row.Detail
 	if detail == "" {
-		detail = m.shortPath(row.Dir)
+		detail = theme.ShortenHome(row.Dir, m.home)
 	}
 	arrow := "       " + indent + "↳ "
 	return []string{first, theme.Dim(arrow + theme.Truncate(detail, max(m.width-theme.Width(arrow)-1, 0)))}
@@ -278,13 +278,6 @@ func projectName(dir string) string {
 		return ""
 	}
 	return filepath.Base(dir)
-}
-
-func (m Model) shortPath(dir string) string {
-	if m.home != "" && (dir == m.home || strings.HasPrefix(dir, m.home+"/")) {
-		return "~" + strings.TrimPrefix(dir, m.home)
-	}
-	return dir
 }
 
 // Bold marks an unread row, as a mail client does, and the selected one.

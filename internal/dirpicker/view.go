@@ -25,7 +25,7 @@ var cursor = editor.Paint{Cursor: func(cell string) string { return lipgloss.New
 // Row draws the chosen directory as the field's value in at most width
 // columns.
 func (p Picker) Row(width int, focused bool) string {
-	text := theme.Truncate(shortenHome(p.chosen, p.home), width)
+	text := theme.Truncate(theme.ShortenHome(p.chosen, p.home), width)
 	if focused {
 		return pickStyle.Render(text)
 	}
@@ -57,7 +57,7 @@ func (p Picker) list(width, height int) []string {
 	}
 	rows, at := p.rows(), p.highlight()
 	if dir, fragment, ok := p.place(); ok && fragment != "" && len(rows) == 0 {
-		return []string{theme.Dim(theme.Truncate("  nothing in "+shortenHome(dir, p.home)+" matches "+fragment, width))}
+		return []string{theme.Dim(theme.Truncate("  nothing in "+theme.ShortenHome(dir, p.home)+" matches "+fragment, width))}
 	}
 	var lines []string
 	atLine := -1
@@ -119,7 +119,7 @@ func (p Picker) unreadable() string {
 	if pathErr, ok := errors.AsType[*fs.PathError](reason); ok {
 		reason = pathErr.Err
 	}
-	return "  can't read " + shortenHome(p.listing.dir, p.home) + ": " + reason.Error()
+	return "  can't read " + theme.ShortenHome(p.listing.dir, p.home) + ": " + reason.Error()
 }
 
 // Hints are the keys the footer offers while the picker is open, as pairs
