@@ -79,12 +79,23 @@ func (m *Model) use(r Runner) {
 	m.runner.parts[partEffort].choose(r.Effort)
 }
 
+// stepRunners lists the runners once each by what they name, so the
+// default and the model it stands for, picked by name, are one stop.
 func (m Model) stepRunners() ([]Runner, int) {
-	now := m.runnerNow()
-	if at := slices.Index(m.runner.startedThenRecent, now); at >= 0 {
-		return m.runner.startedThenRecent, at
+	key := func(r Runner) string { return r.Harness + "\x00" + m.runnerBrief(r) }
+	var list []Runner
+	seen := map[string]bool{}
+	for _, r := range m.runner.startedThenRecent {
+		if !seen[key(r)] {
+			seen[key(r)] = true
+			list = append(list, r)
+		}
 	}
-	return append([]Runner{now}, m.runner.startedThenRecent...), 0
+	now := m.runnerNow()
+	if at := slices.IndexFunc(list, func(r Runner) bool { return key(r) == key(now) }); at >= 0 {
+		return list, at
+	}
+	return append([]Runner{now}, list...), 0
 }
 
 func (m *Model) stepRunner(delta int) {

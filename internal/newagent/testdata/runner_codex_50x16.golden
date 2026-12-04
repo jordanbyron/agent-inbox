@@ -6,7 +6,7 @@
   as “Fix it” here, on a new worktree.            
                                     [ Start ] ^S  
                                                   
-  ▸… harness    model           effort            
+  ▸  harness    model           effort            
      ✳ claude   default         default           
      ◎ codex    gpt-6-luna      low               
      ▲ agy      gpt-5.6-terra   medium            

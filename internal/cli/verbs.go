@@ -15,6 +15,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/jordanbyron/agent-inbox/internal/config"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/newagent"
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
@@ -99,6 +100,7 @@ func newInbox(srv server) (*verbs.Inbox, error) {
 		},
 		Getenv: os.Getenv,
 		Home:   home,
+		Files:  harness.OSReader{},
 		Form:   inRexEnv(exe, "new"),
 		Parked: inRexEnv(exe),
 	}, nil

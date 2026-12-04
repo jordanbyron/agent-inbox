@@ -34,6 +34,12 @@ type Options struct {
 	// Runners are the combinations started before, most recent first,
 	// which Left and Right step through on the runner.
 	Runners []Runner
+	// ModelIDs maps, for each harness by name, a model alias to the full id
+	// it ran as when last started, so the form can name its version.
+	ModelIDs map[string]map[string]string
+	// Defaults tells what a harness starts on in dir when given no model or
+	// effort. Nil tells nothing, and the form says "default model".
+	Defaults func(r harness.Harness, dir string) harness.Default
 	// Sessions are the Rex sessions offered besides a new one.
 	Sessions []Session
 	// CurrentSession is the id of the session the form starts on; with
@@ -169,6 +175,9 @@ type Model struct {
 	dir          dirpicker.Picker
 	choices      map[fieldKey]*choice
 	runner       runnerPicks
+	// defaults are what each harness starts on in the chosen directory, by
+	// harness name, read again when the directory changes.
+	defaults map[string]harness.Default
 
 	inRepo  bool
 	repoFor string
@@ -288,6 +297,7 @@ func (m *Model) refresh() {
 		was := m.inRepo
 		m.repoFor = dir
 		m.inRepo = m.opts.InRepo(dir)
+		m.readDefaults(dir)
 		if m.inRepo && !was {
 			m.choices[fieldWorktree].pick = boolIndex(m.opts.WorktreeDefault)
 		}
@@ -304,6 +314,16 @@ func (m *Model) refresh() {
 				Dirs: r.Commands, Project: m.dir.Dir(), Home: m.opts.Home, Plugins: r.App == "claude-code",
 			})
 		}
+	}
+}
+
+func (m *Model) readDefaults(dir string) {
+	if m.opts.Defaults == nil {
+		return
+	}
+	m.defaults = map[string]harness.Default{}
+	for _, r := range m.opts.Harnesses {
+		m.defaults[r.Name] = m.opts.Defaults(r, dir)
 	}
 }
 

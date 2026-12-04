@@ -466,38 +466,78 @@ func (m Model) sessionWords(short bool, words func(string), token func(fieldKey,
 	}
 }
 
-// runnerWord is a model or an effort as the runner token reads it, named
-// in full at its default so the token says what it is.
+// runnerWord is a model or an effort as the runner names it: by what it
+// stands for, so "opus 5.5" at the default too, and as "default model" only
+// when that can't be told.
 type runnerWord struct {
 	text    string
+	brief   string
 	changed bool
 }
 
-func runnerWords(h harness.Harness, r Runner) []runnerWord {
+// maxModelWidth cuts a model id written out in full, which can run long.
+const maxModelWidth = 28
+
+func (m Model) runnerWords(h harness.Harness, r Runner) []runnerWord {
 	var out []runnerWord
-	if len(h.Choices.Model) > 1 {
-		if r.Model == "default" {
-			out = append(out, runnerWord{text: "default model"})
-		} else {
-			out = append(out, runnerWord{text: r.Model, changed: true})
+	if offersChoice(h.Choices.Model, m.defaults[h.Name].Model) {
+		name, text := m.modelName(h, r.Model), "default model"
+		if name != "" {
+			name = cutWords(name, maxModelWidth, "-")
+			text = name
 		}
+		out = append(out, runnerWord{text: text, brief: cmp.Or(name, "default"), changed: r.Model != "default"})
 	}
-	if len(h.Choices.Effort) > 1 {
-		out = append(out, runnerWord{text: r.Effort + " effort", changed: r.Effort != "default"})
+	if offersChoice(h.Choices.Effort, m.defaults[h.Name].Effort) {
+		name := cmp.Or(m.effortName(h, r.Effort), "default")
+		out = append(out, runnerWord{text: name + " effort", brief: name, changed: r.Effort != "default"})
 	}
 	return out
 }
 
-// runnerBrief names a runner by its values alone, ✳ opus · high, so a row
-// of them shows several at once.
+// offersChoice says a part is worth naming: there is a choice in it, or it
+// has one value whose default is known.
+func offersChoice(values []string, known string) bool {
+	return len(values) > 1 || (len(values) == 1 && known != "")
+}
+
+// modelName is a model as the form names it, the default by what it
+// stands for; "" for a default that can't be told.
+func (m Model) modelName(h harness.Harness, model string) string {
+	if model == "default" {
+		if model = m.defaults[h.Name].Model; model == "" {
+			return ""
+		}
+	}
+	return harness.ModelName(model, m.opts.ModelIDs[h.Name])
+}
+
+func (m Model) effortName(h harness.Harness, effort string) string {
+	if effort == "default" {
+		return m.defaults[h.Name].Effort
+	}
+	return effort
+}
+
+// pickName is a choice in the drawer: a default with what it stands for,
+// "default (opus 5.5)".
+func pickName(value, name string) string {
+	switch {
+	case value != "default":
+		return name
+	case name == "":
+		return value
+	}
+	return value + " (" + name + ")"
+}
+
+// runnerBrief names a runner by its values alone, ✳ opus 5.5 · high, so a
+// row of them shows several at once.
 func (m Model) runnerBrief(r Runner) string {
 	h, _ := m.opts.Harnesses.Named(r.Harness)
 	var values []string
-	if len(h.Choices.Model) > 1 {
-		values = append(values, r.Model)
-	}
-	if len(h.Choices.Effort) > 1 {
-		values = append(values, r.Effort)
+	for _, w := range m.runnerWords(h, r) {
+		values = append(values, w.brief)
 	}
 	if len(values) == 0 {
 		return identityOf(h.App).glyph + " " + h.Name
@@ -511,8 +551,8 @@ func (m Model) runnerLabel(r Runner, withName bool) string {
 	if withName {
 		label += " " + h.Name
 	}
-	texts := []string{}
-	for _, w := range runnerWords(h, r) {
+	var texts []string
+	for _, w := range m.runnerWords(h, r) {
 		texts = append(texts, w.text)
 	}
 	if len(texts) == 0 {
@@ -535,7 +575,7 @@ func (m Model) runnerToken(phrasing int) atom {
 		head += " " + r.Harness
 	}
 	a.text = lipgloss.NewStyle().Foreground(id.color(m.dark)).Render(head)
-	for i, w := range runnerWords(m.harness(), r) {
+	for i, w := range m.runnerWords(m.harness(), r) {
 		sep := " "
 		if i > 0 {
 			sep = theme.Faint.Render(" · ")
@@ -676,36 +716,25 @@ func (m Model) drawerValue(key fieldKey, width int) string {
 }
 
 func (m Model) runnerDrawer(width, rows int) []string {
-	columns := m.columns()
-	type column struct {
-		items []string
-		pick  int
-		width int
-	}
-	cols := make([]column, len(columns))
-	total, longest := 0, 0
-	for i, p := range columns {
-		c := m.runner.parts[p]
-		col := column{pick: c.pick, width: len(partNames[p])}
-		for j := range c.values {
-			item := c.label(j)
-			if p == partHarness {
-				item = identityOf(m.opts.Harnesses[j].App).glyph + " " + item
-			}
-			col.items = append(col.items, item)
-			col.width = max(col.width, theme.Width(item))
-		}
-		col.width += 3
-		cols[i] = col
-		total += col.width
-		longest = max(longest, len(col.items))
-	}
+	cols, total := m.drawerColumns(true)
 	indent := labelWidth + 2
 	if indent+total > width {
 		indent = 2
 	}
+	if indent+total > width {
+		cols, _ = m.drawerColumns(false)
+	}
+	columns := m.columns()
+	longest := 0
+	for _, col := range cols {
+		longest = max(longest, len(col.items))
+	}
 	var header strings.Builder
-	header.WriteString(theme.Pad(m.drawerLabel(width), indent))
+	label := m.drawerLabel(width)
+	if indent == 2 {
+		label = m.accent().Bold(true).Render("▸")
+	}
+	header.WriteString(theme.Pad(label, indent))
 	for i, p := range columns {
 		style := theme.Faint
 		if p == m.runner.column {
@@ -739,6 +768,40 @@ func (m Model) runnerDrawer(width, rows int) []string {
 		lines = append(lines, theme.Truncate(line.String(), width))
 	}
 	return lines
+}
+
+type drawerColumn struct {
+	items []string
+	pick  int
+	width int
+}
+
+// drawerColumns are the runner's parts as columns, a default named with
+// what it stands for when there is room for it.
+func (m Model) drawerColumns(named bool) ([]drawerColumn, int) {
+	var cols []drawerColumn
+	total := 0
+	for _, p := range m.columns() {
+		c := m.runner.parts[p]
+		col := drawerColumn{pick: c.pick, width: len(partNames[p])}
+		for j := range c.values {
+			item := c.label(j)
+			switch {
+			case p == partHarness:
+				item = identityOf(m.opts.Harnesses[j].App).glyph + " " + item
+			case p == partModel && (named || item != "default"):
+				item = pickName(item, m.modelName(m.harness(), item))
+			case p == partEffort && named:
+				item = pickName(item, m.effortName(m.harness(), item))
+			}
+			col.items = append(col.items, item)
+			col.width = max(col.width, theme.Width(item))
+		}
+		col.width += 3
+		cols = append(cols, col)
+		total += col.width
+	}
+	return cols, total
 }
 
 // branch is the branch a worktree would be made on, as worktree.Create

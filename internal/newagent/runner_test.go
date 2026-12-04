@@ -1,12 +1,14 @@
 package newagent_test
 
 import (
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/newagent"
 )
 
@@ -124,4 +126,79 @@ func TestTheRunnerLightsOnlyThePartsChanged(t *testing.T) {
 	require.Contains(t, s.sentence(), "✳ claude default model · high effort")
 	require.False(t, s.drawnBold("default model"), "the model is still the default")
 	require.True(t, s.drawnBold("high effort"))
+}
+
+// named knows what claude starts on: opus, which last ran as opus 5.5, at
+// medium effort; in ~/code/site its settings say sonnet. Codex's effort
+// can't be told.
+func named(s *screen) {
+	s.opts.ModelIDs = map[string]map[string]string{"claude": {"opus": "claude-opus-5-5", "fable": "claude-fable-5-2"}}
+	site := filepath.Join(s.home, "code", "site")
+	s.opts.Defaults = func(r harness.Harness, dir string) harness.Default {
+		switch {
+		case r.Name == "claude" && dir == site:
+			return harness.Default{Model: "sonnet", Effort: "high"}
+		case r.Name == "claude":
+			return harness.Default{Model: "opus", Effort: "medium"}
+		case r.Name == "codex":
+			return harness.Default{Model: "gpt-6-luna"}
+		}
+		return harness.Default{}
+	}
+}
+
+func TestTheRunnerNamesWhatTheDefaultsStandFor(t *testing.T) {
+	s := newScreen(t, 100, 30, named).typing("do it")
+	require.Contains(t, s.sentence(), "start ✳ claude opus 5.5 · medium effort as")
+	require.False(t, s.drawnBold("opus 5.5"), "a default is dim")
+
+	s.to("Runner").press("enter")
+	require.NotEmpty(t, s.lineWith("default (opus 5.5)"))
+	require.NotEmpty(t, s.lineWith("fable 5.2"), "a pick by name shows its version too")
+	require.NotEmpty(t, s.lineWith("default (medium)"))
+	s.press("down", "enter", "tab")
+	require.Contains(t, s.sentence(), "start ✳ claude fable 5.2 · medium effort as")
+	require.True(t, s.drawnBold("fable 5.2"))
+	require.False(t, s.drawnBold("medium effort"))
+
+	s.press("ctrl+s")
+	require.Equal(t, "fable", s.result().Model, "the form still passes the alias")
+	require.Equal(t, "default", s.result().Effort)
+}
+
+func TestAPartThatCantBeToldKeepsItsWord(t *testing.T) {
+	s := newScreen(t, 100, 30, named).typing("do it").to("Runner").press("enter", "left", "down", "enter")
+	require.Contains(t, s.sentence(), "start ◎ codex gpt-6-luna · default effort as")
+	s.press("enter", "down")
+	require.NotEmpty(t, s.lineWith("default (gpt-6-luna)"))
+	require.Empty(t, s.lineWith("default ("+"medium"), "codex's effort is not claude's")
+}
+
+func TestTheDefaultsFollowTheDirectory(t *testing.T) {
+	s := newScreen(t, 100, 30, named).typing("do it").to("Directory")
+	s.press("ctrl+u").typing("~/code/site").press("enter")
+	require.Contains(t, s.sentence(), "start ✳ claude sonnet · high effort as", "an alias never started stays bare")
+}
+
+func TestTheDefaultAndTheModelItNamesAreOneStop(t *testing.T) {
+	s := newScreen(t, 100, 30, named, func(s *screen) {
+		s.opts.Runners = []newagent.Runner{
+			{Harness: "claude", Model: "opus", Effort: "medium"},
+			{Harness: "claude", Model: "fable", Effort: "high"},
+		}
+	}).typing("do it").to("Runner")
+	row := s.lineWith("▸ Runner")
+	require.Equal(t, 1, strings.Count(row, "✳ opus 5.5 · medium"), row)
+	require.Contains(t, row, "✳ fable 5.2 · high")
+
+	s.press("right")
+	require.Contains(t, s.sentence(), "✳ claude fable 5.2 · high effort")
+	s.press("right")
+	require.Contains(t, s.sentence(), "✳ claude opus 5.5 · medium effort", "two stops, not three")
+}
+
+func TestANarrowSentenceKeepsTheVersion(t *testing.T) {
+	s := newScreen(t, 50, 16, named).typing("fix the flaky login spec in the billing worker")
+	require.Contains(t, s.sentence(), "opus 5.5 · medium effort")
+	require.Less(t, s.lineIndex("[ Start ]")-s.lineIndex("In ~/code/app"), 4)
 }

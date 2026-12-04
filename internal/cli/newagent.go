@@ -86,7 +86,15 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 		return newagent.Options{}, fmt.Errorf("reading the directory: %w", err)
 	}
 	installed := offered(inbox, req)
+	where := func(dir string) harness.Where {
+		return harness.Where{Files: inbox.Files, Getenv: inbox.Getenv, Home: inbox.Home, Dir: dir}
+	}
+	ids := modelIDs(installed, where(""), st)
 	return newagent.Options{
+		ModelIDs: ids,
+		Defaults: func(r harness.Harness, dir string) harness.Default {
+			return r.DefaultIn(where(dir), ids[r.Name])
+		},
 		Harnesses:       preferred(installed, req),
 		Runners:         runners(st, installed),
 		Sessions:        sessions,
@@ -158,6 +166,29 @@ func remember(inbox *verbs.Inbox, result newagent.Result) error {
 		return fmt.Errorf("remembering the form's choices: %w", err)
 	}
 	return nil
+}
+
+// modelIDs maps, for each harness, the aliases its agents were started on to
+// the ids they ran as, from the newest agents first.
+func modelIDs(harnesses harness.Set, where harness.Where, st *state.State) map[string]map[string]string {
+	if st == nil {
+		return nil
+	}
+	records := slices.Collect(maps.Values(st.Records))
+	slices.SortFunc(records, func(a, b state.Record) int { return b.Began.Compare(a.Began.Time) })
+	out := map[string]map[string]string{}
+	for _, r := range harnesses {
+		var started []harness.Started
+		for _, rec := range records {
+			if rec.Harness == r.Name {
+				started = append(started, harness.Started{Model: rec.Model, SessionID: rec.SessionID})
+			}
+		}
+		if ids := r.ModelIDs(where, started); len(ids) > 0 {
+			out[r.Name] = ids
+		}
+	}
+	return out
 }
 
 // runners are the combinations started before, then each harness's

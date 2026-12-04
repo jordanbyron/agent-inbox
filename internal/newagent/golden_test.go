@@ -99,6 +99,8 @@ var frames = []struct {
 	{name: "runner_drawer", drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "down", "down") }},
 	{name: "runner_codex", drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "left", "down") }},
 	{name: "runner_cursor", drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "left", "up", "enter") }},
+	{name: "named", configure: named, drive: func(s *screen) { s.typing("fix the flaky login spec").to("Runner") }},
+	{name: "named_drawer", configure: named, drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "down") }},
 	{name: "trust_root", configure: untrustedRoot, drive: func(s *screen) {
 		s.typing("fix it").to("Runner").press("enter", "left", "down", "down", "enter", "ctrl+s")
 	}},
