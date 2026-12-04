@@ -18,6 +18,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/images"
 	"github.com/jordanbyron/agent-inbox/internal/slash"
+	"github.com/jordanbyron/agent-inbox/internal/theme"
 )
 
 // Session is a Rex session the agent can start in.
@@ -30,6 +31,9 @@ type Session struct {
 type Options struct {
 	// Harnesses are the harnesses offered, the first one chosen.
 	Harnesses harness.Set
+	// Runners are the combinations started before, most recent first,
+	// which Left and Right step through on the runner.
+	Runners []Runner
 	// Sessions are the Rex sessions offered besides a new one.
 	Sessions []Session
 	// CurrentSession is the id of the session the form starts on; with
@@ -69,6 +73,14 @@ type Options struct {
 	// from Again in place of Dir.
 	Again   *Result
 	Problem string
+}
+
+// Runner is who runs the agent: a harness with its model and effort, ""
+// where the harness offers none.
+type Runner struct {
+	Harness string
+	Model   string
+	Effort  string
 }
 
 // Result is what the user chose.
@@ -120,16 +132,14 @@ func Run(ctx context.Context, opts Options) (Result, bool, error) {
 
 type fieldKey int
 
+// The fields go in the order people change them, most often first: the
+// directory, then who runs it.
 const (
 	fieldPrompt fieldKey = iota
-	// Directory follows the prompt: after it, it is the field most often
-	// changed.
 	fieldDir
-	fieldHarness
+	fieldRunner
 	fieldName
 	fieldSession
-	fieldModel
-	fieldEffort
 	fieldPermissions
 	fieldWorktree
 	// fieldStart is the Start button, the last stop before Tab wraps.
@@ -138,12 +148,10 @@ const (
 
 var fieldLabels = map[fieldKey]string{
 	fieldPrompt:      "Prompt",
-	fieldHarness:     "Harness",
-	fieldName:        "Name",
 	fieldDir:         "Directory",
+	fieldRunner:      "Runner",
+	fieldName:        "Name",
 	fieldSession:     "Rex session",
-	fieldModel:       "Model",
-	fieldEffort:      "Effort",
 	fieldPermissions: "Permissions",
 	fieldWorktree:    "Worktree",
 }
@@ -160,6 +168,7 @@ type Model struct {
 	prompt, name editor.Buffer
 	dir          dirpicker.Picker
 	choices      map[fieldKey]*choice
+	runner       runnerPicks
 
 	inRepo  bool
 	repoFor string
@@ -203,22 +212,21 @@ func New(opts Options) Model {
 		name:   editor.New(""),
 		dir:    dirpicker.New(opts.Dir, opts.Home, opts.RecentDirs, opts.DirFS),
 		choices: map[fieldKey]*choice{
-			fieldHarness:     {},
 			fieldSession:     sessionChoice(opts.Sessions, opts.CurrentSession),
-			fieldModel:       {},
-			fieldEffort:      {},
 			fieldPermissions: {},
 			fieldWorktree:    {values: []string{"no", "yes"}},
 		},
+		runner: newRunnerPicks(),
 	}
 	for _, r := range opts.Harnesses {
-		m.choices[fieldHarness].values = append(m.choices[fieldHarness].values, r.Name)
+		m.runner.parts[partHarness].values = append(m.runner.parts[partHarness].values, r.Name)
 	}
 	m.chooseHarness()
 	m.refresh()
 	if opts.Again != nil {
 		m.again(*opts.Again)
 	}
+	m.runner.startedThenRecent = m.recentRunners(opts.Runners)
 	m.problem = opts.Problem
 	return m
 }
@@ -228,13 +236,9 @@ func New(opts Options) Model {
 func (m *Model) again(r Result) {
 	m.prompt, m.name = editor.New(r.Prompt), editor.New(r.Name)
 	m.dir = dirpicker.New(r.Dir, m.opts.Home, m.opts.RecentDirs, m.opts.DirFS)
-	m.choices[fieldHarness].choose(r.Harness)
-	m.chooseHarness()
-	for key, value := range map[fieldKey]string{
-		fieldSession: r.Session, fieldModel: r.Model, fieldEffort: r.Effort, fieldPermissions: r.Permissions,
-	} {
-		m.choices[key].choose(value)
-	}
+	m.use(Runner{Harness: r.Harness, Model: r.Model, Effort: r.Effort})
+	m.choices[fieldSession].choose(r.Session)
+	m.choices[fieldPermissions].choose(r.Permissions)
 	m.refresh()
 	m.choices[fieldWorktree].pick = boolIndex(r.Worktree)
 }
@@ -311,7 +315,7 @@ func boolIndex(b bool) int {
 }
 
 func (m Model) harness() harness.Harness {
-	if pick := m.choices[fieldHarness].pick; pick < len(m.opts.Harnesses) {
+	if pick := m.runner.parts[partHarness].pick; pick < len(m.opts.Harnesses) {
 		return m.opts.Harnesses[pick]
 	}
 	return harness.Harness{}
@@ -329,11 +333,11 @@ func (m Model) fields() []fieldKey {
 
 func (m Model) fieldShown(key fieldKey) bool {
 	switch key {
-	case fieldHarness:
-		return len(m.opts.Harnesses) > 1
+	case fieldRunner:
+		return len(m.columns()) > 0
 	case fieldWorktree:
 		return m.inRepo
-	case fieldModel, fieldEffort, fieldPermissions:
+	case fieldPermissions:
 		return len(m.choices[key].values) > 0
 	default:
 		return true
@@ -344,10 +348,10 @@ func (m Model) fieldShown(key fieldKey) bool {
 // harness also offers and starting the rest on the first.
 func (m *Model) chooseHarness() {
 	offered := m.harness().Choices
-	for key, values := range map[fieldKey][]string{
-		fieldModel: offered.Model, fieldEffort: offered.Effort, fieldPermissions: offered.Permissions,
+	for c, values := range map[*choice][]string{
+		m.runner.parts[partModel]: offered.Model, m.runner.parts[partEffort]: offered.Effort,
+		m.choices[fieldPermissions]: offered.Permissions,
 	} {
-		c := m.choices[key]
 		was := c.value()
 		c.values, c.pick = values, 0
 		for i, v := range values {
@@ -383,8 +387,8 @@ func (m *Model) submit(showTab bool) tea.Cmd {
 		Name:        strings.TrimSpace(m.name.String()),
 		Dir:         m.dir.Dir(),
 		Session:     m.choices[fieldSession].value(),
-		Model:       m.choices[fieldModel].value(),
-		Effort:      m.choices[fieldEffort].value(),
+		Model:       m.runner.parts[partModel].value(),
+		Effort:      m.runner.parts[partEffort].value(),
 		Permissions: m.choices[fieldPermissions].value(),
 		Worktree:    m.inRepo && m.choices[fieldWorktree].value() == "yes",
 		ShowTab:     showTab,
@@ -394,7 +398,7 @@ func (m *Model) submit(showTab bool) tea.Cmd {
 		m.problem, m.focus, m.invalid = "a prompt is required", fieldPrompt, true
 		return nil
 	case !isDir(r.Dir):
-		m.problem, m.focus, m.invalid = "no such directory: "+r.Dir, fieldDir, true
+		m.problem, m.focus, m.invalid = "no such directory: "+theme.ShortenHome(r.Dir, m.opts.Home), fieldDir, true
 		return nil
 	}
 	if r.Worktree && m.opts.UntrustedRoot != nil {

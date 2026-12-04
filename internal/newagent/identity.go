@@ -37,9 +37,7 @@ type palette struct {
 	accent color.Color
 	chipBg color.Color
 	start  color.Color
-	text   color.Color
 	quiet  color.Color
-	rule   color.Color
 }
 
 func paletteFor(id identity, dark bool) palette {

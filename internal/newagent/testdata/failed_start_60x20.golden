@@ -1,0 +1,20 @@
+  ▌ New agent                                               
+                                                            
+  ┃  fix the flaky login spec in the billing worker         
+  ┃                                                         
+  ┃                                                         
+                                                            
+  In ~/code/app, start ✳ claude opus · high effort          
+  as “Fix the flaky login…” here, on a new worktree.        
+                                              [ Start ] ^S  
+  ✗ starting the agent: making the worktree: git worktree   
+    add -b fix-flaky-login-spec-billing: exit status 128:   
+    fatal: a branch named fix-flaky-login-spec-billing      
+    already exists                                          
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+  ^S start  ⏎ newline  ^V image  ^O start & show            

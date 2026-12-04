@@ -1,30 +1,30 @@
                                                                                                     
-  ▌ New agent                                                                                       
-                                                                                                    
-  ┃  step 1: and then some more words and then some more words                                      
-  ┃  step 2: and then some more words and then some more words                                      
-  ┃  step 3: and then some more words and then some more words                                      
-  ┃  step 4: and then some more words and then some more words                                      
-  ┃  step 5: and then some more words and then some more words                                      
-  ┃  step 6: and then some more words and then some more words                                      
-  ┃  step 7: and then some more words and then some more words                                      
-  ┃  step 8: and then some more words and then some more words                                      
-  ┃  step 9: and then some more words and then some more words                                      
-  ┃  step 10: and then some more words and then some more words                                     
-  ┃  step 11: and then some more words and then some more words                                     
-  ┃  step 12: and then some more words and then some more words                                     
-  ┃  step 13: and then some more words and then some more words                                     
-  ┃  step 14: and then some more words and then some more words                                     
-  ┃  done                                                                                           
-  ┃                                                                                                 
-                                                                                                    
-  In ~/code/app, start ✳ claude as “Step 1: and then some more words and …” in this session, with   
-  the default model, effort and permissions, on a new worktree step-1-then-some-more.               
-                                                                                      [ Start ] ^S  
                                                                                                     
                                                                                                     
                                                                                                     
                                                                                                     
                                                                                                     
+      ▌ New agent                                                                                   
                                                                                                     
-  ^S start  ⏎ newline  ^V image  ^O start & show  esc cancel  ⇥ next                                
+      ┃  step 1: and then some more words and then some more words                                  
+      ┃  step 2: and then some more words and then some more words                                  
+      ┃  step 3: and then some more words and then some more words                                  
+      ┃  step 4: and then some more words and then some more words                                  
+      ┃  step 5: and then some more words and then some more words                                  
+      ┃  step 6: and then some more words and then some more words                                  
+      ┃  step 7: and then some more words and then some more words                                  
+      ┃  step 8: and then some more words and then some more words                                  
+      ┃  step 9: and then some more words and then some more words                                  
+      ┃  step 10: and then some more words and then some more words                                 
+      ┃  step 11: and then some more words and then some more words                                 
+      ┃  step 12: and then some more words and then some more words                                 
+      ┃  step 13: and then some more words and then some more words                                 
+      ┃  step 14: and then some more words and then some more words                                 
+      ┃  done                                                                                       
+                                                                                                    
+      In ~/code/app, start ✳ claude default model · default effort                                  
+      as “Step 1: and then some more words and…” in this session, with default permissions,         
+      on a new worktree step-1-then-some-more.                                    [ Start ] ^S      
+                                                                                                    
+                                                                                                    
+      ^S start  ⏎ newline  ^V image  ^O start & show  esc cancel  ⇥ next                            

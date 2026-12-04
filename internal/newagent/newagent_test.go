@@ -23,18 +23,20 @@ func TestMovingBetweenFields(t *testing.T) {
 	}{
 		{"starts on the prompt", nil, "Prompt"},
 		{"Tab moves to the directory, the field changed most", []string{"tab"}, "Directory"},
-		{"Tab walks every field in order", []string{"tab", "tab", "tab", "tab", "tab", "tab", "tab", "tab"}, "Worktree"},
-		{"Tab moves from the last field to Start", repeat("tab", 9), "Start"},
-		{"Tab wraps to the prompt", repeat("tab", 10), "Prompt"},
+		{"Tab on a directory that needs no completing moves on to the runner", []string{"tab", "tab"}, "Runner"},
+		{"Tab walks every field in order", repeat("tab", 6), "Worktree"},
+		{"Tab moves from the last field to Start", repeat("tab", 7), "Start"},
+		{"Tab wraps to the prompt", repeat("tab", 8), "Prompt"},
 		{"Shift-Tab wraps backwards to Start", []string{"shift+tab"}, "Start"},
-		{"enter moves on from the last field to Start", append(repeat("tab", 8), "enter"), "Start"},
-		{"down moves on from a field", []string{"tab", "tab", "down"}, "Name"},
-		{"up moves back from a field", []string{"tab", "tab", "tab", "up"}, "Harness"},
+		{"enter moves on from the last field to Start", append(repeat("tab", 6), "enter"), "Start"},
+		{"down moves on from a field", []string{"tab", "tab", "tab", "down"}, "Rex"},
+		{"up moves back from a field", []string{"tab", "tab", "tab", "tab", "up"}, "Name"},
 		{"down leaves a one-row prompt", []string{"down"}, "Directory"},
 		{"up stays in a one-row prompt", []string{"up"}, "Prompt"},
-		{"enter moves on from a field", []string{"tab", "tab", "enter"}, "Name"},
-		{"Tab on a directory that needs no completing moves on", []string{"tab", "tab"}, "Harness"},
-		{"down moves on from the directory", []string{"tab", "down"}, "Harness"},
+		{"enter moves on from a field", []string{"tab", "tab", "tab", "enter"}, "Rex"},
+		{"enter on the runner opens its drawer in place", []string{"tab", "tab", "enter"}, "Runner"},
+		{"down moves on from the runner", []string{"tab", "tab", "down"}, "Name"},
+		{"down moves on from the directory", []string{"tab", "down"}, "Runner"},
 		{"up moves back from the directory", []string{"tab", "up"}, "Prompt"},
 	}
 	for _, tc := range cases {
@@ -83,17 +85,17 @@ func TestChoicesCycle(t *testing.T) {
 		keys []string
 		want string
 	}{
-		{"l steps right", []string{"l"}, "fable"},
-		{"right steps right", []string{"right"}, "fable"},
-		{"space steps right", []string{"space"}, "fable"},
-		{"h wraps around to the last", []string{"h"}, "haiku"},
-		{"left steps left", []string{"l", "l", "left"}, "fable"},
+		{"l steps right", []string{"l"}, "acceptEdits"},
+		{"right steps right", []string{"right"}, "acceptEdits"},
+		{"space steps right", []string{"space"}, "acceptEdits"},
+		{"h wraps around to the last", []string{"h"}, "bypassPermissions"},
+		{"left steps left", []string{"l", "l", "left"}, "acceptEdits"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			s := newScreen(t, 100, 30).typing("do it").to("Model")
+			s := newScreen(t, 100, 30).typing("do it").to("Permissions")
 			s.press(tc.keys...).press("ctrl+s")
-			require.Equal(t, tc.want, s.result().Model)
+			require.Equal(t, tc.want, s.result().Permissions)
 		})
 	}
 }
@@ -135,15 +137,15 @@ func TestCtrlOShowsTheTab(t *testing.T) {
 
 func TestChangingHarness(t *testing.T) {
 	s := newScreen(t, 100, 30).typing("do it")
-	s.to("Model").press("l", "l")
-	s.press("tab", "l", "l", "l")
-	s.press("tab", "l")
-	s.press("shift+tab", "shift+tab", "shift+tab", "shift+tab", "shift+tab")
-	require.Equal(t, "Harness", s.focusedLabel())
-	s.press("l")
-	// A row shows its other choices only while it has focus.
-	s.to("Model")
-	require.Contains(t, s.lineWith("Model"), "gpt-6-luna")
+	s.to("Permissions").press("l")
+	s.to("Runner").press("enter", "down", "down", "right", "down", "down", "down")
+	require.Contains(t, s.sentence(), "✳ claude opus · high effort")
+	s.press("left", "left", "down")
+	require.Contains(t, s.sentence(), "◎ codex default model · high effort")
+	// A drawer shows its other choices only while it has focus.
+	require.NotEmpty(t, s.lineWith("gpt-6-luna"))
+	s.press("enter")
+	require.Empty(t, s.lineWith("gpt-6-luna"))
 	s.to("Permissions")
 	require.Contains(t, s.lineWith("Permissions"), "workspace-write")
 	s.press("ctrl+s")
@@ -156,16 +158,19 @@ func TestChangingHarness(t *testing.T) {
 
 func TestHarnessHiddenWithOneHarness(t *testing.T) {
 	s := newScreen(t, 100, 30, func(s *screen) { s.opts.Harnesses = harness.Builtins()[:1] })
-	require.Empty(t, s.lineWith("Harness"))
-	s.press("tab", "tab")
-	require.Equal(t, "Name", s.focusedLabel())
+	s.to("Runner").press("enter")
+	require.NotContains(t, s.lineWith("▸ Runner"), "harness")
+	require.Contains(t, s.lineWith("▸ Runner"), "model")
 }
 
-func TestPickerHiddenWhenTheHarnessOffersNothing(t *testing.T) {
+func TestRunnerHiddenWhenTheHarnessOffersNothing(t *testing.T) {
 	bare := harness.Harness{Name: "bare", App: "bare", Start: []string{"bare"}, Resume: []string{"bare"}}
 	s := newScreen(t, 100, 30, func(s *screen) { s.opts.Harnesses = harness.Set{bare} })
-	require.Empty(t, s.lineWith("Model"))
-	s.typing("go").press("ctrl+s")
+	require.Contains(t, s.sentence(), "start ● bare as", "only the harness, with no separators")
+	require.NotContains(t, s.sentence(), "·")
+	s.typing("go").press("tab", "tab")
+	require.Equal(t, "Name", s.focusedLabel(), "nothing to choose is no stop")
+	s.press("ctrl+s")
 	require.Empty(t, s.result().Model)
 }
 
@@ -202,7 +207,7 @@ func TestFocusStaysOnTheFormWhenWorktreeGoes(t *testing.T) {
 	s := newScreen(t, 100, 30).press("shift+tab", "shift+tab")
 	require.Equal(t, "Worktree", s.focusedLabel())
 	s.repos[s.dir] = false
-	s.press("shift+tab", "shift+tab", "shift+tab", "shift+tab", "shift+tab", "shift+tab", "shift+tab")
+	s.press("shift+tab", "shift+tab", "shift+tab", "shift+tab", "shift+tab")
 	require.Equal(t, "Directory", s.focusedLabel())
 	s.press("enter", "esc", "shift+tab")
 	require.Equal(t, "Prompt", s.focusedLabel())
@@ -232,7 +237,7 @@ func TestDirectory(t *testing.T) {
 }
 
 func TestDirectoryPicker(t *testing.T) {
-	const title = "Choose a directory"
+	const title = "choose a directory"
 
 	t.Run("opens on Enter and Esc closes it on the directory it had", func(t *testing.T) {
 		s := newScreen(t, 100, 30).to("Directory")
@@ -256,7 +261,7 @@ func TestDirectoryPicker(t *testing.T) {
 		s := newScreen(t, 100, 30).to("Directory").press("left", "right")
 		require.NotContains(t, s.frame(), title)
 		s.press("down")
-		require.Equal(t, "Harness", s.focusedLabel())
+		require.Equal(t, "Runner", s.focusedLabel())
 	})
 
 	t.Run("Enter takes the highlighted directory, and Worktree follows it", func(t *testing.T) {
@@ -312,7 +317,8 @@ func TestDirectoryPicker(t *testing.T) {
 func TestStartRefusesAnEmptyPrompt(t *testing.T) {
 	s := newScreen(t, 100, 30).press("tab", "ctrl+s")
 	require.False(t, s.quit)
-	require.Contains(t, s.footer(), "a prompt is required")
+	at := s.lineIndex("✗ a prompt is required")
+	require.Contains(t, s.lines()[at-1], "┃", "the problem sits under the prompt")
 	require.Equal(t, "Prompt", s.focusedLabel())
 	_, ok := s.model.Submitted()
 	require.False(t, ok)
@@ -321,10 +327,13 @@ func TestStartRefusesAnEmptyPrompt(t *testing.T) {
 func TestStartRefusesAMissingDirectory(t *testing.T) {
 	s := newScreen(t, 100, 30, func(s *screen) { s.opts.Dir = "/nope/nowhere" }).typing("do it")
 	s.press("ctrl+s")
-	require.Contains(t, s.footer(), "no such directory: /nope/nowhere")
+	at := s.lineIndex("✗ no such directory: /nope/nowhere")
+	token := s.lines()[at-1]
+	require.Contains(t, token, "In /nope/nowhere,", "the problem sits under the token it is about")
+	require.Equal(t, column(token, "/nope/nowhere"), column(s.lines()[at], "✗"))
 	require.Equal(t, "Directory", s.focusedLabel())
 	s.press("left")
-	require.NotContains(t, s.footer(), "no such directory", "the next key clears it")
+	require.NotContains(t, s.frame(), "no such directory", "the next key clears it")
 }
 
 func TestEscape(t *testing.T) {
@@ -362,9 +371,9 @@ func TestEscape(t *testing.T) {
 
 func TestOptionSlips(t *testing.T) {
 	s := newScreen(t, 100, 30).typing("h").press("alt+s")
-	require.Contains(t, s.footer(), "ctrl-s starts it")
+	require.Contains(t, s.lineWith("✗"), "ctrl-s starts it")
 	s.press("alt+o")
-	require.Contains(t, s.footer(), "ctrl-o starts it")
+	require.Contains(t, s.lineWith("✗"), "ctrl-o starts it")
 	require.NotContains(t, s.frame(), "Discard")
 	s.press("ctrl+s")
 	require.Equal(t, "h", s.result().Prompt)
@@ -373,27 +382,32 @@ func TestOptionSlips(t *testing.T) {
 func TestRexSession(t *testing.T) {
 	t.Run("starts on the current session", func(t *testing.T) {
 		s := newScreen(t, 100, 30, func(s *screen) { s.opts.CurrentSession = "s2" })
-		s.typing("do it").press("ctrl+s")
+		require.Contains(t, s.sentence(), "in this session")
+		s.typing("do it").to("Rex").press("h")
+		require.Contains(t, s.sentence(), "in session work", "it started on side projects, after work")
+		s.press("l", "ctrl+s")
 		require.Equal(t, "s2", s.result().Session)
 	})
 
 	t.Run("offers a new session after the others", func(t *testing.T) {
 		s := newScreen(t, 100, 30).typing("do it").to("Rex").press("l", "l")
-		require.Contains(t, s.frame(), "in a new session")
+		require.Contains(t, s.sentence(), "in a new session")
 		s.press("ctrl+s")
 		require.Empty(t, s.result().Session)
 	})
 
 	t.Run("starts on a new session with no current one", func(t *testing.T) {
 		s := newScreen(t, 100, 30, func(s *screen) { s.opts.Sessions, s.opts.CurrentSession = nil, "" })
-		require.Contains(t, s.frame(), "in a new session")
+		require.Contains(t, s.sentence(), "in a new session")
 	})
 }
 
 func TestName(t *testing.T) {
 	t.Run("shows the name it would get from the prompt", func(t *testing.T) {
 		s := newScreen(t, 100, 30).typing("Fix the flaky spec in billing")
-		require.Contains(t, s.frame(), "Fix the flaky spec in billing")
+		require.Contains(t, s.sentence(), "as “Fix the flaky spec in billing”")
+		s.to("Name")
+		require.Contains(t, s.lineWith("▸ Name"), "Fix the flaky spec in billing")
 		s.press("ctrl+s")
 		require.Empty(t, s.result().Name, "the caller fills an empty name")
 	})
@@ -432,14 +446,14 @@ func TestPastingImages(t *testing.T) {
 
 	t.Run("says when the clipboard is empty", func(t *testing.T) {
 		s := newScreen(t, 100, 30).press("ctrl+v")
-		require.Contains(t, s.footer(), "nothing on the clipboard")
+		require.Contains(t, s.lineWith("✗"), "nothing on the clipboard")
 	})
 
 	t.Run("keeps an image out of the one-line fields", func(t *testing.T) {
 		s := newScreen(t, 100, 30)
 		s.clip.image = true
 		s.typing("do it").to("Name").paste("")
-		require.Contains(t, s.footer(), "images go in the prompt")
+		require.Contains(t, s.lineWith("✗"), "images go in the prompt")
 		s.press("ctrl+s")
 		require.Empty(t, s.result().Name)
 	})
@@ -459,7 +473,7 @@ func TestMentionsFollowTheHarness(t *testing.T) {
 		s.write("shots/a b.png", "png")
 		shot := filepath.Join(s.home, "shots", "a b.png")
 		s.typing("see ").paste(strings.ReplaceAll(shot, " ", `\ `) + " ")
-		s.to("Harness").press(repeat("l", tc.harnessSteps)...).press("ctrl+s")
+		s.to("Runner").press("enter", "left").press(repeat("down", tc.harnessSteps)...).press("enter", "ctrl+s")
 		require.Equal(t, tc.want(shot), s.result().Prompt, s.result().Harness)
 	}
 }
@@ -511,7 +525,7 @@ func TestPastingText(t *testing.T) {
 	})
 
 	t.Run("ignores a paste on a picker", func(t *testing.T) {
-		s := newScreen(t, 100, 30).typing("do it").to("Harness").paste("codex").press("ctrl+s")
+		s := newScreen(t, 100, 30).typing("do it").to("Runner").paste("codex").press("ctrl+s")
 		require.Equal(t, "claude", s.result().Harness)
 	})
 }
@@ -531,7 +545,7 @@ func TestSlashMenu(t *testing.T) {
 		s.typing("uns")
 		require.Contains(t, s.lineWith("/unsplit"), "unsplit does things")
 		require.Empty(t, s.lineWith("/deploy"))
-		require.Contains(t, s.frame(), "worktree")
+		require.NotEmpty(t, s.lineWith("[ Start ]"), "the menu leaves the sentence in view")
 		s.typing("zz")
 		require.Empty(t, s.lineWith("/unslop"))
 	})
@@ -597,7 +611,7 @@ func TestSlashMenu(t *testing.T) {
 	t.Run("reads the chosen harness's own commands", func(t *testing.T) {
 		s := open(t)
 		s.write(".codex/prompts/explain.md", "---\ndescription: Explain it\n---\n")
-		s.to("Harness").press("l", "shift+tab", "shift+tab").typing("/")
+		s.to("Runner").press("enter", "left", "down", "enter", "shift+tab", "shift+tab").typing("/")
 		require.Contains(t, s.lineWith("/explain"), "Explain it")
 		require.Empty(t, s.lineWith("/unslop"))
 	})
@@ -627,8 +641,9 @@ func TestNoFrameBeforeTheSizeIsKnown(t *testing.T) {
 }
 
 func TestAWrappedRowsTrailingSpaceIsNotCut(t *testing.T) {
-	s := newScreen(t, 50, 16).typing("ten Xeleven twelve thirteen fourteen fifteen sixteen")
-	require.Contains(t, s.frame(), "┃  fifteen sixteen")
+	s := newScreen(t, 50, 16).typing("ten Xelevn twelve thirteen fourteen fifteen sixteen")
+	at := s.lineIndex("┃  ten Xelevn twelve thirteen fourteen fifteen")
+	require.Equal(t, "┃  sixteen", strings.TrimSpace(s.lines()[at+1]))
 }
 
 func TestNoHarnessesIsNoPanic(t *testing.T) {
@@ -651,7 +666,7 @@ func TestStartAsksToTrustAnUntrustedRoot(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			s := newScreen(t, 100, 30, untrustedRoot).typing("fix it").to("Harness").press("l", "l", "ctrl+s")
+			s := newScreen(t, 100, 30, untrustedRoot).typing("fix it").to("Runner").press("enter", "left", "down", "down", "ctrl+s")
 			require.Contains(t, s.frame(), "agy doesn't trust ~/code/app. Trust it? (y/n)")
 			require.False(t, s.quit)
 
@@ -680,7 +695,7 @@ func TestStartAsksNothingWhenTrustIsNotNeeded(t *testing.T) {
 		keys []string
 	}{
 		{name: "a harness that trusts the root", keys: []string{"tab", "tab", "ctrl+s"}},
-		{name: "no worktree", keys: []string{"tab", "tab", "l", "l", "tab", "tab", "tab", "tab", "tab", "tab", "h", "ctrl+s"}},
+		{name: "no worktree", keys: []string{"tab", "tab", "enter", "left", "down", "down", "enter", "tab", "tab", "tab", "tab", "h", "ctrl+s"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -719,7 +734,7 @@ func TestAgainFillsTheFormInAsItWas(t *testing.T) {
 		again.Dir = filepath.Join(s.home, "code", "site")
 		s.opts.Again, s.opts.Problem = &again, "creating a worktree: git fetch --quiet origin: exit status 128"
 	})
-	require.Contains(t, s.footer(), "exit status 128")
+	require.Greater(t, s.lineIndex("exit status 128"), s.lineIndex("[ Start ]"), "the problem sits under the sentence")
 	require.Equal(t, "Prompt", s.focusedLabel())
 	s.press("ctrl+s")
 	require.Equal(t, again, s.result())
@@ -737,12 +752,14 @@ func TestThePromptGrowsIntoTheRoomItHas(t *testing.T) {
 func TestWorktreeNamesItsBranch(t *testing.T) {
 	s := newScreen(t, 100, 30, func(s *screen) { s.opts.WorktreeBranch = "agents/{name}" })
 	s.typing("Fix the login redirect")
-	require.Contains(t, s.frame(), "agents/fix-login-redirect")
-	s.to("Name").typing("Billing queue")
-	require.Contains(t, s.frame(), "agents/billing-queue")
+	require.Contains(t, s.sentence(), "on a new worktree agents/fix-login-redirect.")
+	s.to("Worktree")
+	require.Contains(t, s.lineWith("▸ Worktree"), "on branch agents/fix-login-redirect")
+	s.to("Name").typing("Billing queue").to("Worktree")
+	require.Contains(t, s.lineWith("▸ Worktree"), "on branch agents/billing-queue")
 }
 
-func TestALongProblemWrapsAboveTheFooter(t *testing.T) {
+func TestALongProblemWrapsUnderTheSentence(t *testing.T) {
 	problem := "creating a worktree: git fetch --quiet origin: exit status 128: fatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights and the repository exists."
 	s := newScreen(t, 64, 19, func(s *screen) { s.opts.Problem = problem })
 	frame := s.frame()

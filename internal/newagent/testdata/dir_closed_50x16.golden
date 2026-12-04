@@ -3,14 +3,14 @@
   │  fix it                                       
   │                                               
   │                                               
-  │                                               
-  │                                               
-  │                                               
                                                   
-  In ~/code/app, start ✳ claude as “Fix it” in    
-  this session, with the default model, effort    
-  and permissions, on a new worktree fix.         
+  In ~/code/app,                                  
+  start ✳ claude default model · default effort   
+  as “Fix it” here, on a new worktree.            
                                     [ Start ] ^S  
                                                   
-  ▸ Directory   ~/code/app  ⏎ browse              
+  ▸ Directory  ~/code/app  ⏎ browse               
+                                                  
+                                                  
+                                                  
   ^S start  ⏎ browse  ^O start & show             

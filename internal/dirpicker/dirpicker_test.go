@@ -119,15 +119,15 @@ func (d *driver) lines() []string {
 	return out
 }
 
-// text is the path being typed, on the picker's third line.
+// text is the path being typed, on the picker's first line.
 func (d *driver) text() string {
-	return d.lines()[2]
+	return d.lines()[0]
 }
 
 // rows fold the padding, so "▶ app/   git" reads "▶ app/ git".
 func (d *driver) rows() []string {
 	var out []string
-	for _, line := range d.lines()[4:] {
+	for _, line := range d.lines()[2:] {
 		if line != "" {
 			out = append(out, line)
 		}

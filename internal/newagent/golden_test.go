@@ -8,6 +8,7 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/golden"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
+	"github.com/jordanbyron/agent-inbox/internal/newagent"
 )
 
 func skills(s *screen) {
@@ -44,6 +45,22 @@ func notInRepo(s *screen) {
 	s.repos = map[string]bool{}
 }
 
+func longNames(s *screen) {
+	s.dir = filepath.Join(s.home, "src", "github.com", "jordanbyron", "agent-inbox-with-a-long-name")
+	s.mkdir("src/github.com/jordanbyron/agent-inbox-with-a-long-name")
+	s.repos[s.dir] = true
+	s.opts.Dir = s.dir
+}
+
+func failedStart(s *screen) {
+	s.opts.Again = &newagent.Result{
+		Prompt: "fix the flaky login spec in the billing worker", Harness: "claude", Dir: s.dir,
+		Session: "s1", Model: "opus", Effort: "high", Permissions: "default", Worktree: true,
+	}
+	s.opts.Problem = "starting the agent: making the worktree: git worktree add -b fix-flaky-login-spec-billing: " +
+		"exit status 128: fatal: a branch named fix-flaky-login-spec-billing already exists"
+}
+
 var frames = []struct {
 	name      string
 	configure func(s *screen)
@@ -54,9 +71,17 @@ var frames = []struct {
 		s.clip.image = true
 		s.typing("fix the login redirect loop that sends people back to the sign-in page after their session expires, see ")
 		s.press("ctrl+v")
-		s.to("Rex").press("l", "tab", "l", "l", "tab", "l", "l", "l", "l", "tab", "l")
+		s.to("Runner").press("enter", "down", "down", "right", "down", "down", "down", "down", "enter")
+		s.to("Rex").press("l", "tab", "l")
 	}},
 	{name: "refused", drive: func(s *screen) { s.press("ctrl+s") }},
+	{name: "dir_refused", configure: func(s *screen) { s.opts.Dir = filepath.Join(s.home, "code", "gone") }, drive: func(s *screen) {
+		s.typing("fix it").press("ctrl+s")
+	}},
+	{name: "failed_start", configure: failedStart},
+	{name: "long_names", configure: longNames, drive: func(s *screen) {
+		s.typing("fix it").to("Name").typing("rework the billing worker's retry queue so it backs off")
+	}},
 	{name: "start_button", drive: func(s *screen) { s.typing("fix it").press("shift+tab") }},
 	{name: "slash_menu", configure: skills, drive: func(s *screen) { s.typing("/un") }},
 	{name: "long_prompt", drive: func(s *screen) {
@@ -67,11 +92,15 @@ var frames = []struct {
 		s.typing("done")
 	}},
 	{name: "not_a_repo", configure: notInRepo},
-	{name: "harness_claude", drive: func(s *screen) { s.to("Harness") }},
-	{name: "harness_codex", drive: func(s *screen) { s.to("Harness").press("l") }},
-	{name: "harness_agy", drive: func(s *screen) { s.to("Harness").press("l", "l") }},
+	{name: "runner", drive: func(s *screen) { s.typing("fix it").to("Runner") }},
+	{name: "runner_changed", drive: func(s *screen) {
+		s.typing("fix it").to("Runner").press("enter", "right", "down", "down", "down", "enter", "tab")
+	}},
+	{name: "runner_drawer", drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "down", "down") }},
+	{name: "runner_codex", drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "left", "down") }},
+	{name: "runner_cursor", drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "left", "up", "enter") }},
 	{name: "trust_root", configure: untrustedRoot, drive: func(s *screen) {
-		s.typing("fix it").to("Harness").press("l", "l", "ctrl+s")
+		s.typing("fix it").to("Runner").press("enter", "left", "down", "down", "enter", "ctrl+s")
 	}},
 	{name: "dir_browse", configure: projects, drive: func(s *screen) {
 		toDirectory(s)

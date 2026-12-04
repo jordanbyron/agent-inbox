@@ -1,6 +1,10 @@
   ▌ New agent                                               
                                                             
-  ┃  step 11: and then some more words and then …↑ 20 more  
+  ┃  step 9: and then some more words and then s…↑ 16 more  
+  ┃  words                                                  
+  ┃  step 10: and then some more words and then some more   
+  ┃  words                                                  
+  ┃  step 11: and then some more words and then some more   
   ┃  words                                                  
   ┃  step 12: and then some more words and then some more   
   ┃  words                                                  
@@ -10,11 +14,7 @@
   ┃  words                                                  
   ┃  done                                                   
                                                             
-  In ~/code/app, start ✳ claude as                          
-  “Step 1: and then some more words and …” in               
-  this session, with the default model, effort and          
-  permissions, on a new worktree step-1-then-some-more.     
+  In ~/code/app, start ✳ default model · default effort     
+  as “Step 1: and then…” here, on a new worktree.           
                                               [ Start ] ^S  
-                                                            
-                                                            
   ^S start  ⏎ newline  ^V image  ^O start & show            

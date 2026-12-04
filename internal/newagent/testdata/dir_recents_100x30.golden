@@ -1,30 +1,30 @@
                                                                                                     
-  ▌ Choose a directory                                                                              
-                                                                                                    
-    ~/code/app/                                                                                     
-                                                                                                    
-  ▶ .                   this directory  git                                                         
-    recent                                                                                          
-    ~/code/agent-inbox  git                                                                         
-    ~/notes                                                                                         
-    in ~/code/app                                                                                   
-    docs/                                                                                           
-    src/                                                                                            
                                                                                                     
                                                                                                     
                                                                                                     
                                                                                                     
                                                                                                     
+      ▌ New agent · choose a directory                                                              
+                                                                                                    
+      ┃  ~/code/app/                                                                                
+      ┃                                                                                             
+      ┃  ▶ .                   this directory  git                                                  
+      ┃    recent                                                                                   
+      ┃    ~/code/agent-inbox  git                                                                  
+      ┃    ~/notes                                                                                  
+      ┃    in ~/code/app                                                                            
+      ┃    docs/                                                                                    
+      ┃    src/                                                                                     
                                                                                                     
                                                                                                     
                                                                                                     
-  In ~/code/app, start ✳ claude as “Fix it” in this session, with the default model, effort and     
-  permissions, on a new worktree fix.                                                 [ Start ] ^S  
-                                                                                                    
-  ▸ Directory   ~/code/app  ⏎ browse                                                                
                                                                                                     
                                                                                                     
                                                                                                     
                                                                                                     
                                                                                                     
-  ⏎ use  ↑↓ move  → open  ← parent  esc back                                                        
+      In ~/code/app, start ✳ claude default model · default effort as “Fix it”                      
+      in this session, with default permissions, on a new worktree fix.           [ Start ] ^S      
+                                                                                                    
+      ▸ Directory   ~/code/app  ⏎ browse                                                            
+      ⏎ use  ↑↓ move  → open  ← parent  esc back                                                    

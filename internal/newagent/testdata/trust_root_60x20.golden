@@ -3,18 +3,18 @@
   │  fix it                                                 
   │                                                         
   │                                                         
-  │                                                         
-  │                                                         
-  │                                                         
-  │                                                         
-  │                                                         
-  │                                                         
-  │                                                         
-  │                                                         
                                                             
-  In ~/code/app, start ▲ agy as “Fix it” in this session,   
-  with the default model, effort and permissions,           
+  In ~/code/app, start ▲ agy default effort as “Fix it”     
+  in this session, with default permissions,                
   on a new worktree fix.                      [ Start ] ^S  
                                                             
-  ▸ Harness      ✳ claude   ◎ codex   ▲ agy   ◆ cursor      
+  ▸ Runner   ▲ default   ✳ default · default   ⏎ change     
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
   y trust & start  n start without  esc keep editing        

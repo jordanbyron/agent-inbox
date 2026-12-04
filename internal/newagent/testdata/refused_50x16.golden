@@ -3,14 +3,14 @@
   ┃   What should this agent do?                  
   ┃                                               
   ┃  / for commands · paste or drop a file to a…  
-  ┃                                               
-  ┃                                               
-  ┃                                               
+     ✗ a prompt is required                       
                                                   
-  In ~/code/app, start ✳ claude as “Agent” in     
-  this session, with the default model, effort    
-  and permissions, on a new worktree agent.       
+  In ~/code/app,                                  
+  start ✳ claude default model · default effort   
+  as “Agent” here, on a new worktree.             
                                     [ Start ] ^S  
                                                   
                                                   
-  ✗ a prompt is required                          
+                                                  
+                                                  
+  ^S start  ⏎ newline  ^V image  ^O start & show  

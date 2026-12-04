@@ -1,25 +1,17 @@
                                                                                                     
-  ▌ New agent                                                                                       
                                                                                                     
-  ┃   What should this agent do?                                                                    
-  ┃                                                                                                 
-  ┃  / for commands · paste or drop a file to attach it                                             
-  ┃                                                                                                 
-  ┃                                                                                                 
-  ┃                                                                                                 
-  ┃                                                                                                 
-  ┃                                                                                                 
-  ┃                                                                                                 
-  ┃                                                                                                 
-  ┃                                                                                                 
-  ┃                                                                                                 
-  ┃                                                                                                 
-  ┃                                                                                                 
-  ┃                                                                                                 
-  ┃                                                                                                 
                                                                                                     
-  In ~/code/app, start ✳ claude as “Agent” in this session, with the default model, effort and      
-  permissions.                                                                        [ Start ] ^S  
+                                                                                                    
+                                                                                                    
+                                                                                                    
+      ▌ New agent                                                                                   
+                                                                                                    
+      ┃   What should this agent do?                                                                
+      ┃                                                                                             
+      ┃  / for commands · paste or drop a file to attach it                                         
+                                                                                                    
+      In ~/code/app, start ✳ claude default model · default effort as “Agent” in this session,      
+      with default permissions.                                                   [ Start ] ^S      
                                                                                                     
                                                                                                     
                                                                                                     
@@ -27,4 +19,12 @@
                                                                                                     
                                                                                                     
                                                                                                     
-  ^S start  ⏎ newline  ^V image  ^O start & show  esc cancel  ⇥ next                                
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+      ^S start  ⏎ newline  ^V image  ^O start & show  esc cancel  ⇥ next                            

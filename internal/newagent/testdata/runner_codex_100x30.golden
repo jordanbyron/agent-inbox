@@ -1,0 +1,30 @@
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+      ▌ New agent                                                                                   
+                                                                                                    
+      │  fix it                                                                                     
+      │                                                                                             
+      │                                                                                             
+                                                                                                    
+      In ~/code/app, start ◎ codex default model · default effort as “Fix it” in this session,      
+      with default permissions, on a new worktree fix.                            [ Start ] ^S      
+                                                                                                    
+      ▸ Runner       harness    model           effort                                              
+                     ✳ claude   default         default                                             
+                     ◎ codex    gpt-6-luna      low                                                 
+                     ▲ agy      gpt-5.6-terra   medium                                              
+                     ◆ cursor   gpt-5.6-luna    high                                                
+                                                xhigh                                               
+                                                max                                                 
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+      ↑↓ choose  ← → harness, model, effort  ⏎ done  ^S start                                       
