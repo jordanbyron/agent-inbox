@@ -114,14 +114,16 @@ func label(r row) string {
 }
 
 func line(r row, on bool, nameWidth int, accent lipgloss.Style) string {
-	name := theme.Pad(label(r), nameWidth)
+	name := theme.Truncate(label(r), nameWidth)
 	if r.recent {
-		name = theme.Pad(keepEnd(label(r), nameWidth), nameWidth)
+		name = keepEnd(label(r), nameWidth)
 	}
+	pad := strings.Repeat(" ", max(nameWidth-theme.Width(name), 0))
 	marker := "  "
 	if on {
 		marker, name = accent.Render("▶")+" ", accent.Reverse(true).Render(name)
 	}
+	name += pad
 	var notes []string
 	if r.here {
 		notes = append(notes, "this directory")

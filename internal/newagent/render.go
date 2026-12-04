@@ -23,6 +23,9 @@ const (
 	maxColumn     = 88
 	minPromptRows = 3
 	maxPromptRows = 16
+	// The picker holds still at this height while its list changes, rather
+	// than push the sentence to the bottom of a tall layer.
+	maxPickerRows = 12
 	menuRows      = 6
 	maxNameWidth  = 36
 	gutterWidth   = 3
@@ -109,7 +112,7 @@ func (m Model) composer(width, rows int) []string {
 		if rows >= 6 {
 			lines = append(lines, "")
 		}
-		return append(lines, m.picker(width, rows-len(lines))...)
+		return append(lines, m.picker(width, min(rows-len(lines), maxPickerRows))...)
 	}
 	menu := min(len(m.menu()), menuRows)
 	refused := m.promptProblem(width)
