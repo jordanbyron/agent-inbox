@@ -8,6 +8,7 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/snoozetime"
 	"github.com/jordanbyron/agent-inbox/internal/unixtime"
+	"github.com/jordanbyron/agent-inbox/internal/unknown"
 )
 
 // SnoozeKind says what ends a snooze.
@@ -27,6 +28,23 @@ type PRBaseline struct {
 	Health           Health        `json:"health,omitempty"`
 	Ready            bool          `json:"ready,omitempty"`
 	ReviewActivityAt unixtime.Time `json:"review_activity_at,omitzero"`
+
+	extra unknown.Fields
+}
+
+// UnmarshalJSON reads a PRBaseline, keeping the fields it does not know.
+func (b *PRBaseline) UnmarshalJSON(data []byte) error {
+	type plain PRBaseline
+	extra, err := unknown.Unmarshal(data, (*plain)(b))
+	b.extra = extra
+	return err
+}
+
+// MarshalJSON writes a PRBaseline with the fields it was read with but does
+// not know.
+func (b PRBaseline) MarshalJSON() ([]byte, error) {
+	type plain PRBaseline
+	return unknown.Marshal(plain(b), b.extra)
 }
 
 // BaselineOf captures pr's current state as a PRBaseline.
@@ -48,6 +66,23 @@ type Snooze struct {
 	Kind  SnoozeKind            `json:"kind,omitempty"`
 	Until unixtime.Time         `json:"until,omitzero"`
 	PRs   map[string]PRBaseline `json:"prs,omitempty"`
+
+	extra unknown.Fields
+}
+
+// UnmarshalJSON reads a Snooze, keeping the fields it does not know.
+func (s *Snooze) UnmarshalJSON(data []byte) error {
+	type plain Snooze
+	extra, err := unknown.Unmarshal(data, (*plain)(s))
+	s.extra = extra
+	return err
+}
+
+// MarshalJSON writes a Snooze with the fields it was read with but does not
+// know.
+func (s Snooze) MarshalJSON() ([]byte, error) {
+	type plain Snooze
+	return unknown.Marshal(plain(s), s.extra)
 }
 
 // SnoozeFor returns a timed snooze ending at until.

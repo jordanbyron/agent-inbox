@@ -1,0 +1,90 @@
+{
+  "version": 2,
+  "records": {
+    "a1": {
+      "harness": "claude",
+      "name": "fix the spec",
+      "title": "Fix the flaky billing spec",
+      "dir": "/src/app",
+      "model": "opus",
+      "repo": "o/r",
+      "rex_session": "work",
+      "began": 1790000000
+    },
+    "a2": {
+      "harness": "codex",
+      "name": "write the docs",
+      "dir": "/src/app",
+      "model": "gpt-5.5",
+      "repo": "o/r",
+      "parent": "a1",
+      "rex_session": "work",
+      "began": 1790000060
+    }
+  },
+  "entries": {
+    "a1": {
+      "alias": "flaky",
+      "snooze": {
+        "kind": "until_pr",
+        "prs": {
+          "https://github.com/o/r/pull/7": {
+            "health": "FAILING",
+            "review_activity_at": 1790000540,
+            "checks_seen": 12
+          }
+        },
+        "reason": "waiting on review"
+      },
+      "last_state": "done",
+      "state_since": 1790000120,
+      "parked_at": 1790000200
+    },
+    "a2": {
+      "last_state": "working",
+      "parked_at": 1790000300
+    }
+  },
+  "pull_requests": {
+    "a1": [
+      {
+        "url": "https://github.com/o/r/pull/7",
+        "number": 7,
+        "state": "OPEN",
+        "health": "FAILING",
+        "source": "branch",
+        "base": "main",
+        "labels": ["bug", "ci"]
+      }
+    ],
+    "a2": [
+      {
+        "url": "https://github.com/o/r/pull/9",
+        "number": 9,
+        "state": "OPEN",
+        "source": "capture",
+        "base": "main"
+      }
+    ]
+  },
+  "adopted": {
+    "block:review": "a1"
+  },
+  "last_dir": "/src/app",
+  "last_choices": {
+    "harness": "claude",
+    "model": "opus",
+    "effort": "high",
+    "permissions": "auto"
+  },
+  "runners": [
+    {"harness": "claude", "model": "opus", "effort": "high", "uses": 3, "last": 1790000000},
+    {"harness": "codex", "model": "gpt-5.5", "uses": 1, "last": 1790000060}
+  ],
+  "dirs": [
+    {"dir": "/src/app", "uses": 4, "last": 1790000060}
+  ],
+  "ratio": 1.50,
+  "note": "café <&>",
+  "cleared": null
+}

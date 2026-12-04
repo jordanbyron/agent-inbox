@@ -34,6 +34,7 @@ func combinePullRequest(old, found PullRequest) PullRequest {
 	pr := old
 	if found.State != PRStateUnknown {
 		pr = found
+		pr.extra = old.extra
 		pr.ResolvedAt = old.ResolvedAt
 		if pr.ResolvedAt.IsZero() {
 			pr.ResolvedAt = found.ResolvedAt
