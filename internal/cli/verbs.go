@@ -45,6 +45,11 @@ func verbCommands(open inboxOpener) []*cobra.Command {
 // openInbox is where every verb gets its Inbox, and makes sure the watcher
 // is running, since a verb's change reaches the list only through it.
 func openInbox(ctx context.Context) (*verbs.Inbox, error) {
+	// The watcher reads the config too, so a bad one is reported here, at
+	// once, rather than seconds later as a watcher that did not start.
+	if _, err := loadConfig(); err != nil {
+		return nil, err
+	}
 	srv, err := findServer(ctx)
 	if err != nil {
 		return nil, err
@@ -55,12 +60,16 @@ func openInbox(ctx context.Context) (*verbs.Inbox, error) {
 	return newInbox(srv)
 }
 
-func newInbox(srv server) (*verbs.Inbox, error) {
+func loadConfig() (config.Config, error) {
 	path, err := config.Path()
 	if err != nil {
-		return nil, err
+		return config.Config{}, err
 	}
-	cfg, err := config.Load(path)
+	return config.Load(path)
+}
+
+func newInbox(srv server) (*verbs.Inbox, error) {
+	cfg, err := loadConfig()
 	if err != nil {
 		return nil, err
 	}
@@ -122,9 +131,17 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 			if req.Prompt == "" && !onTerminal {
 				return errors.New("new needs --prompt when it is not on a terminal")
 			}
+			// The form may be in a Rex layer, which would close on an error
+			// before it could be read, a bad config.toml's among them.
+			hold := func(err error) error {
+				if req.Prompt == "" {
+					holdOnError(cmd, in, err)
+				}
+				return err
+			}
 			inbox, err := open(cmd.Context())
 			if err != nil {
-				return err
+				return hold(err)
 			}
 			if !cmd.Flags().Changed("worktree") {
 				req.Worktree = inbox.Config.Worktree.Default
@@ -132,7 +149,7 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 			if !cmd.Flags().Changed("session") {
 				pane, ok, err := rex.FindPane(cmd.Context(), inbox.Rex, inbox.Getenv)
 				if err != nil {
-					return err
+					return hold(err)
 				}
 				if ok {
 					req.Session = pane.SessionID
@@ -147,7 +164,7 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 			}
 			opts, err := formOptions(cmd.Context(), inbox, req, cmd.OutOrStdout())
 			if err != nil {
-				return err
+				return hold(err)
 			}
 			for {
 				result, ok, err := newagent.Run(cmd.Context(), opts)
