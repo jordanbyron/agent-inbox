@@ -42,7 +42,8 @@ snoozing closes an agent's tab, and waking or restoring brings it back.
 `j` `k` move, `Enter` shows the agent, `n` starts a new one, `/` filters and
 `q` quits. In the new-agent form, type the prompt and press `Ctrl-S`. Before
 that, `Tab` and `←` `→` pick a recent directory, and `Tab` and `←` `→` again a
-recent harness, model and effort.
+recent harness, model and effort; or type a few letters on either to find one,
+past picks first.
 [docs/keybindings.md](docs/keybindings.md) lists them all, the form's too, and
 says what the list's colors mean.
 

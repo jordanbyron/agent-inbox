@@ -78,7 +78,13 @@ Option keys need Rex's Option key setting to send Alt; where it types special
 characters instead, use the Ctrl forms.
 
 On Directory, `←` `→` step through the directories agents started in lately.
-`Enter` opens the picker, which lists `.` (keep this directory), then the
+Typing a name finds one: a list under the sentence narrows as you type, the
+directories picked most often and lately first, then the git repositories
+beside them, matched letters underlined. The last part of the path counts
+most, so `bil` finds `~/code/billing`. `↑` `↓` move, `Enter` takes the pick,
+`Tab` takes it and moves on, `Ctrl-S` takes it and starts, and `Esc` leaves
+the directory as it was. Typing `/`, `~` or `.` instead opens the picker on
+that path. `Enter` opens the picker, which lists `.` (keep this directory), then the
 recent ones, then the directory's own; `↓` `Enter` takes the last other
 directory. Typing a name matches the recent directories as well as the ones
 here, recent first. `→` or `Tab` goes into a directory, `←` or `Backspace`
@@ -94,13 +100,17 @@ in `~/.codex/config.toml`. An alias such as `opus` shows the version the
 newest agent started on it ran as, read from its Claude Code transcript, and
 stays bare until there is one. What can't be told reads "default model" or
 "default effort". `←` `→` on it step through the combinations
-started before, most recent first, then each harness's default. `Enter`
-opens a drawer with a column each, on the model: `←` `→` move between the
+started before, most recent first, then each harness's default. Typing finds
+any combination the harnesses allow, the ones started before first: each word
+may match the harness, model or effort in any order, so `op hi` and `hi op`
+both find opus at high effort and `cod` finds Codex at its defaults. The keys
+are Directory's. `Enter` with nothing typed opens a drawer with a column each, on the model: `←` `→` move between the
 columns, `↑` `↓` change the one you are on, and changing harness keeps the
 model and effort only where the new harness offers them. `Enter` or `Esc`
 closes it, `Tab` closes it and moves on, and `Ctrl-S` starts from it. So the
 usual start is: type the prompt, `Tab` `→` to a recent directory, `Tab` `→` to
-a recent runner, `Ctrl-S`.
+a recent runner, `Ctrl-S`; or `Tab`, a few letters of the repository, `Tab`, a
+few of the runner, `Ctrl-S`.
 
 The Worktree row names the branch a worktree will be made on. The form
 starts on the directory, harness and picks last started from it, except a
