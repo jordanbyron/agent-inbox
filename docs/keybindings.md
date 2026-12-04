@@ -19,7 +19,7 @@ macOS terminals) to select text instead.
 | `n` | new agent |
 | `t` | pin / unpin |
 | `s` | snooze: `1` 15m · `2` 1h · `3` tomorrow 9am · `4` until woken · `5` custom · `p` until PR |
-| `u` | wake a snoozed agent, or restore a settled one |
+| `u` | wake a snoozed agent, or restore a settled one; on any other row, bring back the one just settled or snoozed |
 | `x` | settle: close its tab |
 | `a` | set an alias |
 | `o` | open the pull request in the browser |

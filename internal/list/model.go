@@ -112,6 +112,9 @@ type Model struct {
 	spinner spinner.Model
 	// busy names the action running in the background, while one is.
 	busy string
+	// lastLeft is the row settled or snoozed last, which u brings back
+	// from a row it can't wake, since the cursor stepped off it.
+	lastLeft string
 
 	restarting  bool
 	restartedAt time.Time
@@ -389,6 +392,20 @@ func (m *Model) perform(a action) tea.Cmd {
 	return nil
 }
 
+// wakeTarget is the row u means: the cursor's when it is snoozed or
+// settled, and otherwise the one settled or snoozed last, while it still is.
+func (m *Model) wakeTarget(key string) string {
+	asleep := func(key string) bool {
+		section, ok := sectionOf(m.snap, rowStop(key))
+		return ok && (section == triage.SectionSnoozed || section == triage.SectionSettled)
+	}
+	if asleep(key) || m.lastLeft == "" || !asleep(m.lastLeft) {
+		return key
+	}
+	key, m.lastLeft = m.lastLeft, ""
+	return key
+}
+
 func (m *Model) performOnRow(a action) tea.Cmd {
 	row, ok := m.selectedRow()
 	if !ok {
@@ -399,10 +416,11 @@ func (m *Model) performOnRow(a action) tea.Cmd {
 	case actionTogglePin:
 		return m.run("pinning", func(a Actions) error { return a.TogglePin(key) }, afterAction{})
 	case actionWake:
+		key = m.wakeTarget(key)
 		return m.run("waking", func(a Actions) error { return a.Wake(key) }, afterAction{})
 	case actionSettle:
 		return m.run("settling", func(a Actions) error { return a.Settle(key) },
-			afterAction{leaving: key, notice: "settled — u brings it back"})
+			afterAction{leaving: key, notice: "settled — u brings it back", undoable: true})
 	case actionSnooze:
 		m.dialog = snoozeMenu{key: row.Key, hasOpenPR: row.CanSnoozePR}
 	case actionAlias:
@@ -488,6 +506,8 @@ type afterAction struct {
 	quit bool
 	// recheck asks at once what binary is installed.
 	recheck bool
+	// undoable says u brings back the row that is leaving.
+	undoable bool
 }
 
 // run calls an action in a Cmd, since one that goes to Rex or git can take
@@ -545,6 +565,9 @@ func (m *Model) finish(msg doneMsg) tea.Cmd {
 	if msg.then.recheck {
 		m.checkedAt = time.Time{}
 		return m.checkInstalled()
+	}
+	if msg.then.undoable {
+		m.lastLeft = msg.then.leaving
 	}
 	if msg.then.leaving != "" && m.selected == rowStop(msg.then.leaving) {
 		m.selectNeighbor()

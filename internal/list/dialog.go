@@ -100,7 +100,8 @@ func (d snoozeMenu) press(m *Model, msg tea.KeyPressMsg) tea.Cmd {
 
 func (m *Model) snoozeWith(key string, s triage.Snooze) tea.Cmd {
 	m.dialog = nil
-	return m.run("snoozing", func(a Actions) error { return a.Snooze(key, s) }, afterAction{leaving: key})
+	return m.run("snoozing", func(a Actions) error { return a.Snooze(key, s) },
+		afterAction{leaving: key, notice: "snoozed — u wakes it", undoable: true})
 }
 
 func (m *Model) snoozeUntil(key, typed string) tea.Cmd {
