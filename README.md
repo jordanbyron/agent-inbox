@@ -59,8 +59,10 @@ prompt. It never sends it. You send it, change it or delete it.
 
 The reviewer starts in its harness's read-only mode. That is `plan` for
 Claude Code and agy, the `read-only` sandbox for Codex and `ask` for Cursor.
-Codex's is the only sandbox. The others hold until someone in the reviewer's
-tab switches mode or approves a plan. A harness from the config file has no
+Codex's is the only sandbox. In Claude Code's plan mode an edit stops on a
+prompt that someone has to approve in the reviewer's tab, which puts the
+reviewer in Needs you, but shell commands it takes for read-only run without
+one. A harness from the config file has no
 such mode unless it sets `review_permissions`, and then the prompt is all
 that keeps the reviewer from editing. A reviewer you restore after its tab
 closed comes back in its harness's usual mode.

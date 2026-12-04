@@ -89,7 +89,12 @@ Seen on 2026-12-03 with Rex 0.1.0-preview.25, Claude Code 2.1.336 and Codex
   to reply with the review and not to present a plan did that: it ran `git
   diff` and `git log` without asking, ended its turn with a text reply
   (`stop_reason: end_turn`) and reported `done`. It showed no plan to
-  approve.
+  approve. Its transcript lines carried `permissionMode: plan`.
+- Plan mode is no sandbox. Told afterwards to use Write, the same reviewer
+  stopped on "Do you want to create …?" and reported `blocked`, `kind:
+  permission`; declined, it wrote nothing. But it had run `python3 -B -m
+  unittest …` in a Bash call without asking, where the author under
+  `acceptEdits` was asked to approve `python3 -m unittest`.
 - A reviewer was seen stopped before it took up its start prompt, with its
   screen showing only that prompt. So a stopped reviewer is not yet one
   that has replied, and the prompt's own example of the verdict lines must
