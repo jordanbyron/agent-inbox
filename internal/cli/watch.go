@@ -36,6 +36,9 @@ func newWatchCommand() *cobra.Command {
 			}
 			defer func() { _ = log.Close() }()
 			logger := slog.New(slog.NewTextHandler(log, nil))
+			if inbox.Config.RexActions {
+				go updateRexActions(ctx, srv.rex, logger)
+			}
 			return watcher.Run(ctx, watcher.Options{
 				Rex:      srv.rex,
 				GH:       pulls.GH{},

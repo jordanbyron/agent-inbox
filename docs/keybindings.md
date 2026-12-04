@@ -29,6 +29,7 @@ macOS terminals) to select text instead.
 | `/` | filter; `Esc` clears |
 | `U` | upgrade with Homebrew, once a pill says a new release is out |
 | `R` | relaunch, once a pill says a new agent-inbox is installed |
+| `I` | install the Rex actions, once a pill says init.lua lacks them |
 | `q` | quit (`Esc` too, with `--modal`) |
 
 ## Reading the list

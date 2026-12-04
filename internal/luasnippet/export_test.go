@@ -1,3 +1,6 @@
 package luasnippet
 
-var Quote = quote
+var (
+	Quote   = quote
+	Unquote = unquote
+)
