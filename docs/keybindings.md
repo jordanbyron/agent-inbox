@@ -21,6 +21,7 @@ macOS terminals) to select text instead.
 | `s` | snooze: `1` 15m · `2` 1h · `3` tomorrow 9am · `4` until woken · `5` custom · `p` until PR |
 | `u` | wake a snoozed agent, or restore a settled one |
 | `x` | settle: close its tab |
+| `v` | pre-review: a second, read-only agent reviews its changes |
 | `a` | set an alias |
 | `o` | open the pull request in the browser |
 | `y` | copy the pull request's link |

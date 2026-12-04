@@ -1,4 +1,4 @@
- ▌ agent-inbox   ★ 1  ● 7  ✻ 2  ◌ 1  z 2  ◦ 3     
+ ▌ agent-inbox   ★ 1  ● 7  ✻ 3  ◌ 1  z 2  ◦ 3     
                                                   
  ▎ PINNED ──────────────────────────────────── 1  
  ▶ ✓ release note…  #912 open · changes requested 
@@ -12,19 +12,19 @@
  ● │   1  15 minutes                          │   
  ● │   2  1 hour                              │   
    │   3  tomorrow 9am                        │   
- ▎ │   4  until I wake it                     │6  
+ ▎ │   4  until I wake it                     │0  
    │   5  custom                              │   
    │   p  until PR changes                    │s… 
    │                                          │   
  ● │   esc  cancel                            │ts 
    └──────────────────────────────────────────┘+1 
    ■ triage github …  github.com/acme/app/pull/77 
+   ✓ cache the avatar lookups                     
+   ⠋   pre-review                                 
+   ✓ tighten the rate limiter                     
+   ✓   pre-review                                 
                                                   
  ▎ WORKING ─────────────────────────────────── 1  
    … 1 working                                    
                                                   
- ▎ SNOOZED ─────────────────────────────────── 2  
-   … 2 snoozed                                    
-                                                  
- ▎ SETTLED ─────────────────────────────────── 3  
  ? help  j/k move  ⏎ show  n new  t pin  s snooze…

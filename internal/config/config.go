@@ -25,6 +25,8 @@ type Config struct {
 	Reap bool `toml:"reap"`
 	// Worktree is how agent-inbox makes an agent's worktree.
 	Worktree Worktree `toml:"worktree"`
+	// PreReview is how a second agent pre-reviews an agent's changes.
+	PreReview PreReview `toml:"pre_review"`
 	// Harnesses are the built-in harnesses with the config file's own laid
 	// over them.
 	Harnesses harness.Set `toml:"-"`
@@ -43,6 +45,23 @@ type Worktree struct {
 	Base string `toml:"base"`
 }
 
+// PreReview is the [pre_review] table.
+type PreReview struct {
+	// Harness names the reviewer's harness. Empty is the author's own.
+	Harness string `toml:"harness"`
+	// Model and Effort are the reviewer's, as its harness lists them.
+	Model  string `toml:"model"`
+	Effort string `toml:"effort"`
+	// Auto pre-reviews an agent's changes each time it finishes a turn
+	// having changed something.
+	Auto bool `toml:"auto"`
+	// MaxRounds is how many automatic pre-reviews may run on one agent
+	// before one comes back clean or you ask for one yourself.
+	MaxRounds int `toml:"max_rounds"`
+	// Hold keeps an agent's row quiet while its pre-review is under way.
+	Hold bool `toml:"hold"`
+}
+
 // The values Worktree.Base can take.
 const (
 	BaseFresh = "fresh"
@@ -59,6 +78,7 @@ func Default() Config {
 			Branch:  "{name}",
 			Base:    BaseFresh,
 		},
+		PreReview: PreReview{MaxRounds: 2},
 		Harnesses: harness.Builtins(),
 	}
 }
@@ -109,6 +129,11 @@ func Load(path string) (Config, error) {
 	if err != nil {
 		return Config{}, fmt.Errorf("reading %s: %w", path, err)
 	}
+	if name := cfg.PreReview.Harness; name != "" {
+		if _, ok := cfg.Harnesses.Named(name); !ok {
+			return Config{}, fmt.Errorf("reading %s: pre_review.harness: no harness %q", path, name)
+		}
+	}
 	return cfg, nil
 }
 
@@ -121,6 +146,9 @@ func (f *file) check() error {
 	}
 	if err := checkTemplate("worktree.path", f.Worktree.Path, "{repo}", "{name}"); err != nil {
 		return err
+	}
+	if f.PreReview.MaxRounds < 1 {
+		return fmt.Errorf("pre_review.max_rounds: %d is less than 1", f.PreReview.MaxRounds)
 	}
 	return checkTemplate("worktree.branch", f.Worktree.Branch, "{name}")
 }

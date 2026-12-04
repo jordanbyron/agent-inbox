@@ -48,6 +48,8 @@ func goldenSnapshot(t *testing.T) snapshot.Snapshot {
 		Launched: true,
 		Parent:   "root",
 		Closed:   true,
+		Reviewer: true,
+		Review:   snapshot.Review{State: "findings", Findings: 2, Summary: "The retry never backs off.", Reviewer: "a3"},
 	}
 	snap := snapshot.New("v1.2.3", map[triage.Section][]snapshot.Row{
 		triage.SectionNeedsYou: {full},
@@ -56,6 +58,7 @@ func goldenSnapshot(t *testing.T) snapshot.Snapshot {
 	snap.Latest = "v1.3.0"
 	snap.GHMissing = true
 	requireEveryField(t, full)
+	requireEveryField(t, full.Review)
 	requireEveryField(t, snap)
 	requireEveryField(t, snap.Sections[0])
 	return snap

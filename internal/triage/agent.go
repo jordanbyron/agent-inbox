@@ -17,6 +17,12 @@ const (
 	StatusError    Status = "error"
 )
 
+// Finished reports whether the status is one an agent stops in with nothing
+// to ask.
+func (s Status) Finished() bool {
+	return s == StatusDone || s == StatusIdle
+}
+
 // Health is what gh last said is wrong with an open pull request.
 type Health string
 
@@ -91,7 +97,7 @@ func (a Agent) NeedsYou() bool {
 
 // Finished reports whether the agent has stopped with nothing to ask.
 func (a Agent) Finished() bool {
-	return a.Status == StatusDone || a.Status == StatusIdle
+	return a.Status.Finished()
 }
 
 func (a Agent) isMention(pr PullRequest) bool {

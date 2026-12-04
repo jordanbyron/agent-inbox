@@ -1,12 +1,4 @@
- ▌ agent-inbox   ★ 1  ● 7  ✻ 2  ◌ 1  z 2  ◦ 3                                                       
-         ↳ Running go test ./worker/...                                                             
- ● ✗ nightly import                                                          failed · agy · 1h  etl 
-       ↳ exit status 1: connection refused                                                          
- ● ? sync the team calendar                                          needs you: auth · 2h  calendar 
-       ↳ Sign in to Google to continue                                                              
-                                                                                                    
- ▎ ACTIVE ────────────────────────────────────────────────────────────────────────────────────── 6  
-   · claude                                                                  starting · 5s  scratch 
+ ▌ agent-inbox   ★ 1  ● 7  ✻ 3  ◌ 1  z 2  ◦ 3                                                       
        ↳ ~/scratch                                                                                  
    ⠋ Explain why the flaky spec in spec/poller_spec.rb times out on C…  working · 50s  claude-inbox 
        ↳ Reading spec/poller_spec.rb                                                                
@@ -18,6 +10,14 @@
        ↳ ~/code/app                                                                                 
    ■ triage github issues                      idle · codex · 8h · github.com/acme/app/pull/77  app 
        ↳ ~/code/app                                                                                 
+   ✓ cache the avatar lookups                         done · 5m · pre-review…  cache-avatar-lookups 
+       ↳ Cached lookups behind a 5 minute TTL                                                       
+   ⠋   pre-review                                        working · codex · 1m  cache-avatar-lookups 
+         ↳ Reading app/models/avatar.rb                                                             
+   ✓ tighten the rate limiter                         done · 11m · 2 findings  tighten-rate-limiter 
+       ↳ Limiter now keys on the account, not the IP                                                
+   ✓   pre-review                                                  done · 11m  tighten-rate-limiter 
+         ↳ The burst window resets on every request, so the limit never trips.                      
                                                                                                     
  ▎ WORKING ───────────────────────────────────────────────────────────────────────────────────── 1  
    … 1 working                                                                                      

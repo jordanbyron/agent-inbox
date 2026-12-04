@@ -75,7 +75,9 @@ type Record struct {
 	Worktree string `json:"worktree,omitempty"`
 	Branch   string `json:"branch,omitempty"`
 	// Parent is the id of the agent that launched this one, if any.
-	Parent     string        `json:"parent,omitempty"`
+	Parent string `json:"parent,omitempty"`
+	// Reviewer marks an agent started to pre-review its parent's changes.
+	Reviewer   bool          `json:"reviewer,omitempty"`
 	RexSession string        `json:"rex_session"`
 	Began      unixtime.Time `json:"began,omitzero"`
 }

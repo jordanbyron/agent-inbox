@@ -1,4 +1,4 @@
- ▌ agent-inbox   ★ 1  ● 7  ✻ 2  ◌ 1  z 2  ◦ 3     
+ ▌ agent-inbox   ★ 1  ● 7  ✻ 3  ◌ 1  z 2  ◦ 3     
                                                   
  ▎ PINNED ──────────────────────────────────── 1  
  ▶ ✓ release note…  #912 open · changes requested 
@@ -12,18 +12,18 @@
  ● ✗ nightly import                               
  ● ? sync the team calendar                       
                                                   
- ▎ ACTIVE ──────────────────────────────────── 6  
+ ▎ ACTIVE ─────────────────────────────────── 10  
    · claude                                       
    ⠋ Explain why the flaky spec in spec/poller_s… 
    ◌ deploy preview                               
  ● ✓ 🚀 launch checklist …  #230 open · conflicts 
    ✓ bump dependencies           #940 merged · +1 
    ■ triage github …  github.com/acme/app/pull/77 
+   ✓ cache the avatar lookups                     
+   ⠋   pre-review                                 
+   ✓ tighten the rate limiter                     
+   ✓   pre-review                                 
                                                   
- ▎ WORKING ─────────────────────────────────── 1  
-   … 1 working                                    
-                                                  
- ▎ SNOOZED ─────────────────────────────────── 2  
  ╭─────────────────────────────────────────────╮  
  │ ✓ agent-inbox v0.3.0 installed   R relaunch │  
  ╰─────────────────────────────────────────────╯  

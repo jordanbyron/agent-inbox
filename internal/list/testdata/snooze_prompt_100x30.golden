@@ -1,4 +1,4 @@
- ▌ agent-inbox   ★ 1  ● 7  ✻ 2  ◌ 1  z 2  ◦ 3                                                       
+ ▌ agent-inbox   ★ 1  ● 7  ✻ 3  ◌ 1  z 2  ◦ 3                                                       
                                                                                                     
  ▎ PINNED ────────────────────────────────────────────────────────────────────────────────────── 1  
  ▶ ✓ release notes for v2                           done · 15m · #912 open · changes requested  app 
@@ -19,7 +19,7 @@
  ● ? sync the team calendar                                          needs you: auth · 2h  calendar 
        ↳ Sign in to Google to continue                                                              
                                                                                                     
- ▎ ACTIVE ────────────────────────────────────────────────────────────────────────────────────── 6  
+ ▎ ACTIVE ───────────────────────────────────────────────────────────────────────────────────── 10  
    · claude                                                                  starting · 5s  scratch 
        ↳ ~/scratch                                                                                  
    ⠋ Explain why the flaky spec in spec/poller_spec.rb times out on C…  working · 50s  claude-inbox 

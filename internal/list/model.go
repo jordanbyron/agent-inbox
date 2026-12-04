@@ -377,6 +377,9 @@ func (m *Model) performOnRow(a action) tea.Cmd {
 	case actionSettle:
 		return m.run("settling", func(a Actions) error { return a.Settle(key) },
 			afterAction{leaving: key, notice: "settled — u brings it back"})
+	case actionPreReview:
+		return m.run("starting a pre-review", func(a Actions) error { return a.PreReview(key) },
+			afterAction{notice: "pre-review started"})
 	case actionSnooze:
 		m.dialog = snoozeMenu{key: row.Key, hasOpenPR: row.CanSnoozePR}
 	case actionAlias:

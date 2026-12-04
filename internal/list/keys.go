@@ -34,6 +34,7 @@ const (
 	actionCopyPullRequest
 	actionLinkPullRequest
 	actionDelete
+	actionPreReview
 	actionFilter
 	actionEscape
 	actionRelaunch
@@ -71,6 +72,7 @@ var bindings = []binding{
 	{keys: []string{"P"}, action: actionLinkPullRequest},
 	{keys: []string{"x"}, action: actionSettle, footerKey: "x", footerHelp: "settle"},
 	{keys: []string{"ctrl+x"}, action: actionDelete},
+	{keys: []string{"v"}, action: actionPreReview},
 	{keys: []string{"tab"}, action: actionNextSection},
 	{keys: []string{"shift+tab"}, action: actionPrevSection},
 	{keys: []string{"z a"}, action: actionFoldToggle, footerKey: "za", footerHelp: "fold"},

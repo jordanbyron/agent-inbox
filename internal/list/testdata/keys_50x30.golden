@@ -1,4 +1,4 @@
- ▌ agent-inbox   ★ 1  ● 7  ✻ 2  ◌ 1  z 2  ◦ 3     
+ ▌ agent-inbox   ★ 1  ● 7  ✻ 3  ◌ 1  z 2  ◦ 3     
                                                   
  ▎ PINNED ┌ Help · v1.4.0 ────────────┐─────── 1  
  ▶ ✓ relea│  j/k    move              │ requested 
@@ -12,19 +12,19 @@
  ● ✗ night│  s      snooze            │           
  ● ? sync │  u      wake              │           
           │  a      alias             │           
- ▎ ACTIVE │  x      settle            │─────── 6  
+ ▎ ACTIVE │  x      settle            │────── 10  
    · claud│  ^x     delete            │           
-   ⠋ Expla│  o      open PR           │/poller_s… 
-   ◌ deplo│  y      copy PR           │           
- ● ✓ 🚀 la│  P      link PR           │ conflicts 
-   ✓ bump │  za     fold              │erged · +1 
-   ■ triag│  zo/zc  open / close fold │pp/pull/77 
-          │  /      filter            │           
- ▎ WORKING│  esc    clear filter      │─────── 1  
-   … 1 wor│  q      quit              │           
+   ⠋ Expla│  v      pre-review        │/poller_s… 
+   ◌ deplo│  o      open PR           │           
+ ● ✓ 🚀 la│  y      copy PR           │ conflicts 
+   ✓ bump │  P      link PR           │erged · +1 
+   ■ triag│  za     fold              │pp/pull/77 
+   ✓ cache│  zo/zc  open / close fold │           
+   ⠋   pre│  /      filter            │           
+   ✓ tight│  esc    clear filter      │           
+   ✓   pre│  q      quit              │           
           │                           │           
- ▎ SNOOZED│  ?  close                 │─────── 2  
-   … 2 sno└───────────────────────────┘           
+ ▎ WORKING│  ?  close                 │─────── 1  
+   … 1 wor└───────────────────────────┘           
                                                   
- ▎ SETTLED ─────────────────────────────────── 3  
  ? help  j/k move  ⏎ show  n new  t pin  s snooze…

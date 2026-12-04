@@ -285,7 +285,21 @@ func exclude(repo repository, path string) error {
 		return nil
 	}
 	top, _, _ := strings.Cut(filepath.ToSlash(rel), "/")
-	pattern := "/" + top + "/"
+	return excludePattern(repo, "/"+top+"/")
+}
+
+// Exclude keeps whatever matches pattern out of git status in the
+// repository holding dir and in every worktree of it, by writing the
+// pattern to the repository's info/exclude once.
+func Exclude(ctx context.Context, git Git, dir, pattern string) error {
+	repo, err := findRepo(ctx, git, dir)
+	if err != nil {
+		return err
+	}
+	return excludePattern(repo, pattern)
+}
+
+func excludePattern(repo repository, pattern string) error {
 	file := filepath.Join(repo.gitDir, "info", "exclude")
 	existing, err := os.ReadFile(file)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {

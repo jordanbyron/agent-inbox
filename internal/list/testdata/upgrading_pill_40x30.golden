@@ -12,18 +12,18 @@
  ● ✗ nightly import                     
  ● ? sync the team calendar             
                                         
- ▎ ACTIVE ────────────────────────── 6  
+ ▎ ACTIVE ───────────────────────── 10  
    · claude                             
    ⠋ Explain why the flaky spec in spe… 
    ◌ deploy preview                     
  ● ✓ 🚀 launch …  #230 open · conflicts 
    ✓ bump dependenci…  #940 merged · +1 
    ■ tria…  github.com/acme/app/pull/77 
+   ✓ cache the avatar lookups           
+   ⠋   pre-review                       
+   ✓ tighten the rate limiter           
+   ✓   pre-review                       
                                         
- ▎ WORKING ───────────────────────── 1  
-   … 1 working                          
-                                        
- ▎ SNOOZED ───────────────────────── 2  
  ╭────────────────────────────────────╮ 
  │ ↑ Upgrading agent-inbox to v0.3.0… │ 
  ╰────────────────────────────────────╯ 

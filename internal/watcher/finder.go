@@ -10,6 +10,7 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/state"
+	"github.com/jordanbyron/agent-inbox/internal/triage"
 	"github.com/jordanbyron/agent-inbox/internal/worktree"
 )
 
@@ -39,6 +40,9 @@ type finding struct {
 	prs []state.PullRequest
 	// title is the harness's new title for a launched agent, if it has one.
 	title string
+	// review is what a reviewer said of its author's changes, if key is a
+	// reviewer that has reported.
+	review *reviewFinding
 	// gh is whether the job found gh, if it ran gh at all.
 	gh ghSeen
 }
@@ -102,9 +106,14 @@ func (f *finder) warn(ctx context.Context, msg string, args ...any) {
 	}
 }
 
-// mergeInto adds what was found to the pull requests remembered in st.
-func (fd finding) mergeInto(st *state.State) {
+// mergeInto adds what was found to what is remembered in st.
+func (fd finding) mergeInto(st *state.State, now time.Time) {
 	if fd.key != "" {
+		if _, ok := st.Records[fd.reviewed()]; ok {
+			st.EditEntry(fd.review.author, func(e *triage.Entry) {
+				e.ReportReview(fd.key, fd.review.report, now)
+			})
+		}
 		if len(fd.prs) > 0 {
 			st.MergePullRequests(fd.key, fd.prs)
 		}
@@ -129,6 +138,13 @@ func (fd finding) mergeInto(st *state.State) {
 			st.MergePullRequests(key, update)
 		}
 	}
+}
+
+func (fd finding) reviewed() string {
+	if fd.review == nil {
+		return ""
+	}
+	return fd.review.author
 }
 
 // branchJob finds the pull requests of every branch checked out in a

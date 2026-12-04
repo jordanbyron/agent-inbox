@@ -45,6 +45,7 @@ func (r *recorder) TogglePin(key string) error       { return r.record("pin " + 
 func (r *recorder) Alias(key, name string) error     { return r.record("alias " + key + " " + name) }
 func (r *recorder) Link(key, url string) error       { return r.record("link " + key + " " + url) }
 func (r *recorder) Delete(key string) error          { return r.record("delete " + key) }
+func (r *recorder) PreReview(key string) error       { return r.record("pre-review " + key) }
 func (r *recorder) New() (*exec.Cmd, error)          { return r.form, r.record("new") }
 func (r *recorder) OpenPullRequest(url string) error { return r.record("open " + url) }
 func (r *recorder) CopyPullRequest(url string) error { return r.record("copy " + url) }

@@ -10,6 +10,7 @@
       "worktree": "/src/app/.worktrees/fix-the-spec",
       "branch": "fix-the-spec",
       "parent": "a0",
+      "reviewer": true,
       "rex_session": "work",
       "began": 1790000000
     },
@@ -47,7 +48,21 @@
       ],
       "pr_health": "FAILING",
       "pr_woke_at": 1790000600,
-      "pr_nudge": "Checks are failing on https://github.com/o/r/pull/7. Find out why and fix them."
+      "pr_nudge": "Checks are failing on https://github.com/o/r/pull/7. Find out why and fix them.",
+      "review": {
+        "reviewer": "a3",
+        "started_at": 1790000720,
+        "changes": "5f2c1d0e9a8b7c6d",
+        "rounds": 1,
+        "hold": true,
+        "verdict": "findings",
+        "findings": 2,
+        "summary": "The retry never backs off.",
+        "reported_at": 1790000780,
+        "unseen": true,
+        "outdated": true,
+        "nudge": "A pre-review of your changes found 2 problems."
+      }
     },
     "a2": {}
   },

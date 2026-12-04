@@ -60,6 +60,11 @@ func (l listActions) Delete(key string) error {
 	return err
 }
 
+func (l listActions) PreReview(key string) error {
+	_, err := l.inbox.PreReview(l.ctx, Target{Key: key}, PreReviewRequest{})
+	return err
+}
+
 func (l listActions) New() (*exec.Cmd, error) {
 	return l.inbox.OpenForm(l.ctx)
 }

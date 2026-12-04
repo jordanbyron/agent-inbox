@@ -80,6 +80,38 @@ each harness writes, matched on the agent's directory and start time:
   `sqlite3 -readonly` fails to open it, and it leaves `workspace_uris` empty
   for a short conversation.
 
+## Pre-review
+
+Seen on 2026-12-03 with Rex 0.1.0-preview.25, Claude Code 2.1.336 and Codex
+0.165.0, in a throwaway session, with Claude Code as both agents.
+
+- Claude Code started with `--permission-mode plan` and a prompt that says
+  to reply with the review and not to present a plan did that: it ran `git
+  diff` and `git log` without asking, ended its turn with a text reply
+  (`stop_reason: end_turn`) and reported `done`. It showed no plan to
+  approve.
+- A reviewer was seen stopped before it took up its start prompt, with its
+  screen showing only that prompt. So a stopped reviewer is not yet one
+  that has replied, and the prompt's own example of the verdict lines must
+  not read as a verdict.
+- Claude Code writes a reply to its transcript as one `assistant` line per
+  content block (`thinking`, `text`, `tool_use`), each carrying the
+  message's `stop_reason`. A prompt is a `user` line whose `content` is a
+  string; a tool result is a `user` line whose `content` is a list.
+- Codex ends each turn in its rollout with an `event_msg` whose payload is
+  `task_complete` with `last_agent_message`, which is null when the turn
+  failed. Read from rollouts already on disk; no Codex reviewer was run.
+- Claude Code asks before it reads a file outside its working directory,
+  under `acceptEdits` too: pointed at findings kept in the state directory
+  it stopped on `approve Read: …`. It read `.agent-inbox/pre-review.md` in
+  its own worktree without asking.
+- A file matched by `.git/info/exclude` leaves `git status --porcelain`
+  empty in every worktree of the repository, and `git worktree remove`
+  removes the worktree with the file in it.
+- Not checked: agy's `--mode plan` and Cursor's `--mode ask` as a reviewer,
+  which come from their `--help` and docs, and what `rex capture` shows of
+  either's reply.
+
 ## Versions and environment
 
 - The CLI and the server it talks to can be different builds. The app's

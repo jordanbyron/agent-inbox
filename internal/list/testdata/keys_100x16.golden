@@ -1,15 +1,15 @@
  ▌ agent-inbox   ★ 1  ┌ Help · v1.4.0 ──────────────────────────────────────┐                       
                       │  j/k    move               x      settle            │                       
  ▎ PINNED ────────────│  gg/G   top / bottom       ^x     delete            │─────────────────── 1  
- ▶ ✓ release notes for│  ^d/^u  half page          o      open PR           │changes requested  app 
-       ↳ Drafted notes│  ^f/^b  page               y      copy PR           │                       
-                      │  ⇥/⇧⇥   section            P      link PR           │                       
- ▎ NEEDS YOU ─────────│  ⏎/l    show               za     fold              │─────────────────── 7  
- ● ? fix the login red│  n      new agent          zo/zc  open / close fold │1 open · ✗ checks  app 
-       ↳ Bash: rm -rf │  t      pin                /      filter            │                       
-   ✓ migrate billing t│  s      snooze             esc    clear filter      │m · #77 draft  billing 
-       ↳ Split the wor│  u      wake               q      quit              │                       
- ● ?   queue names    │  a      alias                                       │odex · 5m  queue-names 
+ ▶ ✓ release notes for│  ^d/^u  half page          v      pre-review        │changes requested  app 
+       ↳ Drafted notes│  ^f/^b  page               o      open PR           │                       
+                      │  ⇥/⇧⇥   section            y      copy PR           │                       
+ ▎ NEEDS YOU ─────────│  ⏎/l    show               P      link PR           │─────────────────── 7  
+ ● ? fix the login red│  n      new agent          za     fold              │1 open · ✗ checks  app 
+       ↳ Bash: rm -rf │  t      pin                zo/zc  open / close fold │                       
+   ✓ migrate billing t│  s      snooze             /      filter            │m · #77 draft  billing 
+       ↳ Split the wor│  u      wake               esc    clear filter      │                       
+ ● ?   queue names    │  a      alias              q      quit              │odex · 5m  queue-names 
          ↳ Which queue│                                                     │                       
    ◦   audit the old c│  ?  close                                           │losed · 1h  cron-audit 
    ⠋   port the retry └─────────────────────────────────────────────────────┘ing · 1m  retry-worker 

@@ -15,6 +15,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/cli"
 	"github.com/jordanbyron/agent-inbox/internal/config"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
+	"github.com/jordanbyron/agent-inbox/internal/prereview"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/rex/rextest"
 	"github.com/jordanbyron/agent-inbox/internal/state"
@@ -248,4 +249,39 @@ func TestTheVerbsFail(t *testing.T) {
 			require.Empty(t, out)
 		})
 	}
+}
+
+func TestPreReviewAndFindings(t *testing.T) {
+	f := newFixture(t)
+	dir := t.TempDir()
+	for _, args := range [][]string{
+		{"init", "--quiet", "--initial-branch=main"},
+		{"-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "--allow-empty", "-m", "first"},
+	} {
+		_, err := worktree.ExecGit{}.Run(t.Context(), dir, args...)
+		require.NoError(t, err)
+	}
+	f.must(t, "new", "--prompt", "fix the login", "--cwd", dir, "--session", "work", "--worktree=false")
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "login.go"), []byte("package login\n"), 0o600))
+	st, err := f.store.Read()
+	require.NoError(t, err)
+	var author string
+	for key := range st.Records {
+		author = key
+	}
+
+	out := f.must(t, "pre-review", author, "--show")
+
+	st, err = f.store.Read()
+	require.NoError(t, err)
+	reviewer := st.Entries[author].Review.Reviewer
+	require.Equal(t, "started pre-review: Fix the login ("+reviewer+")", out)
+	require.True(t, st.Records[reviewer].Reviewer)
+	require.Len(t, f.windows(t), 2)
+
+	_, err = f.run(t, "findings", author)
+	require.ErrorContains(t, err, "Fix the login has no pre-review findings")
+
+	require.NoError(t, prereview.WriteFindings(t.Context(), worktree.ExecGit{}, dir, "1. A bug.\n\nPRE-REVIEW: 1 FINDING"))
+	require.Equal(t, "1. A bug.\n\nPRE-REVIEW: 1 FINDING", f.must(t, "findings", reviewer))
 }

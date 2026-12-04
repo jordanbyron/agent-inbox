@@ -24,6 +24,9 @@ func rows(agents []sighting, st *state.State, now time.Time, foldWorking bool) m
 			row.CanSnoozePR = canSnoozePR
 			row.Parent = st.Parent(a.key)
 			row.Closed = i > 0 && !a.live() && fam.root.live()
+			if a.record.Reviewer {
+				asReviewer(&row, st.Entries[row.Parent].Review)
+			}
 			out[section] = append(out[section], row)
 		}
 	}
@@ -50,11 +53,25 @@ func snapshotRow(a sighting, r triage.Row, name string, prs []state.PullRequest)
 		PRWoke:        r.Entry.WokeFromPR(),
 		PullRequests:  headlineFirst(r.Agent, prs),
 		Launched:      a.launched,
+		Reviewer:      a.record.Reviewer,
+		Review:        snapshot.ReviewOf(r.Entry.Review),
 	}
 	if a.live() {
 		row.RexSession, row.RexWindow, row.RexBlock = a.sessionID, a.block.windowID, a.block.id
 	}
 	return row
+}
+
+// asReviewer draws a reviewer's row for its place under its author: the
+// author's name, which its tab carries, would only repeat the row above,
+// and once it has reported, what it said is its detail.
+func asReviewer(row *snapshot.Row, review triage.Review) {
+	if row.Alias == "" {
+		row.Label = "pre-review"
+	}
+	if review.Reviewer == row.Key && !review.Pending() && review.Summary != "" {
+		row.Detail = review.Summary
+	}
 }
 
 // label is what a row is called: the agent's name (its alias, harness title

@@ -39,6 +39,8 @@ func verbCommands(open inboxOpener) []*cobra.Command {
 		newAliasCommand(open),
 		newLinkCommand(open),
 		newDeleteCommand(open),
+		newPreReviewCommand(open),
+		newFindingsCommand(open),
 	}
 }
 
@@ -340,6 +342,38 @@ func newDeleteCommand(open inboxOpener) *cobra.Command {
 		return confirm(cmd, "Delete it, its worktrees and its branches? [y/N] ")
 	}
 	return cmd
+}
+
+func newPreReviewCommand(open inboxOpener) *cobra.Command {
+	var req verbs.PreReviewRequest
+	cmd := verbCommand(open, verbSpec{
+		use:   "pre-review [AGENT]",
+		short: "Start a second, read-only agent to review an agent's changes before you do",
+		run: func(ctx context.Context, inbox *verbs.Inbox, t verbs.Target, _ string) (string, error) {
+			a, err := inbox.PreReview(ctx, t, req)
+			if a.Key == "" {
+				return "", err
+			}
+			return fmt.Sprintf("started %s (%s)", a.Name, a.Key), err
+		},
+	})
+	flags := cmd.Flags()
+	flags.StringVar(&req.Harness, "harness", "", "the reviewer's harness (default: [pre_review] harness, else the agent's own)")
+	flags.StringVar(&req.Model, "model", "", "the reviewer's model, as its harness lists them")
+	flags.StringVar(&req.Effort, "effort", "", "the reviewer's effort, as its harness lists them")
+	flags.BoolVar(&req.Show, "show", false, "show the reviewer's tab")
+	return cmd
+}
+
+func newFindingsCommand(open inboxOpener) *cobra.Command {
+	return verbCommand(open, verbSpec{
+		use:   "findings [AGENT]",
+		short: "Print what the latest pre-review of an agent's changes found",
+		run: func(ctx context.Context, inbox *verbs.Inbox, t verbs.Target, _ string) (string, error) {
+			_, findings, err := inbox.Findings(ctx, t)
+			return strings.TrimRight(findings, "\n"), err
+		},
+	})
 }
 
 // confirm asks on a terminal. Anywhere else there is no one to answer, so
