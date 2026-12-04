@@ -367,7 +367,7 @@ func TestInstallLeavesAlone(t *testing.T) {
 			}
 			_, err := h.installer().Uninstall(t.Context(), false)
 			require.ErrorContains(t, err, c.why)
-			change, err := h.installer().Update(t.Context())
+			change, err := h.installer().Auto(t.Context())
 			require.NoError(t, err)
 			require.False(t, change.Changed())
 
@@ -603,7 +603,7 @@ func TestUpdate(t *testing.T) {
 				installer.Bin = c.bin(h)
 			}
 
-			change, err := installer.Update(t.Context())
+			change, err := installer.Auto(t.Context())
 			require.NoError(t, err)
 			require.Equal(t, c.want(h), h.read(h.module))
 			require.Equal(t, c.init, h.read(h.init))
@@ -619,7 +619,7 @@ func TestUpdate(t *testing.T) {
 		h.write(h.init, old)
 		h.write(h.module, luasnippet.Module(h.bin))
 
-		change, err := h.installer().Update(t.Context())
+		change, err := h.installer().Auto(t.Context())
 		require.NoError(t, err)
 		require.Equal(t, mine+luasnippet.Block+after, h.read(h.init))
 		require.Equal(t, old, h.read(change.Backup))

@@ -77,7 +77,7 @@ func (s *survey) lookForPaste() error {
 	}
 	end := s.pastedActionsEnd(start)
 	if end < 0 {
-		s.state = ByHand
+		s.state = Damaged
 		return handsOff("the agent-inbox snippet pasted at line %d has been edited, or is from a version this "+
 			"agent-inbox doesn't know, so it won't replace it. Delete it, from that line to the end of its last "+
 			"rex.action, then run `agent-inbox lua install`", start+1)

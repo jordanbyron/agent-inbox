@@ -52,7 +52,7 @@ func newWatchCommand() *cobra.Command {
 				return fmt.Errorf("finding the home directory: %w", err)
 			}
 			if cfg.RexActions {
-				go updateRexActions(ctx, srv.rex, logger)
+				go maintainRexActions(ctx, srv.rex, logger)
 			}
 			return watcher.Run(ctx, watcher.Options{
 				Rex:      srv.rex,

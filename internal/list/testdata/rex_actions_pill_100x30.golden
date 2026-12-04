@@ -24,7 +24,7 @@
        ↳ /home/dev/scratch                                                                          
    ⠋ Explain why the flaky spec in spec/poller_spec.rb times out on C…  working · 50s  claude-inbox 
        ↳ Reading spec/poller_spec.rb                                                                
-                    ╭─────────────────────────────────────────────────────────╮                     
-                    │ + Rex's init.lua has no agent-inbox actions   I install │                     
-                    ╰─────────────────────────────────────────────────────────╯                     
+   ╭───────────────────────────────────────────────────────────────────────────────────────────╮    
+   │ ✓ Rex actions installed in init.lua, old one kept as init.lua.agent-inbox.bak   I dismiss │    
+   ╰───────────────────────────────────────────────────────────────────────────────────────────╯    
  ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  o PR  x settle  za fold  / filter  q quit
