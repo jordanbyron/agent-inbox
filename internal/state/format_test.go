@@ -96,6 +96,7 @@ func TestStateFileGolden(t *testing.T) {
 		PullRequests: map[string][]state.PullRequest{"a1": {pr, {URL: "https://github.com/o/r/pull/8", Source: state.SourceBranch}}},
 		Adopted:      map[string]string{"block:review": "a1"},
 		LastDir:      "/src",
+		LastChoices:  state.Choices{Harness: "codex", Model: "gpt-6-luna", Effort: "high", Permissions: "read-only"},
 	}
 	requireEveryField(t, *st)
 	store := state.New(dir)

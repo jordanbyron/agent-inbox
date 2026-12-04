@@ -80,6 +80,7 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 		}
 	}
 	st, _ := inbox.Store.Read()
+	req = withLastChoices(st, req)
 	dir, err := filepath.Abs(cmp.Or(req.Dir, lastDir(st), "."))
 	if err != nil {
 		return newagent.Options{}, fmt.Errorf("reading the directory: %w", err)
@@ -119,14 +120,38 @@ func lastDir(st *state.State) string {
 	return st.LastDir
 }
 
-// rememberDir keeps the directory chosen in the form for the next one.
-func rememberDir(inbox *verbs.Inbox, dir string) error {
+// withLastChoices fills in what the flags left out with the harness and
+// picks last started from the form. A harness named on the command line
+// other than the last one keeps its own defaults.
+func withLastChoices(st *state.State, req verbs.StartRequest) verbs.StartRequest {
+	if st == nil || (req.Harness != "" && req.Harness != st.LastChoices.Harness) {
+		return req
+	}
+	last := st.LastChoices
+	req.Harness = cmp.Or(req.Harness, last.Harness)
+	req.Model = cmp.Or(req.Model, last.Model)
+	req.Effort = cmp.Or(req.Effort, last.Effort)
+	req.Permissions = cmp.Or(req.Permissions, last.Permissions)
+	return req
+}
+
+// remember keeps the directory, harness and picks chosen in the form for
+// the next one, all but a permission mode that bypasses asking: someone
+// who types a prompt and presses Ctrl-S without looking shouldn't get it
+// unawares.
+func remember(inbox *verbs.Inbox, result newagent.Result) error {
+	choices := state.Choices{
+		Harness: result.Harness, Model: result.Model, Effort: result.Effort, Permissions: result.Permissions,
+	}
+	if harness.Bypasses(choices.Permissions) {
+		choices.Permissions = ""
+	}
 	err := inbox.Store.Update(func(st *state.State) error {
-		st.LastDir = dir
+		st.LastDir, st.LastChoices = result.Dir, choices
 		return nil
 	})
 	if err != nil {
-		return fmt.Errorf("remembering the directory: %w", err)
+		return fmt.Errorf("remembering the form's choices: %w", err)
 	}
 	return nil
 }

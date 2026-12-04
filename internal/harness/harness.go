@@ -48,6 +48,15 @@ type Harness struct {
 	Trust FolderTrust `toml:"-"`
 }
 
+// bypassing are the permission modes that let an agent act unasked.
+var bypassing = map[string]bool{"bypassPermissions": true, "danger-full-access": true, "force": true}
+
+// Bypasses reports whether permissions lets the agent act without asking,
+// a choice the form makes the user take again each time.
+func Bypasses(permissions string) bool {
+	return bypassing[permissions]
+}
+
 // Choices are the values the form offers for each of its pickers.
 type Choices struct {
 	Model       []string `toml:"model"`

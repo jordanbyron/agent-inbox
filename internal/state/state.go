@@ -31,8 +31,19 @@ type State struct {
 	// LastDir is the directory last chosen in the new-agent form, where the
 	// form starts next time.
 	LastDir string `json:"last_dir,omitempty"`
+	// LastChoices are the harness and its picks last started from the
+	// form, which it starts on next time.
+	LastChoices Choices `json:"last_choices,omitzero"`
 
 	extra unknown.Fields
+}
+
+// Choices are the form's picks for a harness, "" where it offers none.
+type Choices struct {
+	Harness     string `json:"harness"`
+	Model       string `json:"model,omitempty"`
+	Effort      string `json:"effort,omitempty"`
+	Permissions string `json:"permissions,omitempty"`
 }
 
 func emptyState() *State {

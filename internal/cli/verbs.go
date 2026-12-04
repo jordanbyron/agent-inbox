@@ -210,7 +210,7 @@ func start(cmd *cobra.Command, inbox *verbs.Inbox, req verbs.StartRequest) (verb
 // startFromForm starts what the form chose. Its Agent has no Key when
 // nothing started.
 func startFromForm(cmd *cobra.Command, inbox *verbs.Inbox, result newagent.Result, flags verbs.StartRequest) (verbs.Agent, error) {
-	if err := rememberDir(inbox, result.Dir); err != nil {
+	if err := remember(inbox, result); err != nil {
 		return verbs.Agent{}, err
 	}
 	// A root left untrusted only means the harness asks again, so the
