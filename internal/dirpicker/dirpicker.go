@@ -221,7 +221,7 @@ func (p Picker) typed() string {
 }
 
 func (p Picker) showRecents() bool {
-	return len(p.liveRecents) > 0 && p.text.String() == p.opened
+	return p.text.String() == p.opened
 }
 
 // place splits the text into the directory listed and the fragment of a
@@ -245,22 +245,40 @@ func (p Picker) place() (dir, fragment string, ok bool) {
 	return listed, first, true
 }
 
+// rows lead with . to keep the directory, then the recent ones, then the
+// directory's own. A name typed instead matches the recent directories
+// as well as the directory's own, the recent ones first.
 func (p Picker) rows() []row {
+	dir, fragment, listed := p.place()
+	listed = listed && p.listing.err == nil
 	var out []row
-	if p.showRecents() {
-		for _, e := range p.liveRecents {
-			out = append(out, row{entry: e, recent: true})
-		}
-	}
-	dir, fragment, ok := p.place()
-	if !ok || p.listing.err != nil {
-		return out
-	}
-	if fragment == "" {
+	if listed && fragment == "" {
 		out = append(out, row{name: ".", path: dir, repo: p.listing.repo, here: true})
 	}
-	for _, e := range match(p.listing.entries, fragment) {
-		out = append(out, row{entry: e})
+	for _, e := range p.recentRows(fragment) {
+		out = append(out, row{entry: e, recent: true})
+	}
+	if listed {
+		for _, e := range match(p.listing.entries, fragment) {
+			out = append(out, row{entry: e})
+		}
+	}
+	return out
+}
+
+// recentRows are the recent directories offered for the text: all of
+// them as the picker opens, those whose name matches a fragment after.
+// The directory the picker opened on is the . row, so it is left out.
+func (p Picker) recentRows(fragment string) []entry {
+	var out []entry
+	for _, e := range p.liveRecents {
+		switch {
+		case len(out) == maxRecents || e.path == p.chosen:
+		case p.showRecents():
+			out = append(out, e)
+		case fragment != "" && fragment != "." && len(match([]entry{{name: filepath.Base(e.path)}}, fragment)) > 0:
+			out = append(out, e)
+		}
 	}
 	return out
 }
@@ -271,8 +289,10 @@ func (p Picker) highlight() int {
 	if p.pick >= 0 {
 		return min(p.pick, len(rows)-1)
 	}
+	// Until the listing arrives the recents stand alone, and Enter waits
+	// for . rather than take one of them.
 	for i, r := range rows {
-		if !r.recent {
+		if !r.recent || !p.showRecents() {
 			return i
 		}
 	}

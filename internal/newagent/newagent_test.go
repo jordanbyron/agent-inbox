@@ -262,7 +262,7 @@ func TestDirectoryPicker(t *testing.T) {
 	})
 
 	t.Run("Enter on a recent takes it", func(t *testing.T) {
-		s := newScreen(t, 100, 30, recents).typing("do it").press("tab", "tab", "tab", "enter", "up", "enter")
+		s := newScreen(t, 100, 30, recents).typing("do it").press("tab", "tab", "tab", "enter", "down", "down", "enter")
 		s.press("ctrl+s")
 		require.Equal(t, filepath.Join(s.home, "notes"), s.result().Dir)
 	})
