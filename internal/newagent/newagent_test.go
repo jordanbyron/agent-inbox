@@ -297,6 +297,12 @@ func TestDirectoryPicker(t *testing.T) {
 		s := newScreen(t, 100, 30).to("Directory").press("enter", "ctrl+c")
 		require.True(t, s.quit)
 	})
+
+	t.Run("Ctrl-C asks first from the picker with a prompt to lose", func(t *testing.T) {
+		s := newScreen(t, 100, 30).typing("do it").to("Directory").press("enter", "ctrl+c")
+		require.False(t, s.quit)
+		require.Contains(t, s.frame(), "Discard this prompt? (y/n)")
+	})
 }
 
 func TestStartRefusesAnEmptyPrompt(t *testing.T) {
@@ -347,11 +353,6 @@ func TestEscape(t *testing.T) {
 		require.True(t, s.quit)
 		_, ok := s.model.Submitted()
 		require.False(t, ok)
-	})
-
-	t.Run("Ctrl-C cancels without asking", func(t *testing.T) {
-		s := newScreen(t, 100, 30).typing("h").press("ctrl+c")
-		require.True(t, s.quit)
 	})
 }
 
@@ -684,4 +685,22 @@ func TestStartAsksNothingWhenTrustIsNotNeeded(t *testing.T) {
 			require.Empty(t, s.result().TrustRoot)
 		})
 	}
+}
+
+func TestCtrlCAsksBeforeDiscardingAPrompt(t *testing.T) {
+	t.Run("quits at once with nothing typed", func(t *testing.T) {
+		require.True(t, newScreen(t, 100, 30).press("ctrl+c").quit)
+	})
+
+	t.Run("asks as Esc does once there is a prompt", func(t *testing.T) {
+		s := newScreen(t, 100, 30).typing("a long thought").press("ctrl+c")
+		require.False(t, s.quit)
+		require.Contains(t, s.frame(), "Discard this prompt? (y/n)")
+		s.press("n")
+		require.Equal(t, "Prompt", s.focusedLabel())
+	})
+
+	t.Run("a second Ctrl-C quits", func(t *testing.T) {
+		require.True(t, newScreen(t, 100, 30).typing("x").press("ctrl+c", "ctrl+c").quit)
+	})
 }

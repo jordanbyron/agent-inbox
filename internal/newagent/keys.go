@@ -27,7 +27,7 @@ func (m *Model) press(msg tea.KeyPressMsg) tea.Cmd {
 	m.problem = ""
 	if m.dir.IsOpen() {
 		if key == "ctrl+c" {
-			return tea.Quit
+			return m.cancel()
 		}
 		m.dir.Press(key, msg.Text)
 		return nil
@@ -49,13 +49,8 @@ func (m *Model) perform(key string, msg tea.KeyPressMsg) tea.Cmd {
 		return m.submit(false)
 	case "ctrl+o":
 		return m.submit(true)
-	case "ctrl+c":
-		return tea.Quit
-	case "esc":
-		if m.prompt.Empty() {
-			return tea.Quit
-		}
-		m.confirmDiscard = true
+	case "ctrl+c", "esc":
+		return m.cancel()
 	// Option-s arrives as alt+s, a slip for Ctrl-S worth naming.
 	case "alt+s":
 		m.problem = "that's option-s — ctrl-s starts it"
@@ -124,9 +119,19 @@ func (m *Model) move(delta int) {
 	m.focus = fields[((i+delta)%len(fields)+len(fields))%len(fields)]
 }
 
+// cancel closes the form, asking first when that would lose a prompt.
+func (m *Model) cancel() tea.Cmd {
+	if m.prompt.Empty() {
+		return tea.Quit
+	}
+	m.dir.Close()
+	m.confirmDiscard = true
+	return nil
+}
+
 func (m *Model) pressConfirm(key string) tea.Cmd {
 	switch key {
-	case "y":
+	case "y", "ctrl+c":
 		return tea.Quit
 	case "n", "q", "esc":
 		m.confirmDiscard = false

@@ -209,6 +209,11 @@ func (p *Picker) show() {
 	p.opened = p.text.String()
 }
 
+// Close closes the picker on the directory it had, as Esc does.
+func (p *Picker) Close() {
+	p.close()
+}
+
 func (p *Picker) close() {
 	p.open, p.requested, p.listing = false, "", listed{}
 }
