@@ -7,6 +7,7 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 	"github.com/jordanbyron/agent-inbox/internal/unixtime"
+	"github.com/jordanbyron/agent-inbox/internal/unknown"
 )
 
 // Version is the format of state.json this build writes. Store.Read also
@@ -30,6 +31,8 @@ type State struct {
 	// LastDir is the directory last chosen in the new-agent form, where the
 	// form starts next time.
 	LastDir string `json:"last_dir,omitempty"`
+
+	extra unknown.Fields
 }
 
 func emptyState() *State {
@@ -58,6 +61,18 @@ type stateFile struct {
 	State
 }
 
+func (f *stateFile) UnmarshalJSON(data []byte) error {
+	type plain stateFile
+	extra, err := unknown.Unmarshal(data, (*plain)(f))
+	f.extra = extra
+	return err
+}
+
+func (f stateFile) MarshalJSON() ([]byte, error) {
+	type plain stateFile
+	return unknown.Marshal(plain(f), f.extra)
+}
+
 // Record is what agent-inbox remembers about an agent it launched.
 type Record struct {
 	Harness string `json:"harness"`
@@ -78,6 +93,23 @@ type Record struct {
 	Parent     string        `json:"parent,omitempty"`
 	RexSession string        `json:"rex_session"`
 	Began      unixtime.Time `json:"began,omitzero"`
+
+	extra unknown.Fields
+}
+
+// UnmarshalJSON reads a Record, keeping the fields it does not know.
+func (r *Record) UnmarshalJSON(data []byte) error {
+	type plain Record
+	extra, err := unknown.Unmarshal(data, (*plain)(r))
+	r.extra = extra
+	return err
+}
+
+// MarshalJSON writes a Record with the fields it was read with but does not
+// know.
+func (r Record) MarshalJSON() ([]byte, error) {
+	type plain Record
+	return unknown.Marshal(plain(r), r.extra)
 }
 
 // Label is what the agent is called: the harness's title once it has one,
@@ -126,6 +158,23 @@ type PullRequest struct {
 	// or gh has not said when.
 	ResolvedAt unixtime.Time `json:"resolved_at,omitzero"`
 	Source     Source        `json:"source"`
+
+	extra unknown.Fields
+}
+
+// UnmarshalJSON reads a PullRequest, keeping the fields it does not know.
+func (pr *PullRequest) UnmarshalJSON(data []byte) error {
+	type plain PullRequest
+	extra, err := unknown.Unmarshal(data, (*plain)(pr))
+	pr.extra = extra
+	return err
+}
+
+// MarshalJSON writes a PullRequest with the fields it was read with but does
+// not know.
+func (pr PullRequest) MarshalJSON() ([]byte, error) {
+	type plain PullRequest
+	return unknown.Marshal(plain(pr), pr.extra)
 }
 
 // Open reports whether gh has described the pull request as open or draft.

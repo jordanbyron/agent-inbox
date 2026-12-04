@@ -1,11 +1,11 @@
 package triage
 
 import (
-	"encoding/json"
 	"slices"
 	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/unixtime"
+	"github.com/jordanbyron/agent-inbox/internal/unknown"
 )
 
 // Entry is what the inbox remembers about one agent between observations.
@@ -41,10 +41,13 @@ type Entry struct {
 	// PRNudge says what woke an until-pr snooze. The watcher types it into
 	// the agent's prompt, without sending it, once the agent waits there.
 	PRNudge string `json:"pr_nudge,omitempty"`
+
+	extra unknown.Fields
 }
 
-// UnmarshalJSON reads Entry and upgrades pre-Snooze v2 state files that stored
-// top-level wake_at or until_woken keys.
+// UnmarshalJSON reads Entry, keeping the fields it does not know, and
+// upgrades pre-Snooze v2 state files that stored top-level wake_at or
+// until_woken keys.
 func (e *Entry) UnmarshalJSON(data []byte) error {
 	type alias Entry
 	var raw struct {
@@ -52,10 +55,14 @@ func (e *Entry) UnmarshalJSON(data []byte) error {
 		WakeAt     unixtime.Time `json:"wake_at"`
 		UntilWoken bool          `json:"until_woken"`
 	}
-	if err := json.Unmarshal(data, &raw); err != nil {
+	extra, err := unknown.Unmarshal(data, &raw)
+	if err != nil {
 		return err
 	}
+	// Format version 1's pr, which state moves to its pull requests.
+	delete(extra, "pr")
 	*e = Entry(raw.alias)
+	e.extra = extra
 	if e.Snooze.IsZero() {
 		switch {
 		case raw.UntilWoken:
@@ -65,6 +72,13 @@ func (e *Entry) UnmarshalJSON(data []byte) error {
 		}
 	}
 	return nil
+}
+
+// MarshalJSON writes an Entry with the fields it was read with but does not
+// know.
+func (e Entry) MarshalJSON() ([]byte, error) {
+	type plain Entry
+	return unknown.Marshal(plain(e), e.extra)
 }
 
 // Observe records what the agent is doing now: a change of status or of
@@ -130,6 +144,7 @@ func (e *Entry) ObservePRs(prs []PullRequest, now time.Time) {
 			return
 		}
 		next := BaselineOf(pr)
+		next.extra = base.extra
 		if base.ReviewActivityAt.After(next.ReviewActivityAt.Time) {
 			next.ReviewActivityAt = base.ReviewActivityAt
 		}

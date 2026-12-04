@@ -21,6 +21,9 @@ func requireEveryField(t *testing.T, v any) {
 	t.Helper()
 	val := reflect.ValueOf(v)
 	for i := range val.NumField() {
+		if !val.Type().Field(i).IsExported() {
+			continue
+		}
 		require.False(t, val.Field(i).IsZero(), "%s.%s is unset", val.Type().Name(), val.Type().Field(i).Name)
 	}
 }
