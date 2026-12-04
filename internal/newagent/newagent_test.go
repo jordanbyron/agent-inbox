@@ -571,7 +571,7 @@ func TestSlashMenu(t *testing.T) {
 		s.press("left", "left")
 		require.NotEmpty(t, s.lineWith("unslop does things"))
 		s.press("tab", "ctrl+s")
-		require.Equal(t, "/unslop  x", s.result().Prompt, "Ctrl-U kills back to the start")
+		require.Equal(t, "first do\n/unslop  x", s.result().Prompt, "Ctrl-U kills back to the start of the line")
 	})
 
 	t.Run("keeps the pick in view and counts the rest on the last row", func(t *testing.T) {

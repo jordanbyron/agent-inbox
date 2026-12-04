@@ -67,6 +67,19 @@ func TestEditing(t *testing.T) {
 		{"Ctrl-U kills to the start", "keep this", func(b *editor.Buffer) {
 			press(b, "left", "left", "ctrl+u")
 		}, "is"},
+		{"Ctrl-U kills to the start of the line only", "one\ntwo three", func(b *editor.Buffer) {
+			press(b, "left", "ctrl+u")
+		}, "one\ne"},
+		{"Ctrl-K kills to the end of the line only", "one two\nthree", func(b *editor.Buffer) {
+			press(b, "ctrl+a", "left", "ctrl+a", "right", "right", "right", "right", "ctrl+k")
+		}, "one \nthree"},
+		{"Ctrl-A and Ctrl-E go to either end of the line", "one\ntwo\nthree", func(b *editor.Buffer) {
+			press(b, repeat("left", 6)...)
+			press(b, "ctrl+a")
+			typing(b, "<")
+			press(b, "ctrl+e")
+			typing(b, ">")
+		}, "one\n<two>\nthree"},
 		{"keeps whole emoji together", "a👍b", func(b *editor.Buffer) { press(b, "left", "backspace") }, "ab"},
 		{"keeps a flag together", "a🇨🇦b", func(b *editor.Buffer) { press(b, "left", "backspace") }, "ab"},
 		{"ignores keys it has no use for", "", func(b *editor.Buffer) {
@@ -184,7 +197,7 @@ func TestUpAndDown(t *testing.T) {
 		{"up stops at the end of a shorter row", "ab\nefgh", []string{"up"}, true, "ab[ ]"},
 		{"up from the first row reports false", "abcd", []string{"up"}, false, "abcd[ ]"},
 		{"down from the last row reports false", "abcd\nef", []string{"down"}, false, "ef[ ]"},
-		{"down keeps the column", "abcd\nefgh", []string{"home", "right", "down"}, true, "e[f]gh"},
+		{"down keeps the column", "abcd\nefgh", []string{"up", "home", "right", "down"}, true, "e[f]gh"},
 		{"up into a wrapped row stays on it", "hello world", []string{"up"}, true, "hello[ ]"},
 	}
 	for _, tc := range cases {

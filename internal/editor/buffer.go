@@ -212,18 +212,22 @@ func (b *Buffer) Press(key, text string) bool {
 		b.cursor = max(b.cursor-1, 0)
 	case "right":
 		b.cursor = min(b.cursor+1, len(b.cells))
+	// The line keys keep to the line the cursor is on, as in a shell's
+	// multi-line editor, so Ctrl-U at the end of a long prompt takes only
+	// its last line.
 	case "home", "ctrl+a":
-		b.cursor = 0
+		b.cursor = b.lineStart()
 	case "end", "ctrl+e":
-		b.cursor = len(b.cells)
+		b.cursor = b.lineEnd()
 	case "backspace", "ctrl+h":
 		b.delete(b.cursor-1, 1)
 	case "delete":
 		b.delete(b.cursor, 1)
 	case "ctrl+u":
-		b.delete(0, b.cursor)
+		start := b.lineStart()
+		b.delete(start, b.cursor-start)
 	case "ctrl+k":
-		b.delete(b.cursor, len(b.cells)-b.cursor)
+		b.delete(b.cursor, b.lineEnd()-b.cursor)
 	case "ctrl+w":
 		b.deleteWord()
 	default:
@@ -233,6 +237,24 @@ func (b *Buffer) Press(key, text string) bool {
 		b.Insert(text)
 	}
 	return true
+}
+
+// lineStart is where the line holding the cursor starts.
+func (b *Buffer) lineStart() int {
+	at := b.cursor
+	for at > 0 && b.cells[at-1].text != "\n" {
+		at--
+	}
+	return at
+}
+
+// lineEnd is where the line holding the cursor ends, before its newline.
+func (b *Buffer) lineEnd() int {
+	at := b.cursor
+	for at < len(b.cells) && b.cells[at].text != "\n" {
+		at++
+	}
+	return at
 }
 
 func printable(text string) bool {
