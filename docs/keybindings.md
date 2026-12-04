@@ -45,8 +45,19 @@ shows only these ages, at the right edge.
 
 ## The new-agent form
 
-`n` in the list, or `agent-inbox new`. The fields go prompt, Directory, then
-Harness, Name, Rex session, Model, Effort, Permissions, Worktree and Start.
+`n` in the list, or `agent-inbox new`. Under the prompt, one sentence says
+what Start will do, each pick in it a field you can land on:
+
+> In ~/code/app, start ✳ claude opus · high effort as “Fix it” in this
+> session, with default permissions, on a new worktree fix.
+
+The fields go prompt, Directory, the runner (harness, model and effort),
+Name, Rex session, Permissions, Worktree and Start, the ones changed most
+first. A pick is dim at its default and bright once changed; the focused one
+is drawn reversed, which shows without color too. The row under the sentence
+holds the focused field's choices. On a narrow terminal the sentence says
+less: "here" for this session, no branch, and default permissions left out
+until you land on them.
 
 | Key | Action |
 |---|---|
@@ -54,8 +65,8 @@ Harness, Name, Rex session, Model, Effort, Permissions, Worktree and Start.
 | `Ctrl-O` | start it and show its tab |
 | `Tab` `Shift+Tab` | next / previous field |
 | `↓` `↑` | next / previous field; in the prompt, move between its rows (`↑` on the first row stays put) |
-| `←` `→` `h` `l` `Space` | change a choice |
-| `Enter` | a newline in the prompt; open the picker on Directory; next field elsewhere |
+| `←` `→` `h` `l` `Space` | change a choice; on Directory and the runner, step through recent ones |
+| `Enter` | a newline in the prompt; open the picker on Directory or the drawer on the runner; next field elsewhere |
 | `Esc` `Ctrl-C` | close the form, asking first when there is a prompt to lose |
 | `Ctrl-V` | paste an image from the clipboard into the prompt |
 
@@ -73,8 +84,20 @@ directory. Typing a name matches the recent directories as well as the ones
 here, recent first. `→` or `Tab` goes into a directory, `←` or `Backspace`
 after a `/` goes up, and `Esc` closes the picker as it was.
 
+The runner is a harness with its model and effort, chosen as one since a
+model belongs to a harness. `←` `→` on it step through the combinations
+started before, most recent first, then each harness's default. `Enter`
+opens a drawer with a column each, on the model: `←` `→` move between the
+columns, `↑` `↓` change the one you are on, and changing harness keeps the
+model and effort only where the new harness offers them. `Enter` or `Esc`
+closes it, `Tab` closes it and moves on, and `Ctrl-S` starts from it. So the
+usual start is: type the prompt, `Tab` `→` to a recent directory, `Tab` `→` to
+a recent runner, `Ctrl-S`.
+
 The Worktree row names the branch a worktree will be made on. The form
 starts on the directory, harness and picks last started from it, except a
 permission mode that skips asking (`bypassPermissions`, `danger-full-access`,
 `force`), which goes back to the default each time. If the agent fails to
-start, the form comes back as you left it with the error at the bottom.
+start, the form comes back as you left it with the error under the sentence.
+When Start refuses a field, the ✗ and the reason sit under that field's
+token.
