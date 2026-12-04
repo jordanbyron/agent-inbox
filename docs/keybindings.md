@@ -48,7 +48,7 @@ shows only these ages, at the right edge.
 `n` in the list, or `agent-inbox new`. Under the prompt, one sentence says
 what Start will do, each pick in it a field you can land on:
 
-> In ~/code/app, start ✳ claude opus · high effort as “Fix it” in this
+> In ~/code/app, start ✳ claude opus 5.5 · high effort as “Fix it” in this
 > session, with default permissions, on a new worktree fix.
 
 The fields go prompt, Directory, the runner (harness, model and effort),
@@ -85,7 +85,15 @@ here, recent first. `→` or `Tab` goes into a directory, `←` or `Backspace`
 after a `/` goes up, and `Esc` closes the picker as it was.
 
 The runner is a harness with its model and effort, chosen as one since a
-model belongs to a harness. `←` `→` on it step through the combinations
+model belongs to a harness. At their default the model and effort are named
+by what the harness will really start on, dim, and the drawer reads
+`default (opus 5.5)`. For Claude Code that comes from `ANTHROPIC_MODEL`, the
+`model` and `modelSettings` in its managed, project and user settings, and
+`CLAUDE_CODE_EFFORT_LEVEL`; for Codex from `model` and `model_reasoning_effort`
+in `~/.codex/config.toml`. An alias such as `opus` shows the version the
+newest agent started on it ran as, read from its Claude Code transcript, and
+stays bare until there is one. What can't be told reads "default model" or
+"default effort". `←` `→` on it step through the combinations
 started before, most recent first, then each harness's default. `Enter`
 opens a drawer with a column each, on the model: `←` `→` move between the
 columns, `↑` `↓` change the one you are on, and changing harness keeps the

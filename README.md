@@ -66,6 +66,8 @@ app     = "my-agent"        # the app its OSC 7501 status names
 start   = ["my-agent", "--", "{prompt}"]
 resume  = ["my-agent", "--resume", "{session_id}"]
 mention = "@{path}"
+default_model  = "big"      # what it starts on with no --model, for the form
+default_effort = "high"     # to name; claude and codex are read from their settings
 ```
 
 The new-agent form only lists harnesses whose `start` program is on `PATH`.
