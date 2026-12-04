@@ -275,6 +275,14 @@ func (c *choice) label(i int) string {
 	return c.values[i]
 }
 
+// choose picks value when it is offered, and leaves the pick alone when
+// it is not.
+func (c *choice) choose(value string) {
+	if i := slices.Index(c.values, value); i >= 0 {
+		c.pick = i
+	}
+}
+
 func (c *choice) step(delta int) {
 	if n := len(c.values); n > 0 {
 		c.pick = ((c.pick+delta)%n + n) % n

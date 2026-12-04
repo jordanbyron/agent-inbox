@@ -704,3 +704,18 @@ func TestCtrlCAsksBeforeDiscardingAPrompt(t *testing.T) {
 		require.True(t, newScreen(t, 100, 30).typing("x").press("ctrl+c", "ctrl+c").quit)
 	})
 }
+
+func TestAgainFillsTheFormInAsItWas(t *testing.T) {
+	again := newagent.Result{
+		Prompt: "fix it\nand test it", Harness: "codex", Name: "fixer",
+		Session: "s2", Model: "gpt-6-luna", Effort: "high", Permissions: "default", Worktree: false,
+	}
+	s := newScreen(t, 100, 30, func(s *screen) {
+		again.Dir = filepath.Join(s.home, "code", "site")
+		s.opts.Again, s.opts.Problem = &again, "creating a worktree: git fetch --quiet origin: exit status 128"
+	})
+	require.Contains(t, s.footer(), "exit status 128")
+	require.Equal(t, "Prompt", s.focusedLabel())
+	s.press("ctrl+s")
+	require.Equal(t, again, s.result())
+}

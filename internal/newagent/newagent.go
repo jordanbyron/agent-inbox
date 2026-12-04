@@ -61,6 +61,11 @@ type Options struct {
 	// Output is where the form draws, stdout when nil. A caller that prints
 	// to stdout itself draws the form somewhere else.
 	Output io.Writer
+	// Again is what the user chose last time, to choose again after the
+	// agent failed to start; Problem says why it failed. Dir is taken
+	// from Again in place of Dir.
+	Again   *Result
+	Problem string
 }
 
 // Result is what the user chose.
@@ -201,7 +206,27 @@ func New(opts Options) Model {
 	}
 	m.chooseHarness()
 	m.refresh()
+	if opts.Again != nil {
+		m.again(*opts.Again)
+	}
+	m.problem = opts.Problem
 	return m
+}
+
+// again fills the form in as the user had it. An attachment comes back as
+// the text the harness was to read for it, which it still reads the same.
+func (m *Model) again(r Result) {
+	m.prompt, m.name = editor.New(r.Prompt), editor.New(r.Name)
+	m.dir = dirpicker.New(r.Dir, m.opts.Home, m.opts.RecentDirs, m.opts.DirFS)
+	m.choices[fieldHarness].choose(r.Harness)
+	m.chooseHarness()
+	for key, value := range map[fieldKey]string{
+		fieldSession: r.Session, fieldModel: r.Model, fieldEffort: r.Effort, fieldPermissions: r.Permissions,
+	} {
+		m.choices[key].choose(value)
+	}
+	m.refresh()
+	m.choices[fieldWorktree].pick = boolIndex(r.Worktree)
 }
 
 func sessionChoice(sessions []Session, current string) *choice {

@@ -139,7 +139,8 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 				}
 			}
 			if req.Prompt != "" {
-				return start(cmd, inbox, req)
+				_, err := start(cmd, inbox, req)
+				return err
 			}
 			if !cmd.Flags().Changed("cwd") {
 				req.Dir = ""
@@ -148,21 +149,23 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			result, ok, err := newagent.Run(cmd.Context(), opts)
-			if err != nil || !ok {
-				return err
+			for {
+				result, ok, err := newagent.Run(cmd.Context(), opts)
+				if err != nil || !ok {
+					return err
+				}
+				a, err := startFromForm(cmd, inbox, result, req)
+				switch {
+				case err == nil:
+					return nil
+				case a.Key != "":
+					holdOnError(cmd, in, err)
+					return err
+				}
+				// Nothing started, so the form comes back as it was, to fix
+				// what failed and try again.
+				opts.Again, opts.Problem = &result, err.Error()
 			}
-			err = rememberDir(inbox, result.Dir)
-			if err == nil {
-				// A root left untrusted only means the harness asks again, so the
-				// agent starts anyway.
-				err = errors.Join(trustRoot(inbox, result), start(cmd, inbox, fromForm(result, req)))
-			}
-			if err != nil {
-				holdOnError(cmd, in, err)
-				return err
-			}
-			return nil
 		},
 	}
 	flags := cmd.Flags()
@@ -179,12 +182,25 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 	return cmd
 }
 
-func start(cmd *cobra.Command, inbox *verbs.Inbox, req verbs.StartRequest) error {
+func start(cmd *cobra.Command, inbox *verbs.Inbox, req verbs.StartRequest) (verbs.Agent, error) {
 	a, err := inbox.Start(cmd.Context(), req)
 	if a.Key != "" {
 		say(cmd, "started %s (%s)", a.Name, a.Key)
 	}
-	return err
+	return a, err
+}
+
+// startFromForm starts what the form chose. Its Agent has no Key when
+// nothing started.
+func startFromForm(cmd *cobra.Command, inbox *verbs.Inbox, result newagent.Result, flags verbs.StartRequest) (verbs.Agent, error) {
+	if err := rememberDir(inbox, result.Dir); err != nil {
+		return verbs.Agent{}, err
+	}
+	// A root left untrusted only means the harness asks again, so the
+	// agent starts anyway.
+	trustErr := trustRoot(inbox, result)
+	a, err := start(cmd, inbox, fromForm(result, flags))
+	return a, errors.Join(trustErr, err)
 }
 
 func newOpenCommand(open inboxOpener) *cobra.Command {
