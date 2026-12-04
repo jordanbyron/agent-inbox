@@ -1,0 +1,16 @@
+ ▌ New agent                                      
+ ╭✗ Prompt ─────────────────────────────────────╮ 
+ │  What should this agent do?                  │ 
+ │                                              │ 
+ │                                              │ 
+ ╰──────────────────────────────────────────────╯ 
+   Directory    ~/code/app                        
+   Harness      claude                            
+   Name         Agent                             
+   Rex session  work                              
+   Model        default                           
+   Effort       default                           
+   Permissions  default                           
+   Worktree     yes  on branch agent              
+   [ Start ]  ^S                                  
+ ✗ a prompt is required                           

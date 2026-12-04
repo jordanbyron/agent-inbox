@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/jordanbyron/agent-inbox/internal/editor"
 	"github.com/jordanbyron/agent-inbox/internal/theme"
@@ -117,7 +118,10 @@ func (m Model) promptBox(rows int) []string {
 	focused := m.focus == fieldPrompt
 	// The box is the form's one frame, so it lights only while it has focus.
 	edge := theme.Faint
-	if focused {
+	switch {
+	case focused && m.invalid:
+		edge = theme.Red
+	case focused:
 		edge = theme.Cyan
 	}
 	inner := m.promptWidth()
@@ -133,7 +137,10 @@ func (m Model) promptBox(rows int) []string {
 		}
 	}
 	marker, label := edge.Render("─"), theme.Dim(" Prompt ")
-	if focused {
+	switch {
+	case focused && m.invalid:
+		marker, label = theme.Red.Bold(true).Render("✗"), theme.Red.Bold(true).Render(" Prompt ")
+	case focused:
 		marker, label = markerStyle.Render("▶"), theme.Plain.Bold(true).Render(" Prompt ")
 	}
 	more := ""
@@ -200,10 +207,15 @@ func (m Model) fieldLine(key fieldKey) string {
 	}
 	focused := m.focus == key
 	marker, label := " ", theme.Dim(theme.Pad(fieldLabels[key], labelWidth))
-	if focused {
+	value := m.fieldValue(key, max(m.width-valueColumn-1, 1))
+	switch {
+	case focused && m.invalid:
+		marker, label = theme.Red.Bold(true).Render("✗"), theme.Red.Bold(true).Render(theme.Pad(fieldLabels[key], labelWidth))
+		value = theme.Red.Render(ansi.Strip(value))
+	case focused:
 		marker, label = markerStyle.Render("▶"), theme.Plain.Bold(true).Render(theme.Pad(fieldLabels[key], labelWidth))
 	}
-	return " " + marker + " " + label + " " + m.fieldValue(key, max(m.width-valueColumn-1, 1))
+	return " " + marker + " " + label + " " + value
 }
 
 // startButton keeps its brackets in both states, so it reads as a button
@@ -319,7 +331,7 @@ func (m Model) footer() string {
 	case m.confirmTrust != "":
 		text = m.hints("y", "trust & start", "n", "start without", "esc", "keep editing")
 	case m.problem != "":
-		text = theme.Red.Render(m.problem)
+		text = theme.Red.Bold(true).Render("✗ ") + theme.Red.Render(m.problem)
 	case m.dir.IsOpen():
 		text = m.hints(m.dir.Hints()...)
 	case len(m.menu()) > 0:

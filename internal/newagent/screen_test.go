@@ -193,9 +193,12 @@ func (s *screen) footer() string {
 }
 
 func (s *screen) focusedLabel() string {
+	// A field Start refused is marked ✗ in place of ▶.
 	for _, l := range s.lines() {
-		if _, rest, ok := strings.Cut(l, "▶"); ok {
-			return strings.Fields(strings.TrimLeft(rest, " ["))[0]
+		for _, marker := range []string{"▶", "✗"} {
+			if _, rest, ok := strings.Cut(l, marker); ok {
+				return strings.Fields(strings.TrimLeft(rest, " ["))[0]
+			}
 		}
 	}
 	return ""

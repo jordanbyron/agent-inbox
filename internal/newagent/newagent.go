@@ -172,7 +172,10 @@ type Model struct {
 	dismissed    string
 	hasDismissed bool
 
-	problem        string
+	problem string
+	// invalid says the problem is with the focused field, which Start
+	// refused, so the field shows it as well as the footer.
+	invalid        bool
 	confirmDiscard bool
 	// confirmTrust is the untrusted repository root asked about on Start,
 	// with the result waiting in result until the user answers.
@@ -382,10 +385,10 @@ func (m *Model) submit(showTab bool) tea.Cmd {
 	}
 	switch {
 	case r.Prompt == "":
-		m.problem, m.focus = "a prompt is required", fieldPrompt
+		m.problem, m.focus, m.invalid = "a prompt is required", fieldPrompt, true
 		return nil
 	case !isDir(r.Dir):
-		m.problem, m.focus = "no such directory: "+r.Dir, fieldDir
+		m.problem, m.focus, m.invalid = "no such directory: "+r.Dir, fieldDir, true
 		return nil
 	}
 	if r.Worktree && m.opts.UntrustedRoot != nil {
