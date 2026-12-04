@@ -139,6 +139,9 @@ type Record struct {
 	// watcher keeps up to date. It is empty until the harness gives one.
 	Title string `json:"title,omitempty"`
 	Dir   string `json:"dir"`
+	// Model is the model it was started on as the form or --model named
+	// it: "default", an alias such as "opus", or a full id.
+	Model string `json:"model,omitempty"`
 	// Worktree and Branch are empty for an agent started without a worktree.
 	Worktree string `json:"worktree,omitempty"`
 	Branch   string `json:"branch,omitempty"`

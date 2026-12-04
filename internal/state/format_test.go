@@ -36,6 +36,7 @@ func TestStateFileGolden(t *testing.T) {
 		Name:       "fix <the> & spec",
 		Title:      "Fix the flaky billing spec",
 		Dir:        "/src/app",
+		Model:      "opus",
 		Worktree:   "/src/app/.worktrees/fix-the-spec",
 		Branch:     "fix-the-spec",
 		Parent:     "a0",

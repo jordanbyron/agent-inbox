@@ -7,6 +7,7 @@
       "name": "fix \u003cthe\u003e \u0026 spec",
       "title": "Fix the flaky billing spec",
       "dir": "/src/app",
+      "model": "opus",
       "worktree": "/src/app/.worktrees/fix-the-spec",
       "branch": "fix-the-spec",
       "parent": "a0",

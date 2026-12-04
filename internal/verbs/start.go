@@ -67,6 +67,7 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 		Harness:    r.Name,
 		Name:       req.Name,
 		Dir:        dir,
+		Model:      req.Model,
 		Parent:     parent,
 		RexSession: sessionID,
 		Began:      unixtime.At(in.Now()),

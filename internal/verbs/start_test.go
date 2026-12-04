@@ -56,6 +56,7 @@ func TestStartInAWorktree(t *testing.T) {
 		SessionID:  rec.SessionID,
 		Name:       "Fix the login page",
 		Dir:        path,
+		Model:      "opus",
 		Worktree:   path,
 		Branch:     "fix-login-page",
 		RexSession: w.session,
