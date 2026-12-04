@@ -72,7 +72,11 @@ func (m *Model) perform(key string, msg tea.KeyPressMsg) tea.Cmd {
 			m.move(1)
 		}
 	case "up":
-		if m.focus != fieldPrompt || !m.prompt.Up(m.promptWidth()) {
+		// Up from the prompt's first row stays put: moving on would wrap to
+		// Start, where the next Enter starts a half-written prompt.
+		if m.focus == fieldPrompt {
+			m.prompt.Up(m.promptWidth())
+		} else {
 			m.move(-1)
 		}
 	case "enter":

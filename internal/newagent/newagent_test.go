@@ -30,6 +30,7 @@ func TestMovingBetweenFields(t *testing.T) {
 		{"down moves on from a field", []string{"tab", "tab", "down"}, "Name"},
 		{"up moves back from a field", []string{"tab", "tab", "tab", "up"}, "Harness"},
 		{"down leaves a one-row prompt", []string{"down"}, "Directory"},
+		{"up stays in a one-row prompt", []string{"up"}, "Prompt"},
 		{"enter moves on from a field", []string{"tab", "tab", "enter"}, "Name"},
 		{"Tab on a directory that needs no completing moves on", []string{"tab", "tab"}, "Harness"},
 		{"down moves on from the directory", []string{"tab", "down"}, "Harness"},
@@ -55,6 +56,14 @@ func TestPromptTakesTypingAndNewlines(t *testing.T) {
 	s := newScreen(t, 100, 30).typing("first").press("enter").typing("second").press("ctrl+s")
 	require.Equal(t, "first\nsecond", s.result().Prompt)
 	require.True(t, s.quit)
+}
+
+func TestUpNeverLeavesThePromptForStart(t *testing.T) {
+	s := newScreen(t, 100, 30).typing("half of").press("enter").typing("a thought")
+	s.press("up", "up", "up", "enter")
+	require.Equal(t, "Prompt", s.focusedLabel())
+	_, ok := s.model.Submitted()
+	require.False(t, ok)
 }
 
 func TestUpAndDownMoveWithinAPromptOfSeveralRows(t *testing.T) {
