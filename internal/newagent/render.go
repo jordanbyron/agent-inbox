@@ -53,7 +53,7 @@ func (m Model) render() string {
 		return ""
 	}
 	if m.dir.IsOpen() {
-		return m.screen(m.dir.Lines(m.width, m.height-1))
+		return m.screen(m.dir.Lines(m.width, m.height-len(m.footer())))
 	}
 	rows, gaps := m.promptLayout()
 	lines := []string{m.title()}
@@ -61,14 +61,14 @@ func (m Model) render() string {
 		lines = append(lines, "")
 	}
 	lines = append(lines, m.promptBox(rows)...)
-	lines = append(lines, m.menuLines(min(menuRows, m.height-1-len(lines)))...)
+	lines = append(lines, m.menuLines(min(menuRows, m.height-len(m.footer())-len(lines)))...)
 	if gaps > 0 {
 		lines = append(lines, "")
 	}
 	fields := m.fields()[1:]
 	for _, key := range fields {
 		// Start stands apart from the fields when there is a row to spare.
-		if key == fieldStart && len(lines)+2 <= m.height-1 {
+		if key == fieldStart && len(lines)+2 <= m.height-len(m.footer()) {
 			lines = append(lines, "")
 		}
 		lines = append(lines, m.fieldLine(key))
@@ -78,7 +78,8 @@ func (m Model) render() string {
 
 // screen fits lines to the layer above the footer.
 func (m Model) screen(lines []string) string {
-	body := m.height - 1
+	footer := m.footer()
+	body := max(m.height-len(footer), 0)
 	lines = lines[:min(len(lines), body)]
 	for len(lines) < body {
 		lines = append(lines, "")
@@ -86,14 +87,14 @@ func (m Model) screen(lines []string) string {
 	for i, line := range lines {
 		lines[i] = theme.Pad(line, m.width)
 	}
-	return strings.Join(append(lines, m.footer()), "\n")
+	return strings.Join(append(lines, footer...), "\n")
 }
 
 // promptLayout shares out the rows the fields leave: first a gap under the
 // prompt, then one under the title, then the rest to the prompt as it grows,
 // short of the rows an open slash menu needs.
 func (m Model) promptLayout() (rows, gaps int) {
-	spare := m.height - 4 - (len(m.fields()) - 1) - minPromptRows
+	spare := m.height - 3 - len(m.footer()) - (len(m.fields()) - 1) - minPromptRows
 	gaps = min(max(spare, 0), 2)
 	limit := max(minPromptRows+spare-gaps-min(len(m.menu()), menuRows), 1)
 	return min(max(m.prompt.Rows(m.promptWidth()), minPromptRows), limit), gaps
@@ -323,15 +324,35 @@ func spanWidth(items []string, before, after bool) int {
 	return w
 }
 
-func (m Model) footer() string {
+// problemRows is the most rows a problem wraps to: a failed start's error
+// is often git's, a sentence or two, and its end says what went wrong.
+const problemRows = 4
+
+// footer is one row of hints, or the rows a problem wraps to.
+func (m Model) footer() []string {
+	if m.problem != "" && !m.confirmDiscard && m.confirmTrust == "" {
+		text := strings.Join(strings.Fields(m.problem), " ")
+		wrapped := strings.Split(ansi.Wrap(text, max(m.width-3, 1), ""), "\n")
+		if len(wrapped) > problemRows {
+			wrapped = wrapped[:problemRows]
+			wrapped[problemRows-1] = theme.Truncate(wrapped[problemRows-1]+" …", m.width-3)
+		}
+		lines := make([]string, len(wrapped))
+		for i, line := range wrapped {
+			lead := "  "
+			if i == 0 {
+				lead = theme.Red.Bold(true).Render("✗ ")
+			}
+			lines[i] = theme.Pad(" "+lead+theme.Red.Render(line), m.width)
+		}
+		return lines
+	}
 	var text string
 	switch {
 	case m.confirmDiscard:
 		text = m.hints("y", "discard", "esc", "keep editing")
 	case m.confirmTrust != "":
 		text = m.hints("y", "trust & start", "n", "start without", "esc", "keep editing")
-	case m.problem != "":
-		text = theme.Red.Bold(true).Render("✗ ") + theme.Red.Render(m.problem)
 	case m.dir.IsOpen():
 		text = m.hints(m.dir.Hints()...)
 	case len(m.menu()) > 0:
@@ -339,7 +360,7 @@ func (m Model) footer() string {
 	default:
 		text = m.keyHints()
 	}
-	return theme.Pad(" "+text, m.width)
+	return []string{theme.Pad(" "+text, m.width)}
 }
 
 func (m Model) keyHints() string {

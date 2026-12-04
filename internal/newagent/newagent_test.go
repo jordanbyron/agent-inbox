@@ -740,3 +740,12 @@ func TestWorktreeNamesItsBranch(t *testing.T) {
 	s.to("Name").typing("Billing queue")
 	require.Contains(t, s.lineWith("Worktree"), "on branch agents/billing-queue")
 }
+
+func TestALongProblemWrapsAboveTheFooter(t *testing.T) {
+	problem := "creating a worktree: git fetch --quiet origin: exit status 128: fatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights and the repository exists."
+	s := newScreen(t, 64, 19, func(s *screen) { s.opts.Problem = problem })
+	frame := s.frame()
+	require.Contains(t, frame, "repository exists.", "its end, which says what went wrong, is shown")
+	require.Contains(t, frame, "[ Start ]", "the fields keep their rows")
+	require.Len(t, s.lines(), 19)
+}
