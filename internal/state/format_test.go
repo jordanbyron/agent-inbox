@@ -97,6 +97,7 @@ func TestStateFileGolden(t *testing.T) {
 		Adopted:      map[string]string{"block:review": "a1"},
 		LastDir:      "/src",
 		LastChoices:  state.Choices{Harness: "codex", Model: "gpt-6-luna", Effort: "high", Permissions: "read-only"},
+		Runners:      []state.Runner{{Harness: "codex", Model: "gpt-6-luna", Effort: "high"}, {Harness: "cursor"}},
 	}
 	requireEveryField(t, *st)
 	store := state.New(dir)

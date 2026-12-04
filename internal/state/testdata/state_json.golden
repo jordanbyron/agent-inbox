@@ -80,5 +80,15 @@
     "model": "gpt-6-luna",
     "effort": "high",
     "permissions": "read-only"
-  }
+  },
+  "runners": [
+    {
+      "harness": "codex",
+      "model": "gpt-6-luna",
+      "effort": "high"
+    },
+    {
+      "harness": "cursor"
+    }
+  ]
 }

@@ -149,6 +149,7 @@ func remember(inbox *verbs.Inbox, result newagent.Result) error {
 	}
 	err := inbox.Store.Update(func(st *state.State) error {
 		st.LastDir, st.LastChoices = result.Dir, choices
+		st.Ran(state.Runner{Harness: result.Harness, Model: result.Model, Effort: result.Effort})
 		return nil
 	})
 	if err != nil {

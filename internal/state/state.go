@@ -34,8 +34,33 @@ type State struct {
 	// LastChoices are the harness and its picks last started from the
 	// form, which it starts on next time.
 	LastChoices Choices `json:"last_choices,omitzero"`
+	// Runners are the harness, model and effort combinations started from
+	// the form, most recent first.
+	Runners []Runner `json:"runners,omitempty"`
 
 	extra unknown.Fields
+}
+
+// Runner is who runs an agent: a harness with its model and effort, ""
+// where the harness offers none.
+type Runner struct {
+	Harness string `json:"harness"`
+	Model   string `json:"model,omitempty"`
+	Effort  string `json:"effort,omitempty"`
+}
+
+// MaxRunners is how many combinations Runners keeps.
+const MaxRunners = 8
+
+// Ran puts r first in Runners, once, and drops the oldest past MaxRunners.
+func (s *State) Ran(r Runner) {
+	runners := []Runner{r}
+	for _, old := range s.Runners {
+		if old != r && len(runners) < MaxRunners {
+			runners = append(runners, old)
+		}
+	}
+	s.Runners = runners
 }
 
 // Choices are the form's picks for a harness, "" where it offers none.
