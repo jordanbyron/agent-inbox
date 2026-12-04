@@ -41,6 +41,16 @@ AGENT_INBOX_LIVE_REX=1 go test ./internal/rex  # a throwaway Rex session
 AGENT_INBOX_LIVE_GH=1 go test ./internal/pulls # this repository on GitHub
 ```
 
+## Changing state.json
+
+The stable and nightly builds read and write the same `state.json`, and each
+writes back the fields it doesn't know. So a change to the file only adds
+fields. Never rename a field, remove one or give it a new meaning, since the
+other build keeps reading it the old way. Raising `state.Version` locks the
+other build out of the file. A new kind of object in the file gets an
+`unknown.Fields` and the same `MarshalJSON` and `UnmarshalJSON` as
+`state.Record`; a test fails until it does.
+
 ## Local CI and signoff
 
 There's no hosted CI. `bin/ci` runs on your machine and reports back with
