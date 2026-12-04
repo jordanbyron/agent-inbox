@@ -114,9 +114,11 @@ type fieldKey int
 
 const (
 	fieldPrompt fieldKey = iota
+	// Directory follows the prompt: after it, it is the field most often
+	// changed.
+	fieldDir
 	fieldHarness
 	fieldName
-	fieldDir
 	fieldSession
 	fieldModel
 	fieldEffort

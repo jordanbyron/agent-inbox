@@ -201,6 +201,20 @@ func (s *screen) focusedLabel() string {
 	return ""
 }
 
+// to tabs to the field whose label starts with label, so a test says
+// which field it means rather than how far down it is.
+func (s *screen) to(label string) *screen {
+	s.t.Helper()
+	for range 12 {
+		if s.focusedLabel() == label {
+			return s
+		}
+		s.press("tab")
+	}
+	require.Fail(s.t, "no field "+label)
+	return s
+}
+
 func (s *screen) result() newagent.Result {
 	s.t.Helper()
 	r, ok := s.model.Submitted()

@@ -238,6 +238,7 @@ func TestOpening(t *testing.T) {
 	})
 
 	cases := []string{"up", "down", "left", "right", "tab", "shift+tab", "esc", "ctrl+s"}
+	// With no recent directory, Left and Right have nothing to step to.
 	for _, key := range cases {
 		t.Run(key+" is the form's", func(t *testing.T) {
 			d := field(t, "/home/code")
@@ -426,4 +427,17 @@ func TestADeepRecentKeepsItsName(t *testing.T) {
 		lines = append(lines, strings.TrimSpace(ansi.Strip(line)))
 	}
 	require.Contains(t, lines, "…/app/src")
+}
+
+func TestLeftAndRightStepThroughRecents(t *testing.T) {
+	d := field(t, "/home/code", "/home/notes", "/gone", "/home/code/app")
+	require.True(t, d.press("right"))
+	require.False(t, d.p.IsOpen())
+	require.Equal(t, "/home/notes", d.p.Dir())
+	d.press("right")
+	require.Equal(t, "/home/code/app", d.p.Dir(), "/gone is passed over")
+	d.press("right")
+	require.Equal(t, "/home/code", d.p.Dir(), "it wraps around to where it started")
+	d.press("left")
+	require.Equal(t, "/home/code/app", d.p.Dir())
 }

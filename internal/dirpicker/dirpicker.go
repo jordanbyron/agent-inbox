@@ -4,6 +4,7 @@ package dirpicker
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -27,6 +28,9 @@ type Picker struct {
 
 	recents     []string
 	liveRecents []entry
+	// history is the directory the picker started on and then the recent
+	// ones, which Left and Right step through while it is closed.
+	history []string
 
 	listing   listed
 	requested string
@@ -50,7 +54,19 @@ func New(dir, home string, recents []string, dirs FS) Picker {
 	if dirs == nil {
 		dirs = OS{}
 	}
-	return Picker{dirs: dirs, base: dir, home: home, chosen: filepath.Clean(dir), recents: recents, pick: -1}
+	history := []string{filepath.Clean(dir)}
+	for _, r := range recents {
+		if r = filepath.Clean(r); !slices.Contains(history, r) {
+			history = append(history, r)
+		}
+	}
+	return Picker{dirs: dirs, base: dir, home: home, chosen: filepath.Clean(dir), recents: recents, history: history, pick: -1}
+}
+
+// HasRecent reports whether Left and Right have another directory to
+// step to.
+func (p Picker) HasRecent() bool {
+	return len(p.history) > 1
 }
 
 // Dir is the absolute directory chosen. It changes only when the picker
@@ -99,14 +115,17 @@ func (p *Picker) Update(msg tea.Msg) {
 }
 
 // Press handles a key. Closed, the field opens on Enter, Backspace, Ctrl-U
-// or typing, and the typing goes into the picker; it reports false for any
-// other key, the form's to move or start with. Open, it takes every key.
+// or typing, and the typing goes into the picker, and Left and Right step
+// through the recent directories; it reports false for any other key, the
+// form's to move or start with. Open, it takes every key.
 func (p *Picker) Press(key, text string) bool {
 	if p.open {
 		p.pressOpen(key, text)
 		return true
 	}
 	switch {
+	case (key == "left" || key == "right") && p.HasRecent():
+		p.step(map[string]int{"left": -1, "right": 1}[key])
 	case key == "enter":
 		p.show()
 	case key == "backspace" || key == "ctrl+u" || text != "":
@@ -116,6 +135,19 @@ func (p *Picker) Press(key, text string) bool {
 		return false
 	}
 	return true
+}
+
+// step chooses the next directory in history, as Left and Right change
+// every other field, passing over one that has gone.
+func (p *Picker) step(delta int) {
+	at := max(slices.Index(p.history, p.chosen), 0)
+	for range p.history {
+		at = ((at+delta)%len(p.history) + len(p.history)) % len(p.history)
+		if _, err := p.dirs.Subdirs(p.history[at]); err == nil {
+			p.chosen = p.history[at]
+			return
+		}
+	}
 }
 
 // Paste opens the picker and types text into it, starting over for a

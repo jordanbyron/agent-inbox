@@ -301,6 +301,8 @@ func (m Model) footer() string {
 func (m Model) keyHints() string {
 	var pairs []string
 	switch {
+	case m.focus == fieldDir && m.dir.HasRecent():
+		pairs = []string{"⏎", "browse", "← →", "recent"}
 	case m.focus == fieldDir:
 		pairs = []string{"⏎", "browse"}
 	case m.focus == fieldStart:
