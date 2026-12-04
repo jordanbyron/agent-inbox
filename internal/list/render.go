@@ -38,13 +38,17 @@ func (m Model) header(snap snapshot.Snapshot) string {
 
 func (m Model) headerRight(room int) string {
 	status := m.status()
+	hue := theme.Faint
+	if m.fault {
+		hue = theme.Red
+	}
 	switch {
-	case status == "":
+	case status == "" || m.width < compactBelow:
 		return ""
 	case theme.Width(status) < room:
-		return theme.Dim(status) + " "
+		return hue.Render(status) + " "
 	case room > 1:
-		return theme.Dim(theme.Truncate(status, room-1)) + " "
+		return hue.Render(theme.Truncate(status, room-1)) + " "
 	default:
 		return ""
 	}
@@ -466,6 +470,35 @@ func overlay(lines, box []string, screenWidth int) []string {
 		out[y] = theme.Pad(theme.Dim(before)+theme.Pad(line, boxWidth)+theme.Dim(after), screenWidth)
 	}
 	return out
+}
+
+// noticeRows is the most rows a notice wraps to in a narrow list.
+const noticeRows = 3
+
+// noticeLines draw a narrow list's notice in rows of its own above the
+// footer, wrapped whole, where the header has room for a word or two.
+func (m Model) noticeLines() []string {
+	status := m.status()
+	if m.width >= compactBelow || status == "" || m.height < chromeRows+pillRoom+noticeRows {
+		return nil
+	}
+	hue, lead := theme.Faint, theme.Dim("· ")
+	if m.fault {
+		hue, lead = theme.Red, theme.Red.Bold(true).Render("✗ ")
+	}
+	wrapped := strings.Split(ansi.Wrap(strings.Join(strings.Fields(status), " "), max(m.width-4, 1), ""), "\n")
+	if len(wrapped) > noticeRows {
+		wrapped = wrapped[:noticeRows]
+		wrapped[noticeRows-1] = theme.Truncate(wrapped[noticeRows-1]+" …", m.width-4)
+	}
+	lines := make([]string, len(wrapped))
+	for i, line := range wrapped {
+		if i > 0 {
+			lead = "  "
+		}
+		lines[i] = theme.Pad(" "+lead+hue.Render(line), m.width)
+	}
+	return lines
 }
 
 // pillRoom is the fewest rows the list keeps for agents before it gives

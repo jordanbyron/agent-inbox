@@ -180,11 +180,12 @@ func TestGoldenFrames(t *testing.T) {
 			s.send(list.ReloadMsg{})
 		}},
 		{name: "error_status_100x30", width: 100, height: 30, drive: func(s *screen) { s.press("t") }},
+		{name: "error_status_40x30", width: 40, height: 30, drive: func(s *screen) { s.press("t") }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			s := newScreen(t, fixture(t), tc.width, tc.height)
-			if tc.name == "error_status_100x30" {
+			if strings.HasPrefix(tc.name, "error_status") {
 				s.actions.err = errNotWired
 			}
 			if tc.drive != nil {

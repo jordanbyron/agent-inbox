@@ -3,6 +3,7 @@ package list_test
 import (
 	"errors"
 	"os/exec"
+	"strings"
 	"testing"
 	"time"
 
@@ -305,7 +306,7 @@ func TestARefusedLinkKeepsThePromptUp(t *testing.T) {
 	require.Contains(t, s.frame(), "Pull request URL")
 }
 
-func TestAnActionsErrorGoesToTheStatusLineForAWhile(t *testing.T) {
+func TestAnActionsErrorStaysUntilTheNextKey(t *testing.T) {
 	s := newScreen(t, fixture(t), 100, 30)
 	s.model = list.New(list.Config{
 		Load:    func() (snapshot.Snapshot, time.Time, error) { return fixture(t), now, nil },
@@ -315,9 +316,23 @@ func TestAnActionsErrorGoesToTheStatusLineForAWhile(t *testing.T) {
 	s.send(tea.WindowSizeMsg{Width: 100, Height: 30}).press("t")
 	require.Contains(t, s.header(), "pin is not wired yet")
 
-	s.clock = s.clock.Add(5 * time.Second)
+	s.clock = s.clock.Add(time.Minute)
 	s.send(list.ReloadMsg{})
+	require.Contains(t, s.header(), "pin is not wired yet", "an error is not gone before it is read")
+
+	s.press("j")
 	require.NotContains(t, s.header(), "not wired")
+}
+
+func TestANarrowListWrapsItsNoticeAboveTheFooter(t *testing.T) {
+	row := snapshot.Row{Key: "a1", Label: "an agent", Status: triage.StatusWorking}
+	s := newScreen(t, snapshot.New("v1", map[triage.Section][]snapshot.Row{triage.SectionActive: {row}}, snapshot.SortDefault), 40, 30)
+	s.press("o")
+	lines := s.lines()
+	notice := strings.Join([]string{lines[len(lines)-3], lines[len(lines)-2]}, " ")
+	require.Contains(t, strings.Join(strings.Fields(notice), " "), "no pull request linked — P sets one", "the whole of it, wrapped")
+	require.NotContains(t, s.header(), "no pull request")
+	require.Len(t, lines, 30)
 }
 
 func TestASlowActionRunsBehindTheScreen(t *testing.T) {

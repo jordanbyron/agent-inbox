@@ -106,7 +106,10 @@ type Model struct {
 	dialog      dialog
 	notice      string
 	noticeUntil time.Time
-	spinner     spinner.Model
+	// fault says the notice is an error, kept until the next key rather
+	// than for noticeFor, since one gone before it is read is no help.
+	fault   bool
+	spinner spinner.Model
 	// busy names the action running in the background, while one is.
 	busy string
 
@@ -247,6 +250,7 @@ func (m *Model) restartIfStale() tea.Cmd {
 func (m *Model) restarted(err error) {
 	m.restarting, m.restartErr = false, err
 	if err != nil {
+		// The stale snapshot's own warning keeps saying so once this goes.
 		m.say(err.Error())
 		return
 	}
@@ -310,6 +314,9 @@ func (m *Model) paste(msg tea.PasteMsg) tea.Cmd {
 }
 
 func (m *Model) press(msg tea.KeyPressMsg) tea.Cmd {
+	if m.fault {
+		m.notice, m.fault = "", false
+	}
 	if m.dialog != nil {
 		return m.dialog.press(m, msg)
 	}
@@ -529,7 +536,7 @@ func (m *Model) runForm(msg formMsg) tea.Cmd {
 func (m *Model) finish(msg doneMsg) tea.Cmd {
 	m.busy = ""
 	if msg.err != nil {
-		m.say(msg.err.Error())
+		m.fail(msg.err.Error())
 		return nil
 	}
 	if msg.then.quit {
@@ -553,11 +560,15 @@ func (m *Model) finish(msg doneMsg) tea.Cmd {
 }
 
 func (m *Model) say(notice string) {
-	m.notice, m.noticeUntil = notice, m.now().Add(noticeFor)
+	m.notice, m.noticeUntil, m.fault = notice, m.now().Add(noticeFor), false
+}
+
+func (m *Model) fail(err string) {
+	m.notice, m.fault = err, true
 }
 
 func (m Model) status() string {
-	if m.notice != "" && m.now().Before(m.noticeUntil) {
+	if m.notice != "" && (m.fault || m.now().Before(m.noticeUntil)) {
 		return m.notice
 	}
 	if m.busy != "" && !m.upgrading() {
@@ -591,7 +602,7 @@ func (m Model) selectedRow() (snapshot.Row, bool) {
 }
 
 func (m Model) page() int {
-	return max(m.height-chromeRows-len(m.pill()), 1)
+	return max(m.height-chromeRows-len(m.pill())-len(m.noticeLines()), 1)
 }
 
 func (m *Model) choose(stops []stop, i int) {
@@ -733,6 +744,7 @@ func (m Model) render() string {
 		}
 		lines = append(lines, theme.Pad(line, m.width))
 	}
+	lines = append(lines, m.noticeLines()...)
 	lines = append(lines, m.pill()...)
 	lines = append(lines, m.footer())
 	if m.dialog != nil {
