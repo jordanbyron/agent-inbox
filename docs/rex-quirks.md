@@ -364,6 +364,28 @@ throwaway session, read with `od -c` under `stty raw`.
   send Alt or type special characters, and only the first reaches the form as
   Alt.
 
+## Floating layer sizes
+
+Observed on 2026-12-04 with the server at 0.1.0-preview.25, through `rex api`
+in a throwaway session.
+
+- `session.new_layer`, `session.resize_layer` and `session.view` give a
+  layer's bounds only as `[x, y, w, h]` fractions of its window. Nothing in the
+  API, nor in an action's `ctx`, says how big a window is in cells or pixels.
+- The block method `size` (`com.superlogical.terminal.size`) does say a
+  terminal's columns and rows, and its cell size in pixels. So a block learns
+  its window's size in cells by dividing its own size by its layer's
+  fractions. agent-inbox's form does that to shrink the layer it opens in to
+  92 by 26 cells, centered, which is about 0.29 by 0.29 of a 320 by 90 window.
+- A client sizes a block to its rect. With no app attached, as in a session
+  made with `rex new` for a test, a new layer's block stays 80 by 24 whatever
+  its bounds, and `session.resize_layer` changes the bounds without changing
+  the block; `com.superlogical.terminal.resize` sets it by hand.
+- `session.resize_layer` takes the new bounds at once and answers with
+  nothing to read. The bounds must fit inside the window.
+- Not checked: how Rex.app rounds fractions to cells, and whether it draws a
+  border inside or outside a layer's bounds.
+
 ## Not checked yet
 
 - `done`, and the `question` and `auth` kinds, for any harness.
