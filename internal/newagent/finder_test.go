@@ -145,3 +145,10 @@ func TestTheRunnerFinder(t *testing.T) {
 		require.Contains(t, s.lineWith("▸ Runner"), "model")
 	})
 }
+
+func TestANarrowFinderKeepsTheNameAndItsMark(t *testing.T) {
+	s := newScreen(t, 50, 16, longNames, func(s *screen) {
+		s.opts.DirUses = map[string]fuzzy.Use{s.dir: {Uses: 2, Last: now}}
+	}).typing("fix it").to("Directory").typing("long")
+	require.Equal(t, "▶ …/agent-inbox-with-a-long-name git", strings.Join(strings.Fields(s.lineWith("▶")), " "))
+}

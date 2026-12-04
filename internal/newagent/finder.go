@@ -292,12 +292,30 @@ func (m Model) finderLines(width, rows int) []string {
 	}
 	for _, match := range shown {
 		on := match.Index == matches[pick].Index
-		lines = append(lines, theme.Truncate(m.findRow(all[match.Index], match, on), width))
+		lines = append(lines, theme.Truncate(m.findRow(fitRow(all[match.Index], width), match, on), width))
 	}
 	if more := len(matches) - len(shown); more > 0 {
 		lines[len(lines)-1] = theme.Pad(lines[len(lines)-1], width-12) + theme.Dim(theme.Pad("+"+strconv.Itoa(more)+" more", 12))
 	}
 	return lines
+}
+
+// fitRow drops a directory's parents for "…/" when the row is too wide, so
+// its name and git mark stay.
+func fitRow(r row, width int) row {
+	w := 2
+	for _, p := range r.parts {
+		w += theme.Width(p.text)
+	}
+	if r.repo {
+		w += 5
+	}
+	if r.dir == "" || w <= width || r.parts[0].text == "" {
+		return r
+	}
+	r.parts = slices.Clone(r.parts)
+	r.parts[0] = rowPart{text: "…/", field: -1}
+	return r
 }
 
 func (m Model) findRow(f row, match fuzzy.Match, on bool) string {
@@ -311,15 +329,14 @@ func (m Model) findRow(f row, match fuzzy.Match, on bool) string {
 	}
 	var b strings.Builder
 	b.WriteString(marker)
-	field := 0
 	for _, p := range f.parts {
 		if p.field < 0 {
 			b.WriteString(theme.Dim(p.text))
 			continue
 		}
 		var hits []int
-		if field < len(match.Hits) {
-			hits = match.Hits[field]
+		if p.field < len(match.Hits) {
+			hits = match.Hits[p.field]
 		}
 		for i, r := range []rune(p.text) {
 			style := text
@@ -328,7 +345,6 @@ func (m Model) findRow(f row, match fuzzy.Match, on bool) string {
 			}
 			b.WriteString(style.Render(string(r)))
 		}
-		field++
 	}
 	if f.repo {
 		b.WriteString("  " + theme.Dim("git"))
