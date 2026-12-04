@@ -85,8 +85,10 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 	if err != nil {
 		return newagent.Options{}, fmt.Errorf("reading the directory: %w", err)
 	}
+	installed := offered(inbox, req)
 	return newagent.Options{
-		Harnesses:       preferred(offered(inbox, req), req),
+		Harnesses:       preferred(installed, req),
+		Runners:         runners(st, installed),
 		Sessions:        sessions,
 		CurrentSession:  current,
 		Dir:             dir,
@@ -156,6 +158,33 @@ func remember(inbox *verbs.Inbox, result newagent.Result) error {
 		return fmt.Errorf("remembering the form's choices: %w", err)
 	}
 	return nil
+}
+
+// runners are the combinations started before, then each harness's
+// default, so the first form has them to step through too.
+func runners(st *state.State, harnesses harness.Set) []newagent.Runner {
+	var out []newagent.Runner
+	add := func(r newagent.Runner) {
+		if !slices.Contains(out, r) {
+			out = append(out, r)
+		}
+	}
+	if st != nil {
+		for _, r := range st.Runners {
+			add(newagent.Runner(r))
+		}
+	}
+	for _, h := range harnesses {
+		add(newagent.Runner{Harness: h.Name, Model: firstOf(h.Choices.Model), Effort: firstOf(h.Choices.Effort)})
+	}
+	return out
+}
+
+func firstOf(values []string) string {
+	if len(values) == 0 {
+		return ""
+	}
+	return values[0]
 }
 
 // recentDirs lists where agents were started, most recent first. An agent

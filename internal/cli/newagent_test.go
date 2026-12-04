@@ -217,3 +217,35 @@ func TestTheFormStartsOnTheLastHarnessAndPicks(t *testing.T) {
 		})
 	}
 }
+
+func TestTheFormOffersTheRunnersStartedBefore(t *testing.T) {
+	f := newFixture(t)
+	f.inbox.Config.Harnesses = harness.Builtins()
+	f.path.programs = []string{"claude", "codex", "cursor-agent"}
+
+	opts, err := cli.FormOptions(t.Context(), f.inbox, verbs.StartRequest{Dir: "."}, io.Discard)
+	require.NoError(t, err)
+	seeds := []newagent.Runner{
+		{Harness: "claude", Model: "default", Effort: "default"},
+		{Harness: "codex", Model: "default", Effort: "default"},
+		{Harness: "cursor", Model: "default"},
+	}
+	require.Equal(t, seeds, opts.Runners, "each harness installed starts at its default")
+
+	for _, r := range []newagent.Result{
+		{Harness: "codex", Model: "gpt-6-luna", Effort: "high", Permissions: "danger-full-access"},
+		{Harness: "claude", Model: "opus", Effort: "max", Permissions: "bypassPermissions"},
+		{Harness: "codex", Model: "gpt-6-luna", Effort: "high"},
+	} {
+		r.Dir = t.TempDir()
+		require.NoError(t, cli.Remember(f.inbox, r))
+	}
+
+	opts, err = cli.FormOptions(t.Context(), f.inbox, verbs.StartRequest{Dir: "."}, io.Discard)
+	require.NoError(t, err)
+	require.Equal(t, append([]newagent.Runner{
+		{Harness: "codex", Model: "gpt-6-luna", Effort: "high"},
+		{Harness: "claude", Model: "opus", Effort: "max"},
+	}, seeds...), opts.Runners, "most recent first, each once, then the defaults")
+	require.Equal(t, "default", opts.Harnesses[0].Choices.Permissions[0], "a mode that bypasses asking is never kept")
+}
