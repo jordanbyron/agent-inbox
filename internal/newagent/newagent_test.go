@@ -3,6 +3,7 @@ package newagent_test
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -718,4 +719,13 @@ func TestAgainFillsTheFormInAsItWas(t *testing.T) {
 	require.Equal(t, "Prompt", s.focusedLabel())
 	s.press("ctrl+s")
 	require.Equal(t, again, s.result())
+}
+
+func TestThePromptGrowsIntoTheRoomItHas(t *testing.T) {
+	s := newScreen(t, 100, 40)
+	for i := 1; i <= 14; i++ {
+		s.typing("step " + strconv.Itoa(i)).press("enter")
+	}
+	require.NotContains(t, s.frame(), "more", "fourteen rows fit in forty")
+	require.NotEmpty(t, s.lineWith("step 1"))
 }

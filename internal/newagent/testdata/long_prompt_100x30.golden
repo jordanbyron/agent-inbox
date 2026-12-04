@@ -1,6 +1,11 @@
  New agent                                                                                          
                                                                                                     
- ┌▶ Prompt ───────────────────────────────────────────────────────────────────────────── ↑ 5 more ┐ 
+ ┌▶ Prompt ───────────────────────────────────────────────────────────────────────────────────────┐ 
+ │ step 1: and then some more words and then some more words                                      │ 
+ │ step 2: and then some more words and then some more words                                      │ 
+ │ step 3: and then some more words and then some more words                                      │ 
+ │ step 4: and then some more words and then some more words                                      │ 
+ │ step 5: and then some more words and then some more words                                      │ 
  │ step 6: and then some more words and then some more words                                      │ 
  │ step 7: and then some more words and then some more words                                      │ 
  │ step 8: and then some more words and then some more words                                      │ 
@@ -22,9 +27,4 @@
    Permissions  [default]  acceptEdits   auto   plan   bypassPermissions                            
    Worktree      no  [yes]                                                                          
    [ Start ]                                                                                        
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
  ⏎ newline  ^V image  ^S start  ^O start & show  esc cancel  ⇥ next                                 

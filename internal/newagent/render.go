@@ -17,7 +17,6 @@ const (
 	labelWidth    = 12
 	valueColumn   = 3 + labelWidth + 1
 	minPromptRows = 3
-	maxPromptRows = 10
 	menuRows      = 6
 	maxNameWidth  = 36
 	placeholder   = "What should this agent do?"
@@ -83,11 +82,12 @@ func (m Model) screen(lines []string) string {
 }
 
 // promptLayout shares out the rows the fields leave: first a gap under the
-// prompt, then one under the title, then the rest to the prompt as it grows.
+// prompt, then one under the title, then the rest to the prompt as it grows,
+// short of the rows an open slash menu needs.
 func (m Model) promptLayout() (rows, gaps int) {
 	spare := m.height - 4 - (len(m.fields()) - 1) - minPromptRows
 	gaps = min(max(spare, 0), 2)
-	limit := max(min(minPromptRows+spare-gaps, maxPromptRows), 1)
+	limit := max(minPromptRows+spare-gaps-min(len(m.menu()), menuRows), 1)
 	return min(max(m.prompt.Rows(m.promptWidth()), minPromptRows), limit), gaps
 }
 
