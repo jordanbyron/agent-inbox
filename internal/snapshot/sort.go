@@ -45,7 +45,7 @@ func compareFamilies(section triage.Section, sort Sort, a, b family) int {
 	case triage.SectionNeedsYou, triage.SectionSettled:
 		return newestFirst(a.stateSince(), b.stateSince())
 	case triage.SectionActive:
-		return cmp.Or(falseFirst(finished(ra), finished(rb)), newestFirst(ra.Began.Time, rb.Began.Time))
+		return cmp.Or(falseFirst(ra.Status.Finished(), rb.Status.Finished()), newestFirst(ra.Began.Time, rb.Began.Time))
 	case triage.SectionWorking:
 		return newestFirst(ra.Began.Time, rb.Began.Time)
 	case triage.SectionSnoozed:
@@ -53,10 +53,6 @@ func compareFamilies(section triage.Section, sort Sort, a, b family) int {
 	default:
 		return 0
 	}
-}
-
-func finished(r Row) bool {
-	return r.Status == triage.StatusDone || r.Status == triage.StatusIdle
 }
 
 func newestFirst(a, b time.Time) int {
