@@ -92,10 +92,9 @@ func TestLive(t *testing.T) {
 		Blocks:         []rex.Block{{ID: started.BlockID, Label: "agent-inbox:live"}},
 	}}, view.Windows)
 
-	process, err := client.Process(ctx, started.SessionID, started.BlockID)
+	got, err := client.Dir(ctx, started.SessionID, started.BlockID)
 	require.NoError(t, err)
-	require.True(t, process.Alive)
-	require.Equal(t, dir, process.Dir)
+	require.Equal(t, dir, got)
 
 	text, err := client.Capture(ctx, started.SessionID, started.BlockID)
 	require.NoError(t, err)
