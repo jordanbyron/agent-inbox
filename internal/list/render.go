@@ -442,9 +442,10 @@ func overlay(lines, box []string, screenWidth int) []string {
 // up the pill.
 const pillRoom = 3
 
-// pill warns that pull requests can't update, or offers the newest
-// release and to relaunch once a different agent-inbox is installed, in
-// rows of its own above the footer so it hides no agent.
+// pill warns that pull requests can't update, offers the newest release
+// and to relaunch once a different agent-inbox is installed, or offers
+// Rex its actions, in rows of its own above the footer so it hides no
+// agent.
 func (m Model) pill() []string {
 	if m.height < chromeRows+pillRoom+3 {
 		return nil
@@ -460,6 +461,11 @@ func (m Model) pill() []string {
 		return m.drawPill(theme.Blue, "↑", "agent-inbox "+m.snap.Latest+" available", m.snap.Latest, "", "")
 	case m.released():
 		return m.drawPill(theme.Blue, "↑", "agent-inbox "+m.snap.Latest+" available", m.snap.Latest, "U", "upgrade")
+	case m.installRexActions == nil:
+	case m.rexActions == RexActionsMissing:
+		return m.drawPill(theme.Blue, "+", "Rex's init.lua has no agent-inbox actions", "No Rex actions", "I", "install")
+	case m.rexActions == RexActionsPasted:
+		return m.drawPill(theme.Blue, "+", "Rex's init.lua has agent-inbox's actions pasted by hand", "Pasted Rex actions", "I", "keep them current")
 	}
 	return nil
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/jordanbyron/agent-inbox/internal/list"
+	"github.com/jordanbyron/agent-inbox/internal/rexconfig"
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/upgrade"
@@ -74,6 +75,11 @@ func showInbox(cmd *cobra.Command, modal bool) error {
 	c.Version, c.Installed = version(), installed.Version
 	if brew, ok := upgrade.Homebrew(exe); ok {
 		c.Upgrade = func() error { return upgrade.BrewUpgrade(brew) }
+	}
+	if inbox.Config.RexActions && !rexconfig.Throwaway(exe) {
+		installer := rexconfig.Installer{Rex: srv.rex, Bin: exe}
+		c.RexActions = func() (list.RexActions, error) { return rexActionsOffer(cmd.Context(), installer) }
+		c.InstallRexActions = func() error { return installRexActions(cmd.Context(), installer) }
 	}
 	relaunch, err := runList(cmd, list.New(c), srv.dir)
 	if err != nil || !relaunch {

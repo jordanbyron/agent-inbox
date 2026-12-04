@@ -58,7 +58,26 @@ type Config struct {
 	// Upgrade installs the newest release over this binary. Nil leaves the
 	// pill saying a release is out, with nothing to press.
 	Upgrade func() error
+	// RexActions reports what Rex's config lacks of agent-inbox's actions,
+	// asked once as the list opens. Nil never offers them.
+	RexActions func() (RexActions, error)
+	// InstallRexActions puts them there.
+	InstallRexActions func() error
 }
+
+// RexActions is what the list can offer to do to Rex's config.
+type RexActions int
+
+// What Rex's config can lack.
+const (
+	// RexActionsSet has nothing to offer: the actions are installed, or
+	// kept by hand.
+	RexActionsSet RexActions = iota
+	// RexActionsMissing has none of them.
+	RexActionsMissing
+	// RexActionsPasted has the snippet `agent-inbox lua` used to print.
+	RexActionsPasted
+)
 
 // ReloadMsg tells the model that the snapshot file changed.
 type ReloadMsg struct{}
@@ -110,6 +129,10 @@ type Model struct {
 	checking    bool
 	checkedAt   time.Time
 	relaunching bool
+
+	rexActions        RexActions
+	askRexActions     func() (RexActions, error)
+	installRexActions func() error
 }
 
 // New returns the list, with the snapshot read once so the first frame has
@@ -126,9 +149,12 @@ func New(c Config) Model {
 		version:   c.Version,
 		installed: c.Installed,
 		upgrade:   c.Upgrade,
-		expanded:  map[triage.Section]bool{},
-		filter:    newInput("", 0),
-		spinner:   spinner.New(spinner.WithSpinner(spinner.MiniDot), spinner.WithStyle(theme.Yellow)),
+
+		askRexActions:     c.RexActions,
+		installRexActions: c.InstallRexActions,
+		expanded:          map[triage.Section]bool{},
+		filter:            newInput("", 0),
+		spinner:           spinner.New(spinner.WithSpinner(spinner.MiniDot), spinner.WithStyle(theme.Yellow)),
 	}
 	m.filter.Prompt = ""
 	m.reload()
@@ -148,7 +174,22 @@ func newInput(value string, width int) textinput.Model {
 
 // Init starts the reload tick and the spinner.
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(tick(), m.spinner.Tick)
+	return tea.Batch(tick(), m.spinner.Tick, m.checkRexActions())
+}
+
+// rexActionsMsg is what Rex's config lacks.
+type rexActionsMsg RexActions
+
+func (m Model) checkRexActions() tea.Cmd {
+	ask := m.askRexActions
+	if ask == nil {
+		return nil
+	}
+	return func() tea.Msg {
+		// A config that can't be read is one to leave alone.
+		lacks, _ := ask()
+		return rexActionsMsg(lacks)
+	}
 }
 
 func tick() tea.Cmd {
@@ -174,6 +215,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.newer = msg.version
 			}
 		}
+	case rexActionsMsg:
+		m.rexActions = RexActions(msg)
 	case restartMsg:
 		m.restarted(msg.err)
 	case spinner.TickMsg:
@@ -310,6 +353,13 @@ func (m *Model) perform(a action) tea.Cmd {
 		}
 		upgrade := m.upgrade
 		return m.run(upgradingRelease, func(Actions) error { return upgrade() }, afterAction{recheck: true})
+	case actionInstallRexActions:
+		if m.rexActions == RexActionsSet || m.installRexActions == nil {
+			return nil
+		}
+		install := m.installRexActions
+		return m.run("installing Rex actions", func(Actions) error { return install() },
+			afterAction{rexActions: true, notice: "Rex has agent-inbox's actions, and upgrades keep them current"})
 	case actionRelaunch:
 		if m.newer == "" {
 			return nil
@@ -462,6 +512,8 @@ type afterAction struct {
 	quit bool
 	// recheck asks at once what binary is installed.
 	recheck bool
+	// rexActions means Rex's config now has agent-inbox's actions.
+	rexActions bool
 }
 
 // run calls an action in a Cmd, since one that goes to Rex or git can take
@@ -515,6 +567,9 @@ func (m *Model) finish(msg doneMsg) tea.Cmd {
 	}
 	if msg.then.quit {
 		return tea.Quit
+	}
+	if msg.then.rexActions {
+		m.rexActions = RexActionsSet
 	}
 	if msg.then.recheck {
 		m.checkedAt = time.Time{}

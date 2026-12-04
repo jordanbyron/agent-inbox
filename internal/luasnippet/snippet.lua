@@ -1,6 +1,3 @@
--- agent-inbox's actions for Rex. Paste this into init.lua (`rex config check`
--- says where it is), choose keys at the bottom, then run `rex config reload`.
-
 -- A full path, because init.lua runs with the Rex server's PATH.
 local agent_inbox = AGENT_INBOX
 local terminal = "com.superlogical.terminal"
@@ -224,41 +221,35 @@ rex.action{
   end,
 }
 
--- The keys are yours to choose. One key for the command list:
--- rex.bind("cmd+i", "agent_inbox_menu")
--- Or a key each:
--- rex.bind("cmd+shift+i", "agent_inbox_modal")
--- rex.bind("cmd+shift+n", "agent_inbox_new")
+-- What each harness shows at the end of its screen while the left arrow
+-- would open its agents view. The hint goes once the composer has text, and
+-- while a permission prompt, menu or dialog is up.
+local agents_view_hints = {
+  ["claude-code"] = "← %d+ agents?$",
+  codex = "← for agents",
+}
 
--- The left arrow opens the inbox as a modal where Claude Code or Codex would
--- take it to their own agents view, and is a cursor key everywhere else.
--- Uncomment to use.
---
--- -- What each harness shows at the end of its screen while the left arrow
--- -- would open its agents view. The hint goes once the composer has text, and
--- -- while a permission prompt, menu or dialog is up.
--- local agents_view_hints = {
---   ["claude-code"] = "← %d+ agents?$",
---   codex = "← for agents",
--- }
---
--- local function left_opens_agents_view(block_id)
---   local status = rex.block.call(terminal, "program_status", { block_id = block_id })
---   local hint
---   for _, record in ipairs(status and status.records or {}) do
---     hint = hint or agents_view_hints[record.app]
---   end
---   if hint == nil then return false end
---   local screen = rex.block.call(terminal, "format", { block_id = block_id, trim = true })
---   local last = ""
---   for line in (screen and screen.content or ""):gmatch("[^\n]+") do last = line end
---   return last:find(hint) ~= nil
--- end
---
--- -- A key function that raises swallows the key, so a failed call above
--- -- reads as "not an agent" and the key goes on to the terminal.
--- rex.bind("left", function(ctx, ev)
---   if ctx.block_id == nil or not left_opens_agents_view(ctx.block_id) then return false end
---   toggle_modal(ctx)
---   return true
--- end)
+local function left_opens_agents_view(block_id)
+  local status = rex.block.call(terminal, "program_status", { block_id = block_id })
+  local hint
+  for _, record in ipairs(status and status.records or {}) do
+    hint = hint or agents_view_hints[record.app]
+  end
+  if hint == nil then return false end
+  local screen = rex.block.call(terminal, "format", { block_id = block_id, trim = true })
+  local last = ""
+  for line in (screen and screen.content or ""):gmatch("[^\n]+") do last = line end
+  return last:find(hint) ~= nil
+end
+
+return {
+  -- For rex.bind("left", ...): opens the inbox as a modal where Claude Code or
+  -- Codex would take the left arrow to their own agents view, and passes it
+  -- on as a cursor key everywhere else. A key function that raises swallows
+  -- the key, so a failed call above reads as "not an agent".
+  left_arrow = function(ctx, ev)
+    if ctx.block_id == nil or not left_opens_agents_view(ctx.block_id) then return false end
+    toggle_modal(ctx)
+    return true
+  end,
+}
