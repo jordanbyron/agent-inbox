@@ -519,7 +519,7 @@ func (f *Fake) SetTabColumns(blockID string, columns int) {
 
 // TabColumns returns what SetTabColumns set for blockID, and ErrNotFound for
 // a block it wasn't set for.
-func (f *Fake) TabColumns(ctx context.Context, sessionID, blockID string) (int, error) {
+func (f *Fake) TabColumns(ctx context.Context, _, blockID string) (int, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
