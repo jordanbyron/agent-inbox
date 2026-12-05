@@ -41,9 +41,6 @@ type PullRequest struct {
 	Health Health
 	// Ready reports whether an open non-draft pull request is ready to merge.
 	Ready bool
-	// UnresolvedThreads is the count of active unresolved review threads on
-	// an open pull request.
-	UnresolvedThreads int
 	// ReviewActivityAt is when the latest human comment, review, or review
 	// thread reply was posted on an open pull request.
 	ReviewActivityAt time.Time
