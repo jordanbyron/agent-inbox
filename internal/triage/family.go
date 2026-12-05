@@ -48,7 +48,7 @@ func (f Family) ShouldAutoSettle(now time.Time, shown bool) bool {
 // request any revive remembered.
 func (f Family) rolledUp() Row {
 	agent := f.Root.Agent
-	agent.PullRequests = slices.Clone(f.Root.Agent.PullRequests)
+	agent.PullRequests = f.pullRequests()
 	entry := f.Root.Entry
 	entry.RevivedPRs = slices.Clone(f.Root.Entry.RevivedPRs)
 	for _, c := range f.Children {
@@ -59,17 +59,24 @@ func (f Family) rolledUp() Row {
 		case c.Agent.Status == StatusError && agent.Status != StatusWorking:
 			agent.Status = StatusError
 		}
-		for _, pr := range c.familyPullRequests() {
-			if !slices.ContainsFunc(agent.PullRequests, func(own PullRequest) bool { return own.URL == pr.URL }) {
-				agent.PullRequests = append(agent.PullRequests, pr)
-			}
-		}
 		if c.Entry.RevivedAt.After(entry.RevivedAt.Time) {
 			entry.RevivedAt = c.Entry.RevivedAt
 		}
 		entry.RevivedPRs = append(entry.RevivedPRs, c.Entry.RevivedPRs...)
 	}
 	return Row{Agent: agent, Entry: entry}
+}
+
+func (f Family) pullRequests() []PullRequest {
+	prs := slices.Clone(f.Root.Agent.PullRequests)
+	for _, c := range f.Children {
+		for _, pr := range c.familyPullRequests() {
+			if !slices.ContainsFunc(prs, func(own PullRequest) bool { return own.URL == pr.URL }) {
+				prs = append(prs, pr)
+			}
+		}
+	}
+	return prs
 }
 
 // familyPullRequests are the child's pull requests its family owns: not
