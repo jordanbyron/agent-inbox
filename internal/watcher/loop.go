@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -170,7 +169,7 @@ func (w *watcher) run(ctx context.Context) error {
 			if !ok {
 				fsEvents = nil
 			}
-			if !ok || !isStateFile(event) {
+			if !ok || !state.IsStateFile(event.Name) {
 				continue
 			}
 		case err, ok := <-fsErrors:
@@ -523,10 +522,6 @@ func (w *watcher) watchState() *fsnotify.Watcher {
 		return nil
 	}
 	return fs
-}
-
-func isStateFile(event fsnotify.Event) bool {
-	return filepath.Base(event.Name) == "state.json"
 }
 
 func (w *watcher) reapDue(ctx context.Context, now time.Time) bool {

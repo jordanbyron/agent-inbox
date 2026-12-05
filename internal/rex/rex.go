@@ -73,16 +73,6 @@ type StatusRecord struct {
 	UpdatedAt    time.Time `json:"updated_at"`
 }
 
-// Process is what runs in a block.
-type Process struct {
-	Alive bool
-	// ExitCode is -1 when a signal ended the program.
-	ExitCode *int
-	// Dir is the foreground process's working directory, or the program's
-	// when nothing else is in the foreground.
-	Dir string
-}
-
 // App is a connected Rex app, as opposed to a CLI or other client.
 type App struct {
 	ClientID   string

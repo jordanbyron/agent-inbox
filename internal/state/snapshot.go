@@ -4,8 +4,17 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"time"
 )
+
+const snapshotFileName = "snapshot.json"
+
+// IsSnapshotFile reports whether path names the store's snapshot file, as an
+// event from a watch on Dir() does.
+func IsSnapshotFile(path string) bool {
+	return filepath.Base(path) == snapshotFileName
+}
 
 type snapshotFile struct {
 	// WrittenAt is the heartbeat. It sits in the file rather than coming
@@ -18,7 +27,7 @@ type snapshotFile struct {
 // WriteSnapshot replaces snapshot.json with body, stamped with now as its
 // heartbeat.
 func (s *Store) WriteSnapshot(body any, now time.Time) error {
-	path := s.path("snapshot.json")
+	path := s.path(snapshotFileName)
 	data, err := json.Marshal(body)
 	if err != nil {
 		return fmt.Errorf("encoding %s: %w", path, err)
@@ -29,7 +38,7 @@ func (s *Store) WriteSnapshot(body any, now time.Time) error {
 // ReadSnapshot decodes the last snapshot's body into v and returns when it
 // was written. With no snapshot yet, the error wraps fs.ErrNotExist.
 func (s *Store) ReadSnapshot(v any) (time.Time, error) {
-	return ReadSnapshotFile(s.path("snapshot.json"), v)
+	return ReadSnapshotFile(s.path(snapshotFileName), v)
 }
 
 // ReadSnapshotFile is ReadSnapshot for a file at any path, such as a fixture.

@@ -264,7 +264,7 @@ func TestASubAgentIsAdoptedOnceRexSaysWhereItWorks(t *testing.T) {
 	tw.waitRow(sub, hasStatus(triage.StatusIdle))
 	require.NoError(t, tw.rex.SetStatus(work, sub, working))
 	tw.waitRow(sub, hasStatus(triage.StatusWorking))
-	require.Equal(t, 1, tw.rex.ProcessAsked(sub), "not asked again on every event")
+	require.Equal(t, 1, tw.rex.DirAsked(sub), "not asked again on every event")
 
 	require.NoError(t, tw.rex.SetDir(work, sub, "/r/app"))
 	tw.clock.Advance(time.Second)
