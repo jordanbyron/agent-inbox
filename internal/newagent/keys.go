@@ -75,17 +75,15 @@ func (m *Model) perform(key string, msg tea.KeyPressMsg) tea.Cmd {
 		m.move(1)
 	case "shift+tab":
 		m.move(-1)
+	// Only Tab moves between fields: Up and Down moving too left people
+	// unsure whether an arrow would change a value or leave the field.
 	case "down":
-		if m.focus != fieldPrompt || !m.prompt.Down(m.promptWidth()) {
-			m.move(1)
+		if m.focus == fieldPrompt {
+			m.prompt.Down(m.promptWidth())
 		}
 	case "up":
-		// Up from the prompt's first row stays put: moving on would wrap to
-		// Start, where the next Enter starts a half-written prompt.
 		if m.focus == fieldPrompt {
 			m.prompt.Up(m.promptWidth())
-		} else {
-			m.move(-1)
 		}
 	case "enter":
 		switch m.focus {

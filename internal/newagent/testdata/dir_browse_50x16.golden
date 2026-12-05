@@ -1,16 +1,16 @@
   ▌ New agent · choose a directory                
-                                                  
-  ┃  ~/code/                                      
-  ┃                                               
-  ┃    .             this directory               
-  ┃    agent-inbox/  git                          
-  ┃  ▶ app/          git                          
-  ┃    Notebook/                         +2 more  
+  │  fix it                                       
                                                   
   In ~/code/app,                                  
   start ✳ claude default model · default effort   
   as “Fix it” here, on a new worktree.            
                                     [ Start ] ^S  
                                                   
-  ▸ Directory  ~/code/app  ⏎ browse               
+  ▸ Directory  ~/code/                            
+    .             this directory                  
+    agent-inbox/  git                             
+  ▶ app/          git                             
+    Notebook/                                     
+    site/         git                             
+    tria/                                         
   ⏎ use  ↑↓ move  → open  ← parent  esc back      

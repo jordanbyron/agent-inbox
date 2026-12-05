@@ -17,4 +17,4 @@
                                                             
                                                             
                                                             
-  ^S start  ⏎ newline  ^V image  ^O start & show            
+  ^S start  ⇥ next field  ⏎ newline  ^V image               

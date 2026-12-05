@@ -142,14 +142,22 @@ func (p *Picker) Press(key, text string) bool {
 	return true
 }
 
-// step chooses the next directory in history, as Left and Right change
-// every other field, passing over one that has gone.
+// Stops are the directories Left and Right step through, and the chosen one's index.
+func (p Picker) Stops() ([]string, int) {
+	if at := slices.Index(p.history, p.chosen); at >= 0 {
+		return p.history, at
+	}
+	return append([]string{p.chosen}, p.history...), 0
+}
+
+// step chooses the next stop, as Left and Right change every other field,
+// passing over a directory that has gone.
 func (p *Picker) step(delta int) {
-	at := max(slices.Index(p.history, p.chosen), 0)
-	for range p.history {
-		at = ((at+delta)%len(p.history) + len(p.history)) % len(p.history)
-		if _, err := p.dirs.Subdirs(p.history[at]); err == nil {
-			p.chosen = p.history[at]
+	stops, at := p.Stops()
+	for range stops {
+		at = ((at+delta)%len(stops) + len(stops)) % len(stops)
+		if _, err := p.dirs.Subdirs(stops[at]); err == nil {
+			p.chosen = stops[at]
 			return
 		}
 	}

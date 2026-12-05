@@ -27,4 +27,4 @@
                                                                                                     
                                                                                                     
                                                                                                     
-      ^S start  ← → change  ^O start & show  esc cancel  ⇥ next                                     
+      ^S start  ⇥ next field  ← → change  ^O start & show  esc cancel                               

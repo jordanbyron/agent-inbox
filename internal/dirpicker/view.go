@@ -30,6 +30,16 @@ func (p Picker) Row(width int, focused bool) string {
 	return text
 }
 
+// StopLabels name the stops as the field shows them, each cut to width.
+func (p Picker) StopLabels(width int) ([]string, int) {
+	stops, at := p.Stops()
+	labels := make([]string, len(stops))
+	for i, stop := range stops {
+		labels[i] = keepEnd(theme.ShortenHome(stop, p.home), width)
+	}
+	return labels, at
+}
+
 // keepEnd cuts path to width from the left a segment at a time, since its
 // end names the repository.
 func keepEnd(path string, width int) string {
@@ -45,20 +55,19 @@ func keepEnd(path string, width int) string {
 	return "…" + ansi.TruncateLeft(path, theme.Width(path)-width+1, "")
 }
 
-// Lines draw the open picker in height rows of width columns: the path
-// being typed, and the list under it scrolled to keep the highlight in
-// view. The highlight takes accent's color, so the picker matches what
-// holds it.
-func (p Picker) Lines(width, height int, accent lipgloss.Style) []string {
-	lines := []string{p.text.Row(max(width-2, 1), cursor), ""}
-	lines = append(lines, p.list(width, height-len(lines), accent.Bold(true))...)
-	return lines[:min(len(lines), max(height, 0))]
+// Input draws the path being typed in the open picker.
+func (p Picker) Input(width int) string {
+	return p.text.Row(max(width, 1), cursor)
 }
 
-func (p Picker) list(width, height int, accent lipgloss.Style) []string {
+// List draws the open picker's rows in at most height rows of width
+// columns, scrolled to keep the highlight in view. The highlight takes
+// accent's color, so the picker matches what holds it.
+func (p Picker) List(width, height int, accent lipgloss.Style) []string {
 	if height <= 0 {
 		return nil
 	}
+	accent = accent.Bold(true)
 	if p.listing.err != nil && p.listing.path == p.requested {
 		return []string{theme.Dim(theme.Truncate(p.unreadable(), width))}
 	}

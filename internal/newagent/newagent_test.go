@@ -29,15 +29,12 @@ func TestMovingBetweenFields(t *testing.T) {
 		{"Tab wraps to the prompt", repeat("tab", 8), "Prompt"},
 		{"Shift-Tab wraps backwards to Start", []string{"shift+tab"}, "Start"},
 		{"enter moves on from the last field to Start", append(repeat("tab", 6), "enter"), "Start"},
-		{"down moves on from a field", []string{"tab", "tab", "tab", "down"}, "Rex"},
-		{"up moves back from a field", []string{"tab", "tab", "tab", "tab", "up"}, "Name"},
-		{"down leaves a one-row prompt", []string{"down"}, "Directory"},
+		{"down stays on a field", []string{"tab", "tab", "tab", "down"}, "Name"},
+		{"up stays on a field", []string{"tab", "tab", "tab", "tab", "up"}, "Rex"},
+		{"down stays in a one-row prompt", []string{"down"}, "Prompt"},
 		{"up stays in a one-row prompt", []string{"up"}, "Prompt"},
 		{"enter moves on from a field", []string{"tab", "tab", "tab", "enter"}, "Rex"},
 		{"enter on the runner opens its drawer in place", []string{"tab", "tab", "enter"}, "Runner"},
-		{"down moves on from the runner", []string{"tab", "tab", "down"}, "Name"},
-		{"down moves on from the directory", []string{"tab", "down"}, "Runner"},
-		{"up moves back from the directory", []string{"tab", "up"}, "Prompt"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -74,7 +71,7 @@ func TestUpAndDownMoveWithinAPromptOfSeveralRows(t *testing.T) {
 	s.press("up").typing("X")
 	require.Equal(t, "Prompt", s.focusedLabel())
 	s.press("down", "down")
-	require.Equal(t, "Directory", s.focusedLabel())
+	require.Equal(t, "Prompt", s.focusedLabel())
 	s.press("ctrl+s")
 	require.Equal(t, "abXc\nde", s.result().Prompt)
 }
@@ -255,7 +252,7 @@ func TestDirectoryPicker(t *testing.T) {
 		for _, path := range []string{"/", "~/no", "./s"} {
 			s := newScreen(t, 100, 30).to("Directory").typing(path)
 			require.Contains(t, s.frame(), title, path)
-			require.Equal(t, "┃  "+path, strings.TrimSpace(s.lineWith("┃")), path)
+			require.Equal(t, "▸ Directory   "+path, strings.TrimSpace(s.lineWith("▸ Directory")), path)
 		}
 	})
 
@@ -263,7 +260,7 @@ func TestDirectoryPicker(t *testing.T) {
 		s := newScreen(t, 100, 30).to("Directory").press("left", "right")
 		require.NotContains(t, s.frame(), title)
 		s.press("down")
-		require.Equal(t, "Runner", s.focusedLabel())
+		require.Equal(t, "Directory", s.focusedLabel())
 	})
 
 	t.Run("Enter takes the highlighted directory, and Worktree follows it", func(t *testing.T) {

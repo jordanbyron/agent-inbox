@@ -27,4 +27,4 @@
                                                                                                     
                                                                                                     
                                                                                                     
-      ^S start  ← → recent  type find  ⏎ change  ^O start & show  esc cancel  ⇥ next                
+      ^S start  ⇥ next field  ← → recent  type find  ⏎ change  ^O start & show  esc cancel          

@@ -1,20 +1,20 @@
   ▌ New agent · choose a directory                          
                                                             
-  ┃  ~/code/nope/deeper                                     
-  ┃                                                         
-  ┃    nothing in ~/code matches nope                       
-                                                            
-                                                            
-                                                            
-                                                            
-                                                            
-                                                            
-                                                            
-                                                            
+  │  fix it                                                 
+  │                                                         
+  │                                                         
                                                             
   In ~/code/app,                                            
   start ✳ claude default model · default effort             
   as “Fix it” here, on a new worktree.        [ Start ] ^S  
                                                             
-  ▸ Directory  ~/code/app  ⏎ browse                         
+  ▸ Directory  ~/code/nope/deeper                           
+    nothing in ~/code matches nope                          
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
   ↑↓ move  → open  ← parent  esc back                       

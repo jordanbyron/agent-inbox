@@ -113,7 +113,7 @@ func (d *driver) typing(text string) *driver {
 
 func (d *driver) lines() []string {
 	var out []string
-	for _, line := range d.p.Lines(60, 20, theme.Cyan) {
+	for _, line := range append([]string{d.p.Input(58)}, d.p.List(60, 18, theme.Cyan)...) {
 		out = append(out, strings.Join(strings.Fields(ansi.Strip(line)), " "))
 	}
 	return out
@@ -127,7 +127,7 @@ func (d *driver) text() string {
 // rows fold the padding, so "▶ app/   git" reads "▶ app/ git".
 func (d *driver) rows() []string {
 	var out []string
-	for _, line := range d.lines()[2:] {
+	for _, line := range d.lines()[1:] {
 		if line != "" {
 			out = append(out, line)
 		}
@@ -424,7 +424,7 @@ func TestADeepRecentKeepsItsName(t *testing.T) {
 	deep := "/home/code/app/src"
 	d := open(t, "/home/code", deep)
 	var lines []string
-	for _, line := range d.p.Lines(18, 20, theme.Cyan) {
+	for _, line := range d.p.List(18, 18, theme.Cyan) {
 		lines = append(lines, strings.TrimSpace(ansi.Strip(line)))
 	}
 	require.Contains(t, lines, "…/app/src")
