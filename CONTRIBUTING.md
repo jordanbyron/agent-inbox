@@ -101,7 +101,16 @@ still runs, and the summary at the end names the one that failed.
 Releases are git tags; there's no version file. Go stamps the tag into the
 binary, so `agent-inbox version` prints it for a build of a tagged, clean
 checkout, or for `go install …@vX.Y.Z`. Run it on `main` with a clean tree
-that matches `origin/main`.
+that matches `origin/main`, once `bin/ci` has passed there and signed off
+that commit. A squash merge makes a new commit, so the PR's signoff doesn't
+count; `bin/release` refuses a `main` without its own green `signoff`
+status, as the nightly refuses a PR without one:
+
+```sh
+git switch main && git pull
+bin/ci                         # signs off main's HEAD
+bin/release
+```
 
 The version comes from the conventional-commit prefixes since the last `v*`
 tag: `feat` is a minor bump, `fix` a patch, and `!` or a `BREAKING CHANGE:`

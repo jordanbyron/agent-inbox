@@ -89,6 +89,16 @@ func checkReleasable(sh Shell) error {
 	if remote, err := sh.Run("git", "rev-parse", "origin/main"); err != nil || remote != head {
 		return errors.Join(err, errors.New("pull first: HEAD is not origin/main"))
 	}
+	// A squash merge makes a new commit, so the PR's signoff doesn't carry
+	// over: main's own HEAD needs one, as each nightly PR's head does.
+	state, err := sh.Run("gh", "api", "repos/{owner}/{repo}/commits/"+head+"/status",
+		"--jq", `[.statuses[] | select(.context == "`+SignoffContext+`")][0].state // ""`)
+	if err != nil {
+		return err
+	}
+	if state != "success" {
+		return fmt.Errorf("run bin/ci first: %.7s has no green %s status", head, SignoffContext)
+	}
 	return nil
 }
 

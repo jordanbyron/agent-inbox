@@ -40,6 +40,7 @@ func releasable(t *testing.T, lastTag, log string) *fakeShell {
 			"git branch --show-current":                              "main",
 			"git rev-parse HEAD":                                     "abc",
 			"git rev-parse origin/main":                              "abc",
+			signoffQuery:                                             "success",
 			"git tag --list v* --sort=-v:refname":                    lastTag,
 			"gh pr view 7 --json number,title,labels,commits":        `{"number":7,"title":"feat: a"}`,
 			"gh release create v0.2.0 --generate-notes --verify-tag": "https://example/releases/v0.2.0",
@@ -54,6 +55,8 @@ func releasable(t *testing.T, lastTag, log string) *fakeShell {
 	sh.replies["git log "+rangeSpec+" --format=%B%x00"] = log
 	return sh
 }
+
+const signoffQuery = `gh api repos/{owner}/{repo}/commits/abc/status --jq [.statuses[] | select(.context == "signoff")][0].state // ""`
 
 const featLog = "Merge pull request #7 from x/y\n\nfeat: a\x00\nfeat: a\n\x00"
 
@@ -107,6 +110,8 @@ func TestCutRefuses(t *testing.T) {
 		{name: "off main", reply: map[string]string{"git branch --show-current": "topic"}, want: "release from main, not topic"},
 		{name: "dirty", reply: map[string]string{"git status --porcelain": " M go.mod"}, want: "working tree is dirty"},
 		{name: "behind", reply: map[string]string{"git rev-parse origin/main": "def"}, want: "HEAD is not origin/main"},
+		{name: "not signed off", reply: map[string]string{signoffQuery: ""}, want: "run bin/ci first: abc has no green signoff status"},
+		{name: "signoff failed", reply: map[string]string{signoffQuery: "failure"}, want: "run bin/ci first"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
