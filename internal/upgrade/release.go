@@ -74,24 +74,28 @@ func parse(tag string) ([3]int, bool) {
 	return v, fmt.Sprintf("v%d.%d.%d", v[0], v[1], v[2]) == tag
 }
 
-// Homebrew returns the brew that installed the binary at exe, if one did.
-// It is found from the keg's own prefix, since a list Rex starts may not
-// have brew on its PATH.
-func Homebrew(exe string) (brew string, ok bool) {
+// Homebrew returns the brew that installed the binary at exe, and the
+// formula it installed it from, if one did. Brew is found from the keg's
+// own prefix, since a list Rex starts may not have brew on its PATH.
+func Homebrew(exe string) (brew, formula string, ok bool) {
 	resolved, err := filepath.EvalSymlinks(exe)
 	if err != nil {
-		return "", false
+		return "", "", false
 	}
-	prefix, _, ok := strings.Cut(resolved, "/Cellar/agent-inbox/")
+	prefix, keg, ok := strings.Cut(resolved, "/Cellar/")
 	if !ok {
-		return "", false
+		return "", "", false
 	}
-	return filepath.Join(prefix, "bin", "brew"), true
+	name, _, _ := strings.Cut(keg, "/")
+	if name != "agent-inbox" && name != "agent-inbox-nightly" {
+		return "", "", false
+	}
+	return filepath.Join(prefix, "bin", "brew"), "jordanbyron/tap/" + name, true
 }
 
-// BrewUpgrade upgrades agent-inbox with brew.
-func BrewUpgrade(brew string) error {
-	out, err := exec.Command(brew, "upgrade", "jordanbyron/tap/agent-inbox").CombinedOutput()
+// BrewUpgrade upgrades formula with brew.
+func BrewUpgrade(brew, formula string) error {
+	out, err := exec.Command(brew, "upgrade", formula).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("brew upgrade: %s", lastLine(out, err))
 	}

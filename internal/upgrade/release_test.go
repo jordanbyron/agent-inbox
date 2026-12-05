@@ -57,27 +57,49 @@ func TestGitHubLatest(t *testing.T) {
 	})
 }
 
-func TestHomebrew(t *testing.T) {
-	prefix := t.TempDir()
-	keg := filepath.Join(prefix, "Cellar", "agent-inbox", "0.2.0", "bin")
-	require.NoError(t, os.MkdirAll(keg, 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(keg, "agent-inbox"), nil, 0o755))
+// keg links name/version's binary into a fresh prefix's bin, as brew
+// does, and returns the prefix and the link.
+func keg(t *testing.T, name, version string) (prefix, link string) {
+	t.Helper()
+	prefix = t.TempDir()
+	bin := filepath.Join(prefix, "Cellar", name, version, "bin")
+	require.NoError(t, os.MkdirAll(bin, 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(bin, "agent-inbox"), nil, 0o755))
 	require.NoError(t, os.MkdirAll(filepath.Join(prefix, "bin"), 0o755))
-	link := filepath.Join(prefix, "bin", "agent-inbox")
-	require.NoError(t, os.Symlink(filepath.Join(keg, "agent-inbox"), link))
+	link = filepath.Join(prefix, "bin", "agent-inbox")
+	require.NoError(t, os.Symlink(filepath.Join(bin, "agent-inbox"), link))
+	return prefix, link
+}
 
-	t.Run("a keg's binary names its prefix's brew", func(t *testing.T) {
-		brew, ok := upgrade.Homebrew(link)
-		require.True(t, ok)
-		resolved, err := filepath.EvalSymlinks(prefix)
-		require.NoError(t, err)
-		require.Equal(t, filepath.Join(resolved, "bin", "brew"), brew)
+func TestHomebrew(t *testing.T) {
+	cases := []struct {
+		name, version, formula string
+	}{
+		{"agent-inbox", "0.2.0", "jordanbyron/tap/agent-inbox"},
+		{"agent-inbox-nightly", "0.14.0-nightly.20261205.0331.e166b77", "jordanbyron/tap/agent-inbox-nightly"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name+" names its formula and its prefix's brew", func(t *testing.T) {
+			prefix, link := keg(t, tc.name, tc.version)
+			brew, formula, ok := upgrade.Homebrew(link)
+			require.True(t, ok)
+			resolved, err := filepath.EvalSymlinks(prefix)
+			require.NoError(t, err)
+			require.Equal(t, filepath.Join(resolved, "bin", "brew"), brew)
+			require.Equal(t, tc.formula, formula)
+		})
+	}
+
+	t.Run("another formula's keg has none", func(t *testing.T) {
+		_, link := keg(t, "agent-inbox-fork", "0.2.0")
+		_, _, ok := upgrade.Homebrew(link)
+		require.False(t, ok)
 	})
 
 	t.Run("one from go install has none", func(t *testing.T) {
 		gobin := filepath.Join(t.TempDir(), "agent-inbox")
 		require.NoError(t, os.WriteFile(gobin, nil, 0o755))
-		_, ok := upgrade.Homebrew(gobin)
+		_, _, ok := upgrade.Homebrew(gobin)
 		require.False(t, ok)
 	})
 }
