@@ -12,13 +12,12 @@
  ● ✗ nightly export                                               failed · agy · 50m  data-pipeline 
        ↳ exit status 1: warehouse timed out                                                         
                                                                                                     
- ▎ ACTIVE ───────────────────────────────────────────────────────────────────────────────────── 17  
-   merged or closed · close the tab ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 2  
+ ▎ MERGED OR CLOSED · close the tab ──────────────────────────────────────────────────────────── 2  
    ✓ add rate limit headers                                   done · 3h · #412 merged  payments-api 
        ↳ Merged, nothing left                                                                       
    ■ drop the legacy coupon table                                idle · 5h · #1188 closed  shop-web 
        ↳ Closed: we keep the table                                                                  
-   ready to merge · merge it ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 4  
+ ▎ READY TO MERGE · merge it ─────────────────────────────────────────────────────────────────── 4  
  ● ✓ fix the flaky checkout spec                        done · 18m · #1203 open · ✓ ready  shop-web 
        ↳ Waits on the stub now, 50 green runs                                                       
    ✓ bump the aws provider                                    done · 2h · #77 open · ✓ ready  infra 
@@ -27,34 +26,35 @@
        ↳ Invoices now live in their own package                                                     
    ✓   review: invoice split                                               done · 35m  payments-api 
          ↳ No blocking findings, two nits                                                           
-   blocked or failed · answer it or start it again ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+ ▎ BLOCKED OR FAILED · answer it or start it again ───────────────────────────────────────────── 1  
    ? rotate staging secrets                                       needs you: permission · 8m  infra 
        ↳ approve Bash: vault kv put staging/stripe                                                  
-   PR to fix · checks, changes or conflicts to send back ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 2  
+ ▎ PR TO FIX · send it back ──────────────────────────────────────────────────────────────────── 2  
    ✓ dark mode for settings                    done · 3h · #1198 open · changes requested  shop-web 
        ↳ Pushed the first round of fixes                                                            
    ■ upgrade react native                     idle · codex · 6h · #233 open · conflicts  mobile-app 
        ↳ Builds on iOS, Android left                                                                
-   draft PR · read it and mark it ready ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 2  
+ ▎ DRAFT PR · read it and mark it ready ──────────────────────────────────────────────────────── 2  
  ● ✓ offline cart sync                                           done · 1h · #229 draft  mobile-app 
        ↳ Draft up, conflict rules in the PR body                                                    
    ■ search page rewrite                                         idle · 20h · #1210 draft  shop-web 
        ↳ Draft, needs the facet API                                                                 
-   no PR · look over the work or say what's next ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 3  
+ ▎ NO PR · look over the work ────────────────────────────────────────────────────────────────── 3  
  ● ✓ write the Q1 migration plan                                              done · 45m  docs-site 
        ↳ Plan in docs/q1-migration.md                                                               
    ■ why is p95 slow on /orders                                             idle · 2h  payments-api 
        ↳ N+1 on line items, fix sketched in notes.md                                                
    ✓ why the nightly export is empty                               done · codex · 4h  data-pipeline 
        ↳ Upstream table renamed on Tuesday                                                          
-   in review · waiting on reviewers or checks ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 2  
+ ▎ IN REVIEW · waiting on reviewers or checks ────────────────────────────────────────────────── 2  
    ✓ add webhook retries                                        done · 1h · #418 open  payments-api 
        ↳ Opened #418                                                                                
    ■ new onboarding copy                                            idle · 1d · #96 open  docs-site 
        ↳ Opened #96 for the team                                                                    
-   still going · nothing yet ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
-   ◌ backfill order totals                                             waiting · 14m  data-pipeline 
-       ↳ Waiting on 1 background shell                                                              
                                                                                                     
- ▎ WORKING ───────────────────────────────────────────────────────────────────────────────────── 2  
+ ▎ WORKING ───────────────────────────────────────────────────────────────────────────────────── 3  
+   … 3 working                                                                                      
+                                                                                                    
+ ▎ SNOOZED ───────────────────────────────────────────────────────────────────────────────────── 2  
+   … 2 snoozed                                                                                      
  ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  o PR  x settle  za fold  / filter  q quit

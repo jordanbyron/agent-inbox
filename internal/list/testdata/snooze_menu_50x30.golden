@@ -12,19 +12,19 @@
  ● │   1  15 minutes                          │1h 
  ● │   2  1 hour                              │2h 
    │   3  tomorrow 9am                        │   
- ▎ │   4  until I wake it                     │6  
-   │   5  custom                              │1  
-   │   p  until PR changes                    │40 
-   │                                          │1  
- ● │   esc  cancel                            │ ≠ 
-   └──────────────────────────────────────────┘1  
-   ■ triage github issues                      PR 
-   still going ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 3  
-   · claude                                       
-   ⠋ Explain why the flaky spec in spec/poller_s… 
-   ◌ deploy preview                               
+ ▎ │   4  until I wake it                     │1  
+   │   5  custom                              │40 
+ ▎ │   p  until PR changes                    │1  
+ ● │                                          │ ≠ 
+ ▎ │   esc  cancel                            │1  
+   └──────────────────────────────────────────┘PR 
                                                   
- ▎ WORKING ─────────────────────────────────── 1  
-   … 1 working                                    
+ ▎ WORKING ─────────────────────────────────── 4  
+   … 4 working                                    
                                                   
+ ▎ SNOOZED ─────────────────────────────────── 2  
+   … 2 snoozed                                    
+                                                  
+ ▎ SETTLED ─────────────────────────────────── 3  
+   … 3 settled                                    
  ? help  j/k move  ⏎ show  n new  t pin  s snooze…

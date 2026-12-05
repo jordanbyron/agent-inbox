@@ -48,8 +48,12 @@ func arrange(snap snapshot.Snapshot, tab string) snapshot.Snapshot {
 
 var foldable = []triage.Section{triage.SectionWorking, triage.SectionSnoozed, triage.SectionSettled}
 
-func folded(section triage.Section, expanded map[triage.Section]bool) bool {
-	return slices.Contains(foldable, section) && !expanded[section]
+func isFoldable(section triage.Section) bool {
+	return slices.Contains(foldable, section) || isPile(section)
+}
+
+func folded(section triage.Section, open map[triage.Section]bool) bool {
+	return isFoldable(section) && !open[section]
 }
 
 type sectionStops struct {
@@ -59,14 +63,14 @@ type sectionStops struct {
 
 // stopsBySection leaves out a section with no rows, and so an empty fold,
 // since there is nothing under it to open.
-func stopsBySection(snap snapshot.Snapshot, expanded map[triage.Section]bool) []sectionStops {
+func stopsBySection(snap snapshot.Snapshot, open map[triage.Section]bool) []sectionStops {
 	var out []sectionStops
 	for _, sec := range snap.Sections {
 		if len(sec.Rows) == 0 {
 			continue
 		}
 		group := sectionStops{section: sec.Name}
-		if folded(sec.Name, expanded) {
+		if folded(sec.Name, open) {
 			group.stops = []stop{foldStop(sec.Name)}
 		} else {
 			for _, row := range sec.Rows {
@@ -78,16 +82,16 @@ func stopsBySection(snap snapshot.Snapshot, expanded map[triage.Section]bool) []
 	return out
 }
 
-func allStops(snap snapshot.Snapshot, expanded map[triage.Section]bool) []stop {
+func allStops(snap snapshot.Snapshot, open map[triage.Section]bool) []stop {
 	var out []stop
-	for _, group := range stopsBySection(snap, expanded) {
+	for _, group := range stopsBySection(snap, open) {
 		out = append(out, group.stops...)
 	}
 	return out
 }
 
-func sectionHeads(snap snapshot.Snapshot, expanded map[triage.Section]bool) []sectionStops {
-	groups := stopsBySection(snap, expanded)
+func sectionHeads(snap snapshot.Snapshot, open map[triage.Section]bool) []sectionStops {
+	groups := stopsBySection(snap, open)
 	for i := range groups {
 		groups[i].stops = groups[i].stops[:1]
 	}

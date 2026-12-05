@@ -38,12 +38,12 @@ func TestMotion(t *testing.T) {
 		{"gg goes back to the top", []string{"G", "g", "g"}, "release notes for v2"},
 		{"j stops at the bottom", []string{"G", "j"}, "… 3 settled"},
 		{"Tab goes to the next section", []string{"tab"}, "fix the login redirect loop"},
-		{"Tab walks the folds too", []string{"tab", "tab", "tab"}, "… 1 working"},
-		{"Tab wraps", []string{"tab", "tab", "tab", "tab", "tab", "tab"}, "release notes for v2"},
+		{"Tab walks the folds too", []string{"tab", "tab", "tab", "tab", "tab"}, "… 4 working"},
+		{"Tab wraps", []string{"tab", "tab", "tab", "tab", "tab", "tab", "tab", "tab"}, "release notes for v2"},
 		{"Shift-Tab wraps backwards", []string{"shift+tab"}, "… 3 settled"},
-		{"Ctrl-d moves half a page of stops", []string{"ctrl+d"}, "… 1 working"},
+		{"Ctrl-d moves half a page of stops", []string{"ctrl+d"}, "… 3 settled"},
 		{"Ctrl-f moves a page of stops, as far as the last", []string{"ctrl+f"}, "… 3 settled"},
-		{"Ctrl-u comes back half a page", []string{"ctrl+f", "ctrl+u"}, "migrate billing"},
+		{"Ctrl-u comes back half a page", []string{"ctrl+f", "ctrl+u"}, "release notes for v2"},
 		{"Ctrl-b comes back a page", []string{"ctrl+f", "ctrl+b"}, "release notes for v2"},
 	}
 	for _, tc := range cases {
@@ -68,10 +68,7 @@ func TestEveryStopInOrder(t *testing.T) {
 		"bump dependencies",
 		"🚀 launch checklist",
 		"triage github issues",
-		"· claude",
-		"Explain why the flaky spec",
-		"deploy preview",
-		"… 1 working   ⏎ or zo to expand",
+		"… 4 working   ⏎ or zo to expand",
 		"… 2 snoozed   ⏎ or zo to expand",
 		"… 3 settled   ⏎ or zo to expand",
 		"… 3 settled   ⏎ or zo to expand",
@@ -164,7 +161,7 @@ func TestActions(t *testing.T) {
 		{name: "s q snoozes nothing", keys: []string{"s", "q"}},
 		{name: "s ignores a key it has no choice for", keys: []string{"s", "9"}},
 		{name: "a sets an alias", keys: []string{"a"}, typed: "release", then: []string{"enter"}, want: []string{"alias a7f3c2 release"}},
-		{name: "a saves an emptied alias, which clears it", keys: []string{"tab", "tab", "j", "j", "j", "j", "j", "a"}, then: []string{"backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "enter"}, want: []string{"alias f4c5d6 "}},
+		{name: "a saves an emptied alias, which clears it", keys: []string{"tab", "tab", "tab", "tab", "tab", "z", "o", "j", "j", "a"}, then: []string{"backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "enter"}, want: []string{"alias f4c5d6 "}},
 		{name: "a takes q as text", keys: []string{"a"}, typed: "q", then: []string{"enter"}, want: []string{"alias a7f3c2 q"}},
 		{name: "a esc saves nothing", keys: []string{"a"}, typed: "x", then: []string{"esc"}},
 		{name: "P links a pull request", keys: []string{"j", "j", "j", "P"}, typed: "https://github.com/acme/billing/pull/80", then: []string{"enter"}, want: []string{"link c4d9ab https://github.com/acme/billing/pull/80"}},
@@ -173,7 +170,7 @@ func TestActions(t *testing.T) {
 		{name: "Ctrl-x n keeps it", keys: []string{"ctrl+x", "n"}},
 		{name: "o opens the one pull request", keys: []string{"o"}, want: []string{"open https://github.com/acme/app/pull/912"}},
 		{name: "y copies the one pull request", keys: []string{"y"}, want: []string{"copy https://github.com/acme/app/pull/912"}},
-		{name: "o on a row without one asks for nothing", keys: []string{"tab", "tab", "j", "j", "j", "o"}},
+		{name: "o on a row without one asks for nothing", keys: []string{"j", "j", "j", "j", "j", "j", "o"}},
 		{name: "o o opens the headline of several", keys: []string{"tab", "tab", "o", "o"}, want: []string{"open https://github.com/acme/app/pull/940"}},
 		{name: "o Enter opens the headline too", keys: []string{"tab", "tab", "o", "enter"}, want: []string{"open https://github.com/acme/app/pull/940"}},
 		{name: "o 2 opens the second", keys: []string{"tab", "tab", "o", "2"}, want: []string{"open https://github.com/acme/app/pull/941"}},
@@ -279,10 +276,10 @@ func TestModal(t *testing.T) {
 }
 
 func TestPromptsStartFromWhatIsSet(t *testing.T) {
-	s := tall(t).press("tab", "tab", "j", "j", "j", "j", "j", "a")
+	s := tall(t).press("tab", "tab", "tab", "tab", "tab", "z", "o", "j", "j", "a")
 	require.Contains(t, s.frame(), "> deploy preview")
 
-	s = tall(t).press("tab", "tab", "j", "j", "P")
+	s = tall(t).press("tab", "tab", "tab", "tab", "P")
 	require.Contains(t, s.frame(), "> https://github.com/acme/app/pull/77")
 }
 
@@ -644,7 +641,7 @@ func TestAPasteGoesIntoTheTextBeingTyped(t *testing.T) {
 		want []string
 	}{
 		{name: "the link prompt", keys: []string{"j", "j", "j", "P"}, want: []string{"link c4d9ab " + url}},
-		{name: "the alias prompt", keys: []string{"tab", "tab", "j", "j", "j", "a"}, want: []string{"alias blk-41 " + url}},
+		{name: "the alias prompt", keys: []string{"tab", "tab", "tab", "tab", "tab", "z", "o", "a"}, want: []string{"alias blk-41 " + url}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

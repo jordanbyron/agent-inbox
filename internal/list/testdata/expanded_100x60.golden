@@ -19,26 +19,24 @@
  ● ? sync the team calendar                                          needs you: auth · 2h  calendar 
        ↳ Sign in to Google to continue                                                              
                                                                                                     
- ▎ ACTIVE ────────────────────────────────────────────────────────────────────────────────────── 6  
-   merged or closed · close the tab ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+ ▎ MERGED OR CLOSED · close the tab ──────────────────────────────────────────────────────────── 1  
    ✓ bump dependencies                                            done · 3h · #940 merged · +1  app 
        ↳ ~/code/app                                                                                 
-   PR to fix · checks, changes or conflicts to send back ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+ ▎ PR TO FIX · send it back ──────────────────────────────────────────────────────────────────── 1  
  ● ✓ 🚀 launch checklist for the mobile beta              done · 2m · #230 open · conflicts  mobile 
        ↳ Checklist written to docs/beta.md                                                          
-   in review · waiting on reviewers or checks ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+ ▎ IN REVIEW · waiting on reviewers or checks ────────────────────────────────────────────────── 1  
    ■ triage github issues                      idle · codex · 8h · github.com/acme/app/pull/77  app 
        ↳ ~/code/app                                                                                 
-   still going · nothing yet ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 3  
-   · claude                                                                  starting · 5s  scratch 
+                                                                                                    
+ ▎ WORKING ───────────────────────────────────────────────────────────────────────────────────── 4  
+ ▶ · claude                                                                  starting · 5s  scratch 
        ↳ ~/scratch                                                                                  
    ⠋ Explain why the flaky spec in spec/poller_spec.rb times out on C…  working · 50s  claude-inbox 
        ↳ Reading spec/poller_spec.rb                                                                
    ◌ deploy preview                                                     waiting · codex · 10m  site 
        ↳ Waiting on 2 background shells                                                             
-                                                                                                    
- ▎ WORKING ───────────────────────────────────────────────────────────────────────────────────── 1  
- ▶ ⠋ index the monorepo                                                     working · 16m  monorepo 
+   ⠋ index the monorepo                                                     working · 16m  monorepo 
        ↳ Indexed 12,400 of 30,000 files                                                             
                                                                                                     
  ▎ SNOOZED ───────────────────────────────────────────────────────────────────────────────────── 2  
@@ -49,6 +47,8 @@
    ◦ update the README                                                 done · 5h · #950 merged  app 
    ◦ spike: websocket client                              idle · codex · 3d · #3 closed  rex-client 
    ◦ flaky deploy script                                                     failed · agy · 5d  ops 
+                                                                                                    
+                                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     

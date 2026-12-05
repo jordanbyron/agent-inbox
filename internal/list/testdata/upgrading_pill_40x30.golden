@@ -12,18 +12,18 @@
  ● ✗ nightly import                  1h 
  ● ? sync the team calendar          2h 
                                         
- ▎ ACTIVE ────────────────────────── 6  
-   merged or closed ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+ ▎ MERGED OR CLOSED ──────────────── 1  
    ✓ bump dependencies             #940 
-   PR to fix ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+ ▎ PR TO FIX ─────────────────────── 1  
  ● ✓ 🚀 launch checklist for t…  #230 ≠ 
-   in review ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+ ▎ IN REVIEW ─────────────────────── 1  
    ■ triage github issues            PR 
-   still going ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 3  
-   · claude                             
-   ⠋ Explain why the flaky spec in spe… 
-   ◌ deploy preview                     
                                         
+ ▎ WORKING ───────────────────────── 4  
+   … 4 working                          
+                                        
+ ▎ SNOOZED ───────────────────────── 2  
+   … 2 snoozed                          
  ╭────────────────────────────────────╮ 
  │ ↑ Upgrading agent-inbox to v0.3.0… │ 
  ╰────────────────────────────────────╯ 
