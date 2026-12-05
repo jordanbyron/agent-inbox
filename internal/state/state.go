@@ -217,7 +217,11 @@ type Record struct {
 	Model string `json:"model,omitempty"`
 	// Worktree and Branch are empty for an agent started without a worktree.
 	Worktree string `json:"worktree,omitempty"`
-	Branch   string `json:"branch,omitempty"`
+	// Repo is the main checkout the worktree was made from, empty for an
+	// agent started without a worktree and for one started before it was
+	// kept.
+	Repo   string `json:"repo,omitempty"`
+	Branch string `json:"branch,omitempty"`
 	// Parent is the id of the agent that launched this one, if any.
 	Parent     string        `json:"parent,omitempty"`
 	RexSession string        `json:"rex_session"`

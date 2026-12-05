@@ -106,9 +106,15 @@ type Model struct {
 	dialog      dialog
 	notice      string
 	noticeUntil time.Time
-	spinner     spinner.Model
+	// fault says the notice is an error, kept until the next key rather
+	// than for noticeFor, since one gone before it is read is no help.
+	fault   bool
+	spinner spinner.Model
 	// busy names the action running in the background, while one is.
 	busy string
+	// lastLeft is the row settled or snoozed last, which u brings back
+	// from a row it can't wake, since the cursor stepped off it.
+	lastLeft string
 
 	restarting  bool
 	restartedAt time.Time
@@ -247,6 +253,7 @@ func (m *Model) restartIfStale() tea.Cmd {
 func (m *Model) restarted(err error) {
 	m.restarting, m.restartErr = false, err
 	if err != nil {
+		// The stale snapshot's own warning keeps saying so once this goes.
 		m.say(err.Error())
 		return
 	}
@@ -310,6 +317,9 @@ func (m *Model) paste(msg tea.PasteMsg) tea.Cmd {
 }
 
 func (m *Model) press(msg tea.KeyPressMsg) tea.Cmd {
+	if m.fault {
+		m.notice, m.fault = "", false
+	}
 	if m.dialog != nil {
 		return m.dialog.press(m, msg)
 	}
@@ -382,6 +392,20 @@ func (m *Model) perform(a action) tea.Cmd {
 	return nil
 }
 
+// wakeTarget is the row u means: the cursor's when it is snoozed or
+// settled, and otherwise the one settled or snoozed last, while it still is.
+func (m *Model) wakeTarget(key string) string {
+	asleep := func(key string) bool {
+		section, ok := sectionOf(m.snap, rowStop(key))
+		return ok && (section == triage.SectionSnoozed || section == triage.SectionSettled)
+	}
+	if asleep(key) || m.lastLeft == "" || !asleep(m.lastLeft) {
+		return key
+	}
+	key, m.lastLeft = m.lastLeft, ""
+	return key
+}
+
 func (m *Model) performOnRow(a action) tea.Cmd {
 	row, ok := m.selectedRow()
 	if !ok {
@@ -392,10 +416,11 @@ func (m *Model) performOnRow(a action) tea.Cmd {
 	case actionTogglePin:
 		return m.run("pinning", func(a Actions) error { return a.TogglePin(key) }, afterAction{})
 	case actionWake:
+		key = m.wakeTarget(key)
 		return m.run("waking", func(a Actions) error { return a.Wake(key) }, afterAction{})
 	case actionSettle:
 		return m.run("settling", func(a Actions) error { return a.Settle(key) },
-			afterAction{leaving: key, notice: "settled — u brings it back"})
+			afterAction{leaving: key, notice: "settled — u brings it back", undoable: true})
 	case actionSnooze:
 		m.dialog = snoozeMenu{key: row.Key, hasOpenPR: row.CanSnoozePR}
 	case actionAlias:
@@ -481,6 +506,8 @@ type afterAction struct {
 	quit bool
 	// recheck asks at once what binary is installed.
 	recheck bool
+	// undoable says u brings back the row that is leaving.
+	undoable bool
 }
 
 // run calls an action in a Cmd, since one that goes to Rex or git can take
@@ -529,7 +556,7 @@ func (m *Model) runForm(msg formMsg) tea.Cmd {
 func (m *Model) finish(msg doneMsg) tea.Cmd {
 	m.busy = ""
 	if msg.err != nil {
-		m.say(msg.err.Error())
+		m.fail(msg.err.Error())
 		return nil
 	}
 	if msg.then.quit {
@@ -538,6 +565,9 @@ func (m *Model) finish(msg doneMsg) tea.Cmd {
 	if msg.then.recheck {
 		m.checkedAt = time.Time{}
 		return m.checkInstalled()
+	}
+	if msg.then.undoable {
+		m.lastLeft = msg.then.leaving
 	}
 	if msg.then.leaving != "" && m.selected == rowStop(msg.then.leaving) {
 		m.selectNeighbor()
@@ -553,11 +583,15 @@ func (m *Model) finish(msg doneMsg) tea.Cmd {
 }
 
 func (m *Model) say(notice string) {
-	m.notice, m.noticeUntil = notice, m.now().Add(noticeFor)
+	m.notice, m.noticeUntil, m.fault = notice, m.now().Add(noticeFor), false
+}
+
+func (m *Model) fail(err string) {
+	m.notice, m.fault = err, true
 }
 
 func (m Model) status() string {
-	if m.notice != "" && m.now().Before(m.noticeUntil) {
+	if m.notice != "" && (m.fault || m.now().Before(m.noticeUntil)) {
 		return m.notice
 	}
 	if m.busy != "" && !m.upgrading() {
@@ -591,7 +625,7 @@ func (m Model) selectedRow() (snapshot.Row, bool) {
 }
 
 func (m Model) page() int {
-	return max(m.height-chromeRows-len(m.pill()), 1)
+	return max(m.height-chromeRows-len(m.pill())-len(m.noticeLines()), 1)
 }
 
 func (m *Model) choose(stops []stop, i int) {
@@ -733,6 +767,7 @@ func (m Model) render() string {
 		}
 		lines = append(lines, theme.Pad(line, m.width))
 	}
+	lines = append(lines, m.noticeLines()...)
 	lines = append(lines, m.pill()...)
 	lines = append(lines, m.footer())
 	if m.dialog != nil {

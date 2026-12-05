@@ -9,10 +9,10 @@
        ↳ Bash: rm -rf node_modules && npm ci                                                        
    ✓ migrate billing to the new queue                               done · 50m · #77 draft  billing 
        ↳ Split the work across three agents                                                         
- ● ?   queue names          ┌ Snooze ──────────────────────────────────┐n · codex · 5m  queue-names 
+ ● ?   queue names          ┌ Snooze ──────────────────────────────────┐stion · codex · 5m  billing 
          ↳ Which queue shoul│   Wake at (2h, 5pm, fri, tonight):       │                            
-   ◦   audit the old cron jo│                                          │    closed · 1h  cron-audit 
-   ⠋   port the retry worker│   > fri 5pm                              │ working · 1m  retry-worker 
+   ◦   audit the old cron jo│                                          │       closed · 1h  billing 
+   ⠋   port the retry worker│   > fri 5pm                              │      working · 1m  billing 
          ↳ Running go test .│                                          │                            
  ● ✗ nightly import         │   ⏎ save · esc cancel                    │     failed · agy · 1h  etl 
        ↳ exit status 1: conn└──────────────────────────────────────────┘                            

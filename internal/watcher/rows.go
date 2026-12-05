@@ -40,6 +40,7 @@ func snapshotRow(a sighting, r triage.Row, name string, prs []state.PullRequest)
 		Kind:          snapshot.Kind(a.status.kind),
 		Detail:        a.status.msg,
 		Dir:           a.dir(),
+		Repo:          a.repo(),
 		Unread:        r.Unread(),
 		Read:          r.Read(),
 		PinnedAt:      r.Entry.PinnedAt,

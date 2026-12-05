@@ -9,6 +9,7 @@
       "dir": "/src/app",
       "model": "opus",
       "worktree": "/src/app/.worktrees/fix-the-spec",
+      "repo": "/src/app",
       "branch": "fix-the-spec",
       "parent": "a0",
       "rex_session": "work",

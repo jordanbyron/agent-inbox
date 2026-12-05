@@ -102,7 +102,7 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 		if err != nil {
 			return Agent{}, forget(err)
 		}
-		rec.Worktree, rec.Branch, rec.Dir = wt.Path, wt.Branch, wt.Path
+		rec.Worktree, rec.Branch, rec.Repo, rec.Dir = wt.Path, wt.Branch, wt.Root, wt.Path
 		if err := in.putRecord(id, rec); err != nil {
 			return Agent{}, forget(undone(err, worktree.Remove(ctx, in.Git, wt.Path, wt.Branch)))
 		}

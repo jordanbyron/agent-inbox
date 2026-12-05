@@ -1,6 +1,7 @@
 package list
 
 import (
+	"cmp"
 	"path/filepath"
 	"slices"
 	"strconv"
@@ -38,13 +39,17 @@ func (m Model) header() string {
 
 func (m Model) headerRight(room int) string {
 	status := m.status()
+	hue := theme.Faint
+	if m.fault {
+		hue = theme.Red
+	}
 	switch {
-	case status == "":
+	case status == "" || m.width < compactBelow:
 		return ""
 	case theme.Width(status) < room:
-		return theme.Dim(status) + " "
+		return hue.Render(status) + " "
 	case room > 1:
-		return theme.Dim(theme.Truncate(status, room-1)) + " "
+		return hue.Render(theme.Truncate(status, room-1)) + " "
 	default:
 		return ""
 	}
@@ -196,7 +201,7 @@ func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []
 	lead := " " + marker + " " + m.glyph(row, section) + " " + indent
 
 	if m.width < compactBelow {
-		pr := m.pullRequestBadge(row, section)
+		pr := m.compactBadge(row, section)
 		// A narrow row has no room for ages, but one that waits on you
 		// keeps its own, so a neglected agent shows from the side.
 		if waitsOnYou(row, section) {
@@ -218,7 +223,7 @@ func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []
 	chrome := theme.Width(lead) + 2 + theme.Width(meta) + 2 + 1
 	// The project gives way only once the label has given up all its room,
 	// so the row never runs past the screen.
-	project := theme.Truncate(projectName(row.Dir), max(m.width-chrome, 0))
+	project := theme.Truncate(projectName(row), max(m.width-chrome, 0))
 	labelWidth := max(m.width-chrome-theme.Width(project), 0)
 	label := styleLabel(theme.Truncate(row.Label, labelWidth), row, quiet, selected || unread)
 	projectHue := theme.Cyan
@@ -237,7 +242,11 @@ func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []
 	return []string{first, theme.Dim(arrow + theme.Truncate(detail, max(m.width-theme.Width(arrow)-1, 0)))}
 }
 
-func projectName(dir string) string {
+// projectName is the repository a row works in: its worktree's main
+// checkout, whose name a worktree's own directory would only repeat as the
+// agent's, else its directory.
+func projectName(row snapshot.Row) string {
+	dir := cmp.Or(row.Repo, row.Dir)
 	if dir == "" {
 		return ""
 	}
@@ -315,6 +324,33 @@ func (m Model) meta(row snapshot.Row, section triage.Section) string {
 		base += theme.Dim(" · ") + pr
 	}
 	return base
+}
+
+// compactBadge is a narrow row's pull request: its number in its state's
+// hue and one glyph for its health, so the label keeps the room. The full
+// badge, health in words, is the wide row's.
+func (m Model) compactBadge(row snapshot.Row, section triage.Section) string {
+	pr, ok := row.Headline()
+	if !ok {
+		return ""
+	}
+	quiet := section == triage.SectionSettled || row.Closed
+	hue, named := prStateStyles[pr.State]
+	if quiet || !named {
+		hue = theme.Faint
+	}
+	name := "PR"
+	if pr.Number != 0 {
+		name = "#" + strconv.Itoa(pr.Number)
+	}
+	badge := hue.Underline(true).Hyperlink(pr.URL).Render(name)
+	if quiet {
+		return badge
+	}
+	if glyph := healthGlyph(pr); glyph != "" {
+		badge += " " + glyph
+	}
+	return badge
 }
 
 func (m Model) pullRequestBadge(row snapshot.Row, section triage.Section) string {
@@ -395,6 +431,35 @@ func overlay(lines, box []string, screenWidth int) []string {
 		out[y] = theme.Pad(theme.Dim(before)+theme.Pad(line, boxWidth)+theme.Dim(after), screenWidth)
 	}
 	return out
+}
+
+// noticeRows is the most rows a notice wraps to in a narrow list.
+const noticeRows = 3
+
+// noticeLines draw a narrow list's notice in rows of its own above the
+// footer, wrapped whole, where the header has room for a word or two.
+func (m Model) noticeLines() []string {
+	status := m.status()
+	if m.width >= compactBelow || status == "" || m.height < chromeRows+pillRoom+noticeRows {
+		return nil
+	}
+	hue, lead := theme.Faint, theme.Dim("· ")
+	if m.fault {
+		hue, lead = theme.Red, theme.Red.Bold(true).Render("✗ ")
+	}
+	wrapped := strings.Split(ansi.Wrap(strings.Join(strings.Fields(status), " "), max(m.width-4, 1), ""), "\n")
+	if len(wrapped) > noticeRows {
+		wrapped = wrapped[:noticeRows]
+		wrapped[noticeRows-1] = theme.Truncate(wrapped[noticeRows-1]+" …", m.width-4)
+	}
+	lines := make([]string, len(wrapped))
+	for i, line := range wrapped {
+		if i > 0 {
+			lead = "  "
+		}
+		lines[i] = theme.Pad(" "+lead+hue.Render(line), m.width)
+	}
+	return lines
 }
 
 // pillRoom is the fewest rows the list keeps for agents before it gives
