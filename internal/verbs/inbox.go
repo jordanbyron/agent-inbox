@@ -29,6 +29,7 @@ type Rex interface {
 	Show(ctx context.Context, sessionID, blockID string) error
 	OpenLayer(ctx context.Context, opts rex.LayerOptions) (rex.Layer, error)
 	Park(ctx context.Context, opts rex.ParkOptions) (string, error)
+	TabColumns(ctx context.Context, sessionID, blockID string) (int, error)
 }
 
 // Inbox is everything the verbs need. Every field is required except

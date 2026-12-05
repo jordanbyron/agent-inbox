@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"os/exec"
 	"slices"
 	"time"
@@ -107,6 +108,61 @@ func (c *Client) View(ctx context.Context, sessionID string) (View, error) {
 		view.Windows = append(view.Windows, window)
 	}
 	return view, nil
+}
+
+// TabColumns estimates how many columns wide a block's tab is: the block's
+// own width over its share of the tab's width. A floating layer's rects are
+// fractions of the whole tab too, so a block in one works the same.
+func (c *Client) TabColumns(ctx context.Context, sessionID, blockID string) (int, error) {
+	var size struct {
+		Columns int `json:"columns"`
+	}
+	if err := c.blockMethod(ctx, sessionID, blockID, "size", &size); err != nil {
+		return 0, err
+	}
+	var out struct {
+		Windows []struct {
+			Layers []struct {
+				Layout layoutNode `json:"layout"`
+			} `json:"layers"`
+		} `json:"windows"`
+	}
+	if err := c.call(ctx, sessionID, "session.view", nil, &out); err != nil {
+		return 0, err
+	}
+	for _, w := range out.Windows {
+		for _, layer := range w.Layers {
+			if share, ok := layer.Layout.widthOf(blockID); ok && share > 0 {
+				return int(math.Round(float64(size.Columns) / share)), nil
+			}
+		}
+	}
+	return 0, fmt.Errorf("finding %s in its session's layout: %w", blockID, ErrNotFound)
+}
+
+// layoutNode is one node of a layer's layout in session.view: a block, or a
+// split of two nodes. Rect is x, y, width and height as fractions of the tab.
+type layoutNode struct {
+	Rect    [4]float64 `json:"rect"`
+	BlockID string     `json:"block_id"`
+	Split   *struct {
+		Before layoutNode `json:"before"`
+		After  layoutNode `json:"after"`
+	} `json:"split"`
+}
+
+// widthOf returns the share of the tab's width that blockID takes.
+func (n layoutNode) widthOf(blockID string) (float64, bool) {
+	if n.BlockID == blockID {
+		return n.Rect[2], true
+	}
+	if n.Split == nil {
+		return 0, false
+	}
+	if share, ok := n.Split.Before.widthOf(blockID); ok {
+		return share, true
+	}
+	return n.Split.After.widthOf(blockID)
 }
 
 // Status returns the program status records a block holds, root first.
