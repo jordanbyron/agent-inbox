@@ -94,7 +94,7 @@ func (m Model) footer() string {
 			kept = append(kept, theme.KeyName("/")+q)
 		}
 		if m.only != "" {
-			kept = append(kept, theme.Hint("f", "only "+m.only))
+			kept = append(kept, theme.Hint("f", "only "+filepath.Base(m.only)))
 		}
 		text = " " + strings.Join(kept, "  ") + theme.Dim("  esc clears")
 	default:
@@ -138,13 +138,17 @@ func (m Model) body(snap snapshot.Snapshot) []bodyLine {
 		return message(theme.Plain.Bold(true).Render("No snapshot yet."), theme.Dim("The watcher writes one once it starts."))
 	}
 	if len(snap.Rows()) == 0 {
+		only := filepath.Base(m.only)
 		switch q := m.filter.Value(); {
+		// Esc in an open filter clears only what was typed.
+		case q != "" && m.only != "" && m.filtering:
+			return message(theme.Plain.Bold(true).Render("Nothing in "+only+" matches “"+q+"”."), theme.Dim("Esc clears the filter."))
 		case q != "" && m.only != "":
-			return message(theme.Plain.Bold(true).Render("Nothing in "+m.only+" matches “"+q+"”."), theme.Dim("Esc shows everything again."))
+			return message(theme.Plain.Bold(true).Render("Nothing in "+only+" matches “"+q+"”."), theme.Dim("Esc shows everything again."))
 		case q != "":
 			return message(theme.Plain.Bold(true).Render("Nothing matches “"+q+"”."), theme.Dim("Esc clears the filter."))
 		case m.only != "":
-			return message(theme.Plain.Bold(true).Render("Nothing in "+m.only+"."), theme.Dim("Esc shows every repository again."))
+			return message(theme.Plain.Bold(true).Render("Nothing in "+only+"."), theme.Dim("Esc shows every repository again."))
 		}
 		return message(theme.Plain.Bold(true).Render("Nothing running."),
 			theme.Dim("Press ")+theme.Cyan.Render("n")+theme.Dim(" to start an agent, or run one in a Rex tab."))
@@ -194,6 +198,8 @@ func (m Model) titleLine(section triage.Section, count int) string {
 		next = "· " + step + " "
 	}
 	n := " " + strconv.Itoa(count) + " "
+	// A repository's name can be any length, and the count keeps its place.
+	title = theme.Truncate(title, max(m.width-3-theme.Width(n), 0))
 	fill := max(m.width-3-theme.Width(title)-theme.Width(next)-theme.Width(n), 0)
 	return " " + hue.Render("▎") + hue.Bold(true).Render(title) + theme.Dim(next+strings.Repeat("─", fill)) + theme.Dim(n)
 }
@@ -252,8 +258,9 @@ func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []
 	// The project gives way only once the label has given up all its room,
 	// so the row never runs past the screen.
 	name := projectName(row)
-	// A repository's group says it once, in its title.
-	if _, grouped := groupName(section); grouped && m.groupBy == GroupByRepo {
+	// A repository's group says it once, in its title. A child at work
+	// somewhere else still says where.
+	if by, repo, _ := groupOf(section); by == GroupByRepo && repo == projectPath(row) {
 		name = ""
 	}
 	project := theme.Truncate(name, max(m.width-chrome, 0))
@@ -275,15 +282,23 @@ func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []
 	return []string{first, theme.Dim(arrow + theme.Truncate(detail, max(m.width-theme.Width(arrow)-1, 0)))}
 }
 
-// projectName is the repository a row works in: its worktree's main
+// projectPath is the repository a row works in: its worktree's main
 // checkout, whose name a worktree's own directory would only repeat as the
 // agent's, else its directory.
-func projectName(row snapshot.Row) string {
+func projectPath(row snapshot.Row) string {
 	dir := cmp.Or(row.Repo, row.Dir)
 	if dir == "" {
 		return ""
 	}
-	return filepath.Base(dir)
+	return filepath.Clean(dir)
+}
+
+func projectName(row snapshot.Row) string {
+	path := projectPath(row)
+	if path == "" {
+		return ""
+	}
+	return filepath.Base(path)
 }
 
 // Bold marks an unread row, as a mail client does, and the selected one.

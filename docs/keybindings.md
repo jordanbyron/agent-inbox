@@ -38,8 +38,8 @@ macOS terminals) to select text instead.
 The agents that have stopped and don't need you sit between Needs you and
 Working, split into sections. `b` picks what splits them: the next step each
 one wants from you (the default), its repository, its harness, or nothing,
-which lists them under one Active heading. Each of these sections folds like
-any other. Grouped by anything but the next step, an agent at work stays
+which lists them under one Active heading. A next step, a repository or a
+harness folds like any other section; Active, as ever, does not. Grouped by anything but the next step, an agent at work stays
 beside the others of its repository or harness, unless `fold_working` put it
 under Working. `group_by` in the config sets what the list opens with.
 

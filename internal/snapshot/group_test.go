@@ -34,11 +34,11 @@ func TestGroups(t *testing.T) {
 		got = append(got, keys...)
 	}
 	require.Equal(t, []string{
-		"[API]", "api-1",
-		"[api]", "api-2",
 		"[web]", "web-1", "web-child", "web-2",
 		"[]", "none",
-	}, got, "names sort ignoring case, the unnamed group is last, and a family stays whole in its section's order")
+		"[API]", "api-1",
+		"[api]", "api-2",
+	}, got, "groups come as the section reaches them, and a family stays whole in its section's order")
 }
 
 func TestKeep(t *testing.T) {

@@ -106,7 +106,8 @@ type Model struct {
 	filter    textinput.Model
 	filtering bool
 	groupBy   GroupBy
-	// only is the repository f narrowed the list to, empty for all of them.
+	// only is the path of the repository f narrowed the list to, empty for
+	// all of them.
 	only string
 
 	dialog      dialog

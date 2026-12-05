@@ -1,11 +1,5 @@
 package snapshot
 
-import (
-	"cmp"
-	"slices"
-	"strings"
-)
-
 // Group is the rows of a section that share a name.
 type Group struct {
 	Name string
@@ -14,7 +8,7 @@ type Group struct {
 
 // Groups splits the section's rows by the name each family is given, a
 // family whole, each group keeping the section's order. The groups come in
-// name order, ignoring case, with the unnamed one last.
+// the order the section first reaches them.
 func (s Section) Groups(name func(family []Row) string) []Group {
 	var groups []Group
 	at := map[string]int{}
@@ -28,13 +22,6 @@ func (s Section) Groups(name func(family []Row) string) []Group {
 		}
 		groups[i].Rows = append(groups[i].Rows, f.members...)
 	}
-	slices.SortStableFunc(groups, func(a, b Group) int {
-		return cmp.Or(
-			falseFirst(a.Name == "", b.Name == ""),
-			cmp.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)),
-			cmp.Compare(a.Name, b.Name),
-		)
-	})
 	return groups
 }
 
