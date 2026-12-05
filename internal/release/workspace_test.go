@@ -72,6 +72,35 @@ func originWithPullRequests(t *testing.T) (origin, maintainer string) {
 	return origin, maintainer
 }
 
+func headOf(t *testing.T, origin string, number int) string {
+	t.Helper()
+	return git(t, origin, "rev-parse", fmt.Sprintf("refs/pull/%d/head", number))
+}
+
+func TestGitHubCandidates(t *testing.T) {
+	listed := `[
+		{"number": 12, "title": "feat: b", "headRefName": "b", "headRefOid": "bbb", "author": {"login": "grace"},
+		 "statusCheckRollup": [{"__typename": "StatusContext", "context": "signoff", "state": "SUCCESS"}]},
+		{"number": 11, "title": "feat: a", "headRefName": "a", "headRefOid": "aaa", "author": {"login": "ada"},
+		 "statusCheckRollup": [{"__typename": "CheckRun", "name": "signoff", "context": "signoff", "state": "SUCCESS", "conclusion": "SUCCESS"}]},
+		{"number": 13, "title": "feat: c", "headRefName": "c", "headRefOid": "ccc", "author": {"login": "ada"},
+		 "statusCheckRollup": [{"__typename": "StatusContext", "context": "signoff", "state": "FAILURE"}]},
+		{"number": 14, "title": "feat: d", "headRefName": "d", "headRefOid": "ddd", "author": {"login": "ada"}, "statusCheckRollup": []}
+	]`
+	got, err := release.GitHubCandidates{Shell: listShell(listed)}.Labeled()
+	require.NoError(t, err)
+	require.Equal(t, []release.Candidate{
+		{Number: 11, Title: "feat: a", Branch: "a", Author: "ada", Head: "aaa"},
+		{Number: 12, Title: "feat: b", Branch: "b", Author: "grace", Head: "bbb", SignedOff: true},
+		{Number: 13, Title: "feat: c", Branch: "c", Author: "ada", Head: "ccc"},
+		{Number: 14, Title: "feat: d", Branch: "d", Author: "ada", Head: "ddd"},
+	}, got, "only a green signoff status counts, not a check run by that name")
+}
+
+type listShell string
+
+func (l listShell) Run(string, ...string) (string, error) { return string(l), nil }
+
 func TestGitWorkspace(t *testing.T) {
 	origin, maintainer := originWithPullRequests(t)
 	ws, err := release.OpenWorkspace(dirShell(maintainer))
@@ -82,15 +111,18 @@ func TestGitWorkspace(t *testing.T) {
 	require.Equal(t, "v0.1.0", tag)
 
 	for _, n := range []int{11, 12, 13} {
-		conflicts, err := ws.Merge(release.Candidate{Number: n, Title: "pr", Branch: "b"})
+		conflicts, err := ws.Merge(release.Candidate{Number: n, Title: "pr", Branch: "b", Head: headOf(t, origin, n)})
 		require.NoError(t, err)
 		require.Empty(t, conflicts, "#%d", n)
 	}
 	before, err := ws.Head()
 	require.NoError(t, err)
-	conflicts, err := ws.Merge(release.Candidate{Number: 14})
+	conflicts, err := ws.Merge(release.Candidate{Number: 14, Head: headOf(t, origin, 14)})
 	require.NoError(t, err)
 	require.Equal(t, []string{"a.txt"}, conflicts)
+
+	_, err = ws.Merge(release.Candidate{Number: 11, Head: headOf(t, origin, 13)})
+	require.ErrorContains(t, err, "#11 moved", "only the commit that was listed is merged")
 
 	head, err := ws.Head()
 	require.NoError(t, err)

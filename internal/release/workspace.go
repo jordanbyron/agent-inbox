@@ -58,7 +58,9 @@ func (w *GitWorkspace) Head() (string, error) {
 	return w.git("rev-parse", "HEAD")
 }
 
-// Merge fetches the pull request's head and merges it with a merge commit, aborting on a conflict.
+// Merge fetches the pull request and merges the candidate's Head with a merge commit,
+// aborting on a conflict. It fails when the pull request has moved off that commit,
+// since only that commit was seen signed off.
 func (w *GitWorkspace) Merge(c Candidate) ([]string, error) {
 	if _, err := w.git("fetch", "--quiet", "origin", "refs/pull/"+strconv.Itoa(c.Number)+"/head"); err != nil {
 		return nil, err
@@ -66,6 +68,9 @@ func (w *GitWorkspace) Merge(c Candidate) ([]string, error) {
 	head, err := w.git("rev-parse", "FETCH_HEAD")
 	if err != nil {
 		return nil, err
+	}
+	if head != c.Head {
+		return nil, fmt.Errorf("#%d moved from %s to %s while the nightly was being built: run it again", c.Number, c.Head, head)
 	}
 	message := fmt.Sprintf("Merge #%d %s (%s)", c.Number, c.Branch, c.Title)
 	// A conflict rerere remembers resolving still has to skip the pull request, not
@@ -112,7 +117,7 @@ type GitHubCandidates struct {
 
 // Labeled lists the open pull requests labeled for nightly, lowest number first.
 func (g GitHubCandidates) Labeled() ([]Candidate, error) {
-	data, err := g.Shell.Run("gh", "pr", "list", "--label", NightlyLabel, "--state", "open", "--limit", "100", "--json", "number,title,headRefName")
+	data, err := g.Shell.Run("gh", "pr", "list", "--label", NightlyLabel, "--state", "open", "--limit", "100", "--json", "number,title,headRefName,headRefOid,author,statusCheckRollup")
 	if err != nil {
 		return nil, err
 	}
@@ -120,13 +125,28 @@ func (g GitHubCandidates) Labeled() ([]Candidate, error) {
 		Number      int
 		Title       string
 		HeadRefName string
+		HeadRefOid  string
+		Author      struct{ Login string }
+		// A check run can carry any name its workflow gives it, so only a
+		// commit status counts.
+		StatusCheckRollup []struct {
+			Typename string `json:"__typename"`
+			Context  string
+			State    string
+		}
 	}
 	if err := json.Unmarshal([]byte(data), &raw); err != nil {
 		return nil, fmt.Errorf("reading the nightly pull requests: %w", err)
 	}
 	candidates := make([]Candidate, 0, len(raw))
 	for _, r := range raw {
-		candidates = append(candidates, Candidate{Number: r.Number, Title: r.Title, Branch: r.HeadRefName})
+		c := Candidate{Number: r.Number, Title: r.Title, Branch: r.HeadRefName, Author: r.Author.Login, Head: r.HeadRefOid}
+		for _, status := range r.StatusCheckRollup {
+			if status.Typename == "StatusContext" && status.Context == SignoffContext {
+				c.SignedOff = status.State == "SUCCESS"
+			}
+		}
+		candidates = append(candidates, c)
 	}
 	slices.SortFunc(candidates, func(a, b Candidate) int { return a.Number - b.Number })
 	return candidates, nil

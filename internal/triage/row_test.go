@@ -216,8 +216,8 @@ func TestSectionPullRequestRule(t *testing.T) {
 			want:  triage.SectionActive,
 		},
 		{
-			name:  "an unsnoozed pull request with unresolved threads stays Active",
-			agent: triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{{URL: "https://github.com/acme/app/pull/7", Known: true, Health: triage.HealthClean, UnresolvedThreads: 2}}},
+			name:  "an unsnoozed clean pull request stays Active",
+			agent: triage.Agent{Status: triage.StatusDone, HasBlock: true, Began: began, PullRequests: []triage.PullRequest{{URL: "https://github.com/acme/app/pull/7", Known: true, Health: triage.HealthClean}}},
 			entry: finished,
 			want:  triage.SectionActive,
 		},

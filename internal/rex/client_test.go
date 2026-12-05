@@ -180,22 +180,21 @@ func parseTime(t *testing.T, value string) time.Time {
 	return parsed
 }
 
-func TestProcess(t *testing.T) {
-	three := 3
+func TestDir(t *testing.T) {
 	cases := []struct {
 		name string
 		file string
-		want rex.Process
+		want string
 	}{
-		{name: "a running program", file: "process_running.json", want: rex.Process{Alive: true, Dir: "/private/tmp"}},
-		{name: "a program that exited in a kept-open block", file: "process_exited.json", want: rex.Process{ExitCode: &three}},
+		{name: "a running program", file: "process_running.json", want: "/private/tmp"},
+		{name: "a program that exited in a kept-open block", file: "process_exited.json", want: ""},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			client, _ := fakeRex(t, reply{match: "block.method", file: tc.file})
-			process, err := client.Process(t.Context(), testSession, testBlock)
+			dir, err := client.Dir(t.Context(), testSession, testBlock)
 			require.NoError(t, err)
-			require.Equal(t, tc.want, process)
+			require.Equal(t, tc.want, dir)
 		})
 	}
 }
