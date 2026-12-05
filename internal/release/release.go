@@ -13,16 +13,27 @@ type Shell interface {
 	Run(name string, args ...string) (string, error)
 }
 
+// CI runs bin/ci on commit and, if every step passes, sets its signoff status.
+type CI interface {
+	SignOff(commit string) error
+}
+
 // Cut releases main's HEAD as the next tag, or with DryRun says what it would do.
-func Cut(sh Shell, out io.Writer, opts Options) error {
+func Cut(sh Shell, ci CI, out io.Writer, opts Options) error {
 	if opts.FormulaTag != "" {
 		return UpdateTap(sh, out, opts.FormulaTag)
 	}
 	if _, err := sh.Run("git", "fetch", "--quiet", "--tags", "origin"); err != nil {
 		return err
 	}
+	// Everything after this names head rather than HEAD, since bin/ci can run for
+	// minutes and another session may move the checkout meanwhile.
+	head, err := sh.Run("git", "rev-parse", "HEAD")
+	if err != nil {
+		return err
+	}
 	if !opts.DryRun {
-		if err := checkReleasable(sh); err != nil {
+		if err := checkReleasable(sh, head); err != nil {
 			return err
 		}
 	}
@@ -32,9 +43,9 @@ func Cut(sh Shell, out io.Writer, opts Options) error {
 		return err
 	}
 	last, _, _ := strings.Cut(tags, "\n")
-	rangeSpec := "HEAD"
+	rangeSpec := head
 	if last != "" {
-		rangeSpec = last + "..HEAD"
+		rangeSpec = last + ".." + head
 	}
 	log, err := sh.Run("git", "log", rangeSpec, "--format=%B%x00")
 	if err != nil {
@@ -55,6 +66,11 @@ func Cut(sh Shell, out io.Writer, opts Options) error {
 		reason = fmt.Sprintf("%s bump over %s", bump, last)
 	}
 
+	if !opts.DryRun {
+		if err := signOff(sh, ci, head); err != nil {
+			return err
+		}
+	}
 	if err := labelPullRequests(sh, out, messages, opts.DryRun); err != nil {
 		return err
 	}
@@ -62,7 +78,7 @@ func Cut(sh Shell, out io.Writer, opts Options) error {
 		_, err := fmt.Fprintf(out, "would release %s: %s, and move %s to it\n", tag, reason, TapRepo)
 		return err
 	}
-	if err := publish(sh, out, tag, last); err != nil {
+	if err := publish(sh, out, tag, head, last); err != nil {
 		return err
 	}
 	if err := UpdateTap(sh, out, tag); err != nil {
@@ -71,7 +87,7 @@ func Cut(sh Shell, out io.Writer, opts Options) error {
 	return nil
 }
 
-func checkReleasable(sh Shell) error {
+func checkReleasable(sh Shell, head string) error {
 	branch, err := sh.Run("git", "branch", "--show-current")
 	if err != nil {
 		return err
@@ -82,14 +98,32 @@ func checkReleasable(sh Shell) error {
 	if status, err := sh.Run("git", "status", "--porcelain"); err != nil || status != "" {
 		return errors.Join(err, errors.New("commit or discard your changes first: the working tree is dirty"))
 	}
-	head, err := sh.Run("git", "rev-parse", "HEAD")
-	if err != nil {
-		return err
-	}
 	if remote, err := sh.Run("git", "rev-parse", "origin/main"); err != nil || remote != head {
 		return errors.Join(err, errors.New("pull first: HEAD is not origin/main"))
 	}
 	return nil
+}
+
+// signOff makes sure head has its own green signoff, running bin/ci when it has none.
+func signOff(sh Shell, ci CI, head string) error {
+	// A squash merge makes a new commit, so the PR's signoff doesn't carry
+	// over: main's own HEAD needs one, as each nightly PR's head does.
+	if signed, err := headSignedOff(sh, head); err != nil || signed {
+		return err
+	}
+	if err := ci.SignOff(head); err != nil {
+		return fmt.Errorf("fix main before releasing: %.7s did not pass: %w", head, err)
+	}
+	if signed, err := headSignedOff(sh, head); err != nil || signed {
+		return err
+	}
+	return fmt.Errorf("bin/ci passed on %.7s but left no green %s status", head, SignoffContext)
+}
+
+func headSignedOff(sh Shell, head string) (bool, error) {
+	state, err := sh.Run("gh", "api", "repos/{owner}/{repo}/commits/"+head+"/status",
+		"--jq", `[.statuses[] | select(.context == "`+SignoffContext+`")][0].state // ""`)
+	return state == "success", err
 }
 
 func labelPullRequests(sh Shell, out io.Writer, messages []string, dryRun bool) error {
@@ -119,8 +153,8 @@ func labelPullRequests(sh Shell, out io.Writer, messages []string, dryRun bool) 
 	return nil
 }
 
-func publish(sh Shell, out io.Writer, tag, last string) error {
-	if _, err := sh.Run("git", "tag", "--annotate", tag, "--message", tag); err != nil {
+func publish(sh Shell, out io.Writer, tag, head, last string) error {
+	if _, err := sh.Run("git", "tag", "--annotate", tag, "--message", tag, head); err != nil {
 		return err
 	}
 	if _, err := sh.Run("git", "push", "--quiet", "origin", tag); err != nil {

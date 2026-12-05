@@ -80,7 +80,7 @@ func TestCutOnlyMovesTheFormula(t *testing.T) {
 	tap := &fakeTap{t: t}
 	sh := &fakeShell{tap: tap.run}
 
-	require.NoError(t, release.Cut(sh, &bytes.Buffer{}, release.Options{FormulaTag: "v0.1.1"}))
+	require.NoError(t, release.Cut(sh, &fakeCI{}, &bytes.Buffer{}, release.Options{FormulaTag: "v0.1.1"}))
 
 	require.Contains(t, tap.pushed, "v0.1.1.tar.gz")
 	for _, line := range sh.ran {
@@ -92,7 +92,7 @@ func TestCutSaysHowToFinishWhenTheTapFails(t *testing.T) {
 	sh := releasable(t, "v0.1.0", featLog)
 	sh.tap = nil
 
-	err := release.Cut(sh, &bytes.Buffer{}, release.Options{})
+	err := release.Cut(sh, &fakeCI{}, &bytes.Buffer{}, release.Options{})
 
 	require.ErrorContains(t, err, "v0.2.0 is released")
 	require.ErrorContains(t, err, "bin/release --formula v0.2.0")
