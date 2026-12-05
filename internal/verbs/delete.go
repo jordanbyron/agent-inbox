@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 
+	"github.com/jordanbyron/agent-inbox/internal/prereview"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/worktree"
 )
@@ -63,6 +64,9 @@ func (in *Inbox) deleteFamily(ctx context.Context, st *state.State, all places, 
 	})
 	errs := []error{err}
 	for _, m := range members {
+		if m.launched {
+			errs = append(errs, prereview.RemoveFindings(m.record.Dir))
+		}
 		if r, ok := in.Config.Harnesses.Named(m.record.Harness); ok && m.record.Worktree != "" {
 			errs = append(errs, r.UntrustWorktree(in.Home, m.record.Worktree))
 		}

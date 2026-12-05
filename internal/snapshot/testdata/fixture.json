@@ -289,6 +289,83 @@
                 "source": "capture"
               }
             ]
+          },
+          {
+            "key": "a9d1e2",
+            "label": "cache the avatar lookups",
+            "harness": "claude",
+            "status": "done",
+            "detail": "Cached lookups behind a 5 minute TTL",
+            "dir": "/home/dev/code/app/.worktrees/cache-avatar-lookups",
+            "repo": "/home/dev/code/app",
+            "rex_session": "s1",
+            "rex_window": "w16",
+            "rex_block": "b16",
+            "read": true,
+            "state_since": 1789599700,
+            "began": 1789559000,
+            "launched": true,
+            "review": {
+              "state": "pending",
+              "reviewer": "a9d1e3"
+            }
+          },
+          {
+            "key": "a9d1e3",
+            "label": "pre-review",
+            "harness": "codex",
+            "status": "working",
+            "detail": "Reading app/models/avatar.rb",
+            "dir": "/home/dev/code/app/.worktrees/cache-avatar-lookups",
+            "repo": "/home/dev/code/app",
+            "rex_session": "s1",
+            "rex_window": "w17",
+            "rex_block": "b17",
+            "state_since": 1789599900,
+            "began": 1789599890,
+            "launched": true,
+            "parent": "a9d1e2",
+            "reviewer": true
+          },
+          {
+            "key": "a9d1e5",
+            "label": "tighten the rate limiter",
+            "harness": "claude",
+            "status": "done",
+            "detail": "Limiter now keys on the account, not the IP",
+            "dir": "/home/dev/code/api/.worktrees/tighten-rate-limiter",
+            "repo": "/home/dev/code/api",
+            "rex_session": "s1",
+            "rex_window": "w18",
+            "rex_block": "b18",
+            "read": true,
+            "state_since": 1789599300,
+            "began": 1789558000,
+            "launched": true,
+            "review": {
+              "state": "findings",
+              "findings": 2,
+              "summary": "The burst window resets on every request, so the limit never trips.",
+              "reviewer": "a9d1e6"
+            }
+          },
+          {
+            "key": "a9d1e6",
+            "label": "pre-review",
+            "harness": "claude",
+            "status": "done",
+            "detail": "The burst window resets on every request, so the limit never trips.",
+            "dir": "/home/dev/code/api/.worktrees/tighten-rate-limiter",
+            "repo": "/home/dev/code/api",
+            "rex_session": "s1",
+            "rex_window": "w19",
+            "rex_block": "b19",
+            "read": true,
+            "state_since": 1789599300,
+            "began": 1789598700,
+            "launched": true,
+            "parent": "a9d1e5",
+            "reviewer": true
           }
         ]
       },

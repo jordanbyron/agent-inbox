@@ -1,6 +1,7 @@
 package triage
 
 import (
+	"cmp"
 	"slices"
 	"time"
 
@@ -43,6 +44,8 @@ type Entry struct {
 	PRNudge string `json:"pr_nudge,omitempty"`
 
 	extra unknown.Fields
+	// Review is the latest pre-review of the agent's changes.
+	Review Review `json:"review,omitzero"`
 }
 
 // UnmarshalJSON reads Entry, keeping the fields it does not know, and
@@ -90,6 +93,10 @@ func (e *Entry) Observe(a Agent, now time.Time) {
 		// An agent back at work was given its next step another way.
 		if a.Status == StatusWorking {
 			e.PRNudge = ""
+			e.Review.Nudge = ""
+			// What it does next was not pre-reviewed. A reviewer still at
+			// work reports on what it finds when it gets there.
+			e.Review.Outdated = !e.Review.Pending() && e.Review.Reviewer != ""
 		}
 		// Becoming blocked or failing wakes any snooze; an agent already
 		// blocked when you snoozed it stays snoozed.
@@ -236,6 +243,7 @@ func (e *Entry) Acknowledge(now time.Time) {
 	e.AcknowledgedAt = unixtime.At(now)
 	e.LastVisitedAt = unixtime.At(now)
 	e.PRWokeAt = unixtime.Time{}
+	e.Review.Unseen = false
 }
 
 // TogglePin pins the agent, or unpins it if it was pinned.
@@ -270,14 +278,20 @@ func (e Entry) WokeFromPR() bool {
 
 // NudgeDue returns the nudge to type into the agent's prompt now: one is
 // pending and the agent has stopped at its prompt. A blocked agent shows a
-// question or a permission dialog, which typing would answer.
+// question or a permission dialog, which typing would answer. A pull
+// request's nudge goes before a pre-review's.
 func (e Entry) NudgeDue(a Agent) (string, bool) {
-	return e.PRNudge, e.PRNudge != "" && a.HasBlock && a.Finished()
+	nudge := cmp.Or(e.PRNudge, e.Review.Nudge)
+	return nudge, nudge != "" && a.HasBlock && a.Finished()
 }
 
-// Nudged records that the pending nudge was typed.
+// Nudged records that the nudge NudgeDue returned was typed.
 func (e *Entry) Nudged() {
-	e.PRNudge = ""
+	if e.PRNudge != "" {
+		e.PRNudge = ""
+		return
+	}
+	e.Review.Nudge = ""
 }
 
 // Acknowledged reports whether the agent's tab was seen since its state

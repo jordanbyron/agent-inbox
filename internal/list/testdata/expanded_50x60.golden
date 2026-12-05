@@ -16,6 +16,11 @@
    ✓ bump dependencies                       #940 
  ▎ PR TO FIX ───────────────────────────────── 1  
  ● ✓ 🚀 launch checklist for the mobile …  #230 ≠ 
+ ▎ NO PR ───────────────────────────────────── 4  
+   ✓ cache the avatar lookups                     
+   ⠋   pre-review                                 
+   ✓ tighten the rate limiter                     
+   ✓   pre-review                                 
  ▎ IN REVIEW ───────────────────────────────── 1  
    ■ triage github issues                      PR 
                                                   
@@ -33,11 +38,6 @@
    ◦ update the README                       #950 
    ◦ spike: websocket client                   #3 
    ◦ flaky deploy script                          
-                                                  
-                                                  
-                                                  
-                                                  
-                                                  
                                                   
                                                   
                                                   

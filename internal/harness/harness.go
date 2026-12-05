@@ -37,12 +37,19 @@ type Harness struct {
 	// is set they take the place of Start's {permissions} argument and the
 	// flag before it; a choice it doesn't list adds nothing.
 	PermissionArgs map[string][]string `toml:"permission_args"`
+	// ReviewPermissions is the permissions choice a pre-reviewer starts
+	// with, the harness's read-only mode. Empty starts it like any agent,
+	// with only its prompt to keep it from editing.
+	ReviewPermissions string `toml:"review_permissions"`
 	// Sessions learns the session id of a harness that cannot be given one
 	// at start. It is nil for a harness from the config file.
 	Sessions SessionFinder `toml:"-"`
 	// Titles reads the title the harness gives a conversation. It is nil
 	// for a harness from the config file.
 	Titles TitleFinder `toml:"-"`
+	// Replies reads what an agent last said from the harness's own files.
+	// It is nil for a harness from the config file.
+	Replies ReplyFinder `toml:"-"`
 	// Trust lists the folders the harness starts in without asking. It is
 	// nil for a harness with no trust prompt and for one from the config file.
 	Trust FolderTrust `toml:"-"`
@@ -121,6 +128,15 @@ func (r Harness) TakesSessionID() bool {
 	return slices.ContainsFunc(r.Start, func(arg string) bool {
 		return strings.Contains(arg, "{session_id}")
 	})
+}
+
+// FindReply asks the harness's ReplyFinder for the agent's last reply. It
+// reports false when there is none to ask or the agent has not replied.
+func (r Harness) FindReply(ctx context.Context, q ReplyQuery) (string, bool, error) {
+	if r.Replies == nil {
+		return "", false, nil
+	}
+	return r.Replies.FindReply(ctx, q)
 }
 
 // Installed reports whether onPath finds the program Start runs.
@@ -209,6 +225,9 @@ func (r Harness) check() error {
 	}
 	if err := checkPlaceholders(r.Mention, []string{"{path}"}); err != nil {
 		return fmt.Errorf("harnesses.%s.mention: %w", r.Name, err)
+	}
+	if choices := r.Choices.Permissions; r.ReviewPermissions != "" && len(choices) > 0 && !slices.Contains(choices, r.ReviewPermissions) {
+		return fmt.Errorf("harnesses.%s.review_permissions: %q is not one of its permissions choices %q", r.Name, r.ReviewPermissions, choices)
 	}
 	for choice, args := range r.PermissionArgs {
 		for _, arg := range args {

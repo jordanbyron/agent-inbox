@@ -199,6 +199,12 @@ rex.action{
   run = function(ctx, args) return on_focused_agent(ctx, "settle") end,
 }
 
+rex.action{
+  name = "agent_inbox_pre_review",
+  title = "Agent Inbox: Pre-review This Agent's Changes",
+  run = function(ctx, args) return on_focused_agent(ctx, "pre-review") end,
+}
+
 -- The inbox comes first, so the key and then Enter summons it.
 rex.action{
   name = "agent_inbox_menu",
@@ -213,6 +219,7 @@ rex.action{
       items[#items + 1] = { id = "snooze", title = "Snooze this agent", icon = "clock" }
       items[#items + 1] = { id = "pin", title = "Pin or unpin this agent", icon = "tag" }
       items[#items + 1] = { id = "settle", title = "Settle this agent", subtitle = "Closes its tab", icon = "document" }
+      items[#items + 1] = { id = "pre-review", title = "Pre-review this agent's changes", subtitle = "A second, read-only agent in a new tab", icon = "eye" }
     end
     local choice = rex.ui.pick{ title = "Agent Inbox", placeholder = "Filter", items = items }
     if choice == "modal" then return toggle_modal(ctx) end
@@ -221,6 +228,7 @@ rex.action{
     if choice == "snooze" then return snooze(ctx) end
     if choice == "pin" then return on_focused_agent(ctx, "pin") end
     if choice == "settle" then return on_focused_agent(ctx, "settle") end
+    if choice == "pre-review" then return on_focused_agent(ctx, "pre-review") end
   end,
 }
 

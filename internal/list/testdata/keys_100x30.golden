@@ -14,17 +14,17 @@
    ◦   audit the old cron jobs     │  a      alias             │               closed · 1h  billing 
    ⠋   port the retry worker       │  x      settle            │              working · 1m  billing 
          ↳ Running go test ./worker│  ^x     delete            │                                    
- ● ✗ nightly import                │  o      open PR           │             failed · agy · 1h  etl 
-       ↳ exit status 1: connection │  y      copy PR           │                                    
- ● ? sync the team calendar        │  P      link PR           │     needs you: auth · 2h  calendar 
-       ↳ Sign in to Google to conti│  za     fold              │                                    
-                                   │  zo/zc  open / close fold │                                    
- ▎ MERGED OR CLOSED · close the tab│  /      filter            │──────────────────────────────── 1  
-   ✓ bump dependencies             │  esc    clear filter      │  done · 3h · #940 merged · +1  app 
-       ↳ ~/code/app                │  q      quit              │                                    
- ▎ PR TO FIX · send it back ───────│                           │──────────────────────────────── 1  
- ● ✓ 🚀 launch checklist for the mo│  ?  close                 │ 2m · #230 open · conflicts  mobile 
-       ↳ Checklist written to docs/└───────────────────────────┘                                    
- ▎ IN REVIEW · waiting on reviewers or checks ────────────────────────────────────────────────── 1  
-   ■ triage github issues                      idle · codex · 8h · github.com/acme/app/pull/77  app 
+ ● ✗ nightly import                │  v      pre-review        │             failed · agy · 1h  etl 
+       ↳ exit status 1: connection │  o      open PR           │                                    
+ ● ? sync the team calendar        │  y      copy PR           │     needs you: auth · 2h  calendar 
+       ↳ Sign in to Google to conti│  P      link PR           │                                    
+                                   │  za     fold              │                                    
+ ▎ MERGED OR CLOSED · close the tab│  zo/zc  open / close fold │──────────────────────────────── 1  
+   ✓ bump dependencies             │  /      filter            │  done · 3h · #940 merged · +1  app 
+       ↳ ~/code/app                │  esc    clear filter      │                                    
+ ▎ PR TO FIX · send it back ───────│  q      quit              │──────────────────────────────── 1  
+ ● ✓ 🚀 launch checklist for the mo│                           │ 2m · #230 open · conflicts  mobile 
+       ↳ Checklist written to docs/│  ?  close                 │                                    
+ ▎ NO PR · look over the work ─────└───────────────────────────┘──────────────────────────────── 4  
+   ✓ cache the avatar lookups                                          done · 5m · pre-review…  app 
  ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  o PR  x settle  za fold  / filter  q quit

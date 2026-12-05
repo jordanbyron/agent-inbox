@@ -38,12 +38,12 @@ func TestMotion(t *testing.T) {
 		{"gg goes back to the top", []string{"G", "g", "g"}, "release notes for v2"},
 		{"j stops at the bottom", []string{"G", "j"}, "… 3 settled"},
 		{"Tab goes to the next section", []string{"tab"}, "fix the login redirect loop"},
-		{"Tab walks the folds too", []string{"tab", "tab", "tab", "tab", "tab"}, "… 4 working"},
-		{"Tab wraps", []string{"tab", "tab", "tab", "tab", "tab", "tab", "tab", "tab"}, "release notes for v2"},
+		{"Tab walks the folds too", []string{"tab", "tab", "tab", "tab", "tab", "tab"}, "… 4 working"},
+		{"Tab wraps", []string{"tab", "tab", "tab", "tab", "tab", "tab", "tab", "tab", "tab"}, "release notes for v2"},
 		{"Shift-Tab wraps backwards", []string{"shift+tab"}, "… 3 settled"},
-		{"Ctrl-d moves half a page of stops", []string{"ctrl+d"}, "… 3 settled"},
+		{"Ctrl-d moves half a page of stops", []string{"ctrl+d"}, "triage github issues"},
 		{"Ctrl-f moves a page of stops, as far as the last", []string{"ctrl+f"}, "… 3 settled"},
-		{"Ctrl-u comes back half a page", []string{"ctrl+f", "ctrl+u"}, "release notes for v2"},
+		{"Ctrl-u comes back half a page", []string{"ctrl+f", "ctrl+u"}, "queue names"},
 		{"Ctrl-b comes back a page", []string{"ctrl+f", "ctrl+b"}, "release notes for v2"},
 	}
 	for _, tc := range cases {
@@ -67,6 +67,10 @@ func TestEveryStopInOrder(t *testing.T) {
 		"sync the team calendar",
 		"bump dependencies",
 		"🚀 launch checklist",
+		"cache the avatar lookups",
+		"⠋   pre-review",
+		"tighten the rate limiter",
+		"✓   pre-review",
 		"triage github issues",
 		"… 4 working   ⏎ or zo to expand",
 		"… 2 snoozed   ⏎ or zo to expand",
@@ -148,6 +152,7 @@ func TestActions(t *testing.T) {
 		{name: "t pins", keys: []string{"t"}, want: []string{"pin a7f3c2"}},
 		{name: "u wakes", keys: []string{"u"}, want: []string{"wake a7f3c2"}},
 		{name: "x settles", keys: []string{"x"}, want: []string{"settle a7f3c2"}},
+		{name: "v starts a pre-review", keys: []string{"v"}, want: []string{"pre-review a7f3c2"}},
 		{name: "a verb on a child names the child", keys: []string{"j", "j", "j", "x"}, want: []string{"settle c4d9ab"}},
 		{name: "s 1 snoozes for 15 minutes", keys: []string{"s", "1"}, want: []string{"snooze a7f3c2 until " + now.Add(15*time.Minute).Format(time.RFC3339)}},
 		{name: "s 2 snoozes for an hour", keys: []string{"s", "2"}, want: []string{"snooze a7f3c2 until " + now.Add(time.Hour).Format(time.RFC3339)}},
@@ -161,7 +166,7 @@ func TestActions(t *testing.T) {
 		{name: "s q snoozes nothing", keys: []string{"s", "q"}},
 		{name: "s ignores a key it has no choice for", keys: []string{"s", "9"}},
 		{name: "a sets an alias", keys: []string{"a"}, typed: "release", then: []string{"enter"}, want: []string{"alias a7f3c2 release"}},
-		{name: "a saves an emptied alias, which clears it", keys: []string{"tab", "tab", "tab", "tab", "tab", "z", "o", "j", "j", "a"}, then: []string{"backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "enter"}, want: []string{"alias f4c5d6 "}},
+		{name: "a saves an emptied alias, which clears it", keys: []string{"tab", "tab", "tab", "tab", "tab", "tab", "z", "o", "j", "j", "a"}, then: []string{"backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "backspace", "enter"}, want: []string{"alias f4c5d6 "}},
 		{name: "a takes q as text", keys: []string{"a"}, typed: "q", then: []string{"enter"}, want: []string{"alias a7f3c2 q"}},
 		{name: "a esc saves nothing", keys: []string{"a"}, typed: "x", then: []string{"esc"}},
 		{name: "P links a pull request", keys: []string{"j", "j", "j", "P"}, typed: "https://github.com/acme/billing/pull/80", then: []string{"enter"}, want: []string{"link c4d9ab https://github.com/acme/billing/pull/80"}},
@@ -276,10 +281,10 @@ func TestModal(t *testing.T) {
 }
 
 func TestPromptsStartFromWhatIsSet(t *testing.T) {
-	s := tall(t).press("tab", "tab", "tab", "tab", "tab", "z", "o", "j", "j", "a")
+	s := tall(t).press("tab", "tab", "tab", "tab", "tab", "tab", "z", "o", "j", "j", "a")
 	require.Contains(t, s.frame(), "> deploy preview")
 
-	s = tall(t).press("tab", "tab", "tab", "tab", "P")
+	s = tall(t).press("tab", "tab", "tab", "tab", "tab", "P")
 	require.Contains(t, s.frame(), "> https://github.com/acme/app/pull/77")
 }
 
@@ -400,12 +405,12 @@ func TestTheCursorAfterARowLeaves(t *testing.T) {
 		keys []string
 		want string
 	}{
-		{"settling lands on the row below", []string{"tab", "tab", "j", "x"}, "triage github issues"},
+		{"settling lands on the row below", []string{"tab", "tab", "j", "x"}, "cache the avatar lookups"},
 		{"settling the last row lands on the one above", []string{"G", "z", "o", "G", "x"}, "spike: websocket client"},
-		{"snoozing from the menu lands on the row below", []string{"tab", "tab", "j", "s", "2"}, "triage github issues"},
-		{"snoozing until a typed time lands on the row below", []string{"tab", "tab", "j", "s", "5", "2", "h", "enter"}, "triage github issues"},
+		{"snoozing from the menu lands on the row below", []string{"tab", "tab", "j", "s", "2"}, "cache the avatar lookups"},
+		{"snoozing until a typed time lands on the row below", []string{"tab", "tab", "j", "s", "5", "2", "h", "enter"}, "cache the avatar lookups"},
 		{"closing the menu without a choice stays put", []string{"tab", "tab", "j", "s", "esc"}, "🚀 launch checklist"},
-		{"deleting lands on the row below", []string{"tab", "tab", "j", "ctrl+x", "y"}, "triage github issues"},
+		{"deleting lands on the row below", []string{"tab", "tab", "j", "ctrl+x", "y"}, "cache the avatar lookups"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -641,7 +646,7 @@ func TestAPasteGoesIntoTheTextBeingTyped(t *testing.T) {
 		want []string
 	}{
 		{name: "the link prompt", keys: []string{"j", "j", "j", "P"}, want: []string{"link c4d9ab " + url}},
-		{name: "the alias prompt", keys: []string{"tab", "tab", "tab", "tab", "tab", "z", "o", "a"}, want: []string{"alias blk-41 " + url}},
+		{name: "the alias prompt", keys: []string{"tab", "tab", "tab", "tab", "tab", "tab", "z", "o", "a"}, want: []string{"alias blk-41 " + url}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

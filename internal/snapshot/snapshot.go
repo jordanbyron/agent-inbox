@@ -3,6 +3,7 @@
 package snapshot
 
 import (
+	"cmp"
 	"encoding/json"
 	"time"
 
@@ -141,6 +142,37 @@ type Row struct {
 	Parent string `json:"parent,omitempty"`
 	// Closed marks a child whose block closed while its root lives.
 	Closed bool `json:"closed,omitempty"`
+	// Reviewer marks an agent started to pre-review its parent's changes.
+	Reviewer bool `json:"reviewer,omitempty"`
+	// Review is the latest pre-review of the agent's changes, and zero when
+	// there is none or the agent has worked since.
+	Review Review `json:"review,omitzero"`
+}
+
+// ReviewPending is a Review's State while its reviewer has not reported.
+const ReviewPending = "pending"
+
+// Review is a pre-review as a row shows it.
+type Review struct {
+	// State is ReviewPending, or the verdict as triage names it.
+	State    string `json:"state"`
+	Findings int    `json:"findings,omitempty"`
+	Summary  string `json:"summary,omitempty"`
+	// Reviewer is the key of the agent that did it.
+	Reviewer string `json:"reviewer,omitempty"`
+}
+
+// ReviewOf returns r as a row shows it.
+func ReviewOf(r triage.Review) Review {
+	if r.Reviewer == "" || r.Outdated {
+		return Review{}
+	}
+	return Review{
+		State:    cmp.Or(string(r.Verdict), ReviewPending),
+		Findings: r.Findings,
+		Summary:  r.Summary,
+		Reviewer: r.Reviewer,
+	}
 }
 
 // Pinned reports whether the row is pinned.

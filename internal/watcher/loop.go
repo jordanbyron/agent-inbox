@@ -64,6 +64,9 @@ type watcher struct {
 	lastReap time.Time
 
 	reopener Reopener
+
+	prereviewer    PreReviewer
+	lastReportScan time.Time
 	// reopenFailed gives, for each shelved agent a reopen failed for, when
 	// it failed, so it is tried again only after reopenRetryAfter.
 	reopenFailed map[string]time.Time
@@ -104,6 +107,8 @@ func newWatcher(opts Options, store *state.Store) (*watcher, error) {
 		unclosable: map[string]bool{},
 		releases:   opts.Releases,
 		reopener:   opts.Reopener,
+
+		prereviewer: opts.PreReviewer,
 
 		reopenFailed: map[string]time.Time{},
 	}
@@ -266,6 +271,10 @@ func (w *watcher) onTick(now time.Time) {
 			}
 		}
 	}
+	if now.Sub(w.lastReportScan) >= reportScanEvery {
+		w.lastReportScan = now
+		w.queueReports()
+	}
 	if prs := unresolved(w.st); !w.refreshing && len(prs) > 0 {
 		w.enqueue(refreshJob{prs: prs, now: now})
 	}
@@ -391,6 +400,7 @@ func (w *watcher) queueTurnEnds() {
 			for _, j := range findJobs(a) {
 				w.enqueue(j)
 			}
+			w.queueTurnEnd(a, had && prev == triage.StatusWorking)
 		}
 	}
 	w.statuses = statuses

@@ -14,17 +14,17 @@
           │  a      alias             │           
  ▎ MERGED │  x      settle            │─────── 1  
    ✓ bump │  ^x     delete            │      #940 
- ▎ PR TO F│  o      open PR           │─────── 1  
- ● ✓ 🚀 la│  y      copy PR           │ …  #230 ≠ 
- ▎ IN REVI│  P      link PR           │─────── 1  
-   ■ triag│  za     fold              │        PR 
-          │  zo/zc  open / close fold │           
- ▎ WORKING│  /      filter            │─────── 4  
-   … 4 wor│  esc    clear filter      │           
-          │  q      quit              │           
- ▎ SNOOZED│                           │─────── 2  
-   … 2 sno│  ?  close                 │           
-          └───────────────────────────┘           
- ▎ SETTLED ─────────────────────────────────── 3  
-   … 3 settled                                    
+ ▎ PR TO F│  v      pre-review        │─────── 1  
+ ● ✓ 🚀 la│  o      open PR           │ …  #230 ≠ 
+ ▎ NO PR ─│  y      copy PR           │─────── 4  
+   ✓ cache│  P      link PR           │           
+   ⠋   pre│  za     fold              │           
+   ✓ tight│  zo/zc  open / close fold │           
+   ✓   pre│  /      filter            │           
+ ▎ IN REVI│  esc    clear filter      │─────── 1  
+   ■ triag│  q      quit              │        PR 
+          │                           │           
+ ▎ WORKING│  ?  close                 │─────── 4  
+   … 4 wor└───────────────────────────┘           
+                                                  
  ? help  j/k move  ⏎ show  n new  t pin  s snooze…

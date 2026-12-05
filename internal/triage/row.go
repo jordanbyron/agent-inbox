@@ -35,13 +35,17 @@ func (r Row) Section(now time.Time, foldWorking bool) Section {
 		return SectionPinned
 	case r.Settled():
 		return SectionSettled
-	case (r.Agent.NeedsYou() || r.PRNeedsYou()) && !r.Entry.Acknowledged():
+	case r.needsYou() && !r.Entry.Acknowledged():
 		return SectionNeedsYou
 	case foldWorking && r.Agent.Status == StatusWorking && !r.Agent.WaitingOnWork:
 		return SectionWorking
 	default:
 		return SectionActive
 	}
+}
+
+func (r Row) needsYou() bool {
+	return r.Agent.NeedsYou() || (r.PRNeedsYou() && !r.Held()) || r.ReviewNeedsYou()
 }
 
 // Settled reports whether the agent has no block.
@@ -64,9 +68,9 @@ func (r Row) PRNeedsYou() bool {
 }
 
 // Unread reports whether the agent finished or started needing you since
-// its tab was last seen.
+// its tab was last seen. A held row waits for its pre-review to say so.
 func (r Row) Unread() bool {
-	return r.markable() && !r.Entry.unchangedSince(r.Entry.LastVisitedAt)
+	return r.markable() && !r.Held() && !r.Entry.unchangedSince(r.Entry.LastVisitedAt)
 }
 
 // Read reports whether the agent finished or needs you and its tab has been

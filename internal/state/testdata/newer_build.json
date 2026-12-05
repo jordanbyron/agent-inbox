@@ -38,7 +38,14 @@
       },
       "last_state": "done",
       "state_since": 1790000120,
-      "parked_at": 1790000200
+      "parked_at": 1790000200,
+      "review": {
+        "reviewer": "a2",
+        "started_at": 1790000150,
+        "verdict": "findings",
+        "findings": 1,
+        "severity": "high"
+      }
     },
     "a2": {
       "last_state": "working",

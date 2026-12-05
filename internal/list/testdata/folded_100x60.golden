@@ -25,6 +25,15 @@
  ▎ PR TO FIX · send it back ──────────────────────────────────────────────────────────────────── 1  
  ● ✓ 🚀 launch checklist for the mobile beta              done · 2m · #230 open · conflicts  mobile 
        ↳ Checklist written to docs/beta.md                                                          
+ ▎ NO PR · look over the work ────────────────────────────────────────────────────────────────── 4  
+   ✓ cache the avatar lookups                                          done · 5m · pre-review…  app 
+       ↳ Cached lookups behind a 5 minute TTL                                                       
+   ⠋   pre-review                                                         working · codex · 1m  app 
+         ↳ Reading app/models/avatar.rb                                                             
+   ✓ tighten the rate limiter                                          done · 11m · 2 findings  api 
+       ↳ Limiter now keys on the account, not the IP                                                
+   ✓   pre-review                                                                   done · 11m  api 
+         ↳ The burst window resets on every request, so the limit never trips.                      
  ▎ IN REVIEW · waiting on reviewers or checks ────────────────────────────────────────────────── 1  
    ■ triage github issues                      idle · codex · 8h · github.com/acme/app/pull/77  app 
        ↳ ~/code/app                                                                                 
@@ -37,15 +46,6 @@
                                                                                                     
  ▎ SETTLED ───────────────────────────────────────────────────────────────────────────────────── 3  
    … 3 settled                                                                                      
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
-                                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     

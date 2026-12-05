@@ -34,7 +34,10 @@ const (
 	reapEvery      = 10 * time.Minute
 	// reopenRetryAfter is how long a failed reopen waits to be tried again.
 	reopenRetryAfter = time.Minute
-	releaseEvery     = time.Hour
+	// reportScanEvery is how often a stopped reviewer whose report could
+	// not be read yet is read again.
+	reportScanEvery = 5 * time.Second
+	releaseEvery    = time.Hour
 	// serverProbes is how many times running, a tick apart, the server
 	// must fail to answer before the watcher takes it as gone. A sleep and
 	// wake or a hiccup ends the event stream too.
@@ -69,6 +72,9 @@ type Options struct {
 	// Reopener reopens the tabs closed for a snooze when it ends; nil
 	// leaves them closed.
 	Reopener Reopener
+	// PreReviewer starts the pre-reviews Config.PreReview.Auto asks for;
+	// nil starts none.
+	PreReviewer PreReviewer
 	// Releases is asked for the newest release; nil never asks.
 	Releases Releases
 }

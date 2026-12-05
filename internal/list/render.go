@@ -335,6 +335,9 @@ func (m Model) meta(row snapshot.Row, section triage.Section) string {
 		base = stateBadge(row) + theme.Dim(harnessTag(row)+" · ") + waitAge(now.Sub(spokeAt(row)), m.background.dark)
 	default:
 		base = stateBadge(row) + theme.Dim(harnessTag(row)+" · "+ago)
+		if review := reviewBadge(row.Review); review != "" {
+			base += theme.Dim(" · ") + review
+		}
 	}
 	if pr := m.pullRequestBadge(row, section); pr != "" {
 		base += theme.Dim(" · ") + pr
@@ -425,6 +428,29 @@ func stateBadge(row snapshot.Row) string {
 		return theme.Green.Render("done")
 	default:
 		return theme.Dim(string(row.Status))
+	}
+}
+
+// reviewBadge says how the row's pre-review stands. Findings are loud
+// because they wait in the agent's prompt for you to send.
+func reviewBadge(review snapshot.Review) string {
+	switch review.State {
+	case "":
+		return ""
+	case snapshot.ReviewPending:
+		return theme.Yellow.Render("pre-review…")
+	case string(triage.VerdictClean):
+		return theme.Green.Render("pre-review ✓")
+	case string(triage.VerdictFindings):
+		found := "1 finding"
+		if review.Findings != 1 {
+			found = strconv.Itoa(review.Findings) + " findings"
+		}
+		return theme.Red.Bold(true).Render(found)
+	case string(triage.VerdictAbandoned):
+		return theme.Dim("pre-review gave up")
+	default:
+		return theme.Dim("pre-review unclear")
 	}
 }
 

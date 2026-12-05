@@ -41,6 +41,13 @@
     "launched": true,
     "parent": "root",
     "closed": true,
+    "reviewer": true,
+    "review": {
+      "state": "findings",
+      "findings": 2,
+      "summary": "The retry never backs off.",
+      "reviewer": "a3"
+    },
     "section": "needs_you"
   },
   {

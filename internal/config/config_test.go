@@ -48,6 +48,7 @@ func TestLoadMissingFileIsTheDefaults(t *testing.T) {
 		Branch:  "{name}",
 		Base:    "fresh",
 	}, cfg.Worktree)
+	require.Equal(t, config.PreReview{MaxRounds: 2}, cfg.PreReview)
 	require.Equal(t, []string{"claude", "codex", "agy", "cursor"}, names(cfg.Harnesses))
 }
 
@@ -61,6 +62,14 @@ reap = true
 default = false
 path = "~/worktrees/{name}"
 base = "head"
+
+[pre_review]
+harness = "codex"
+model = "gpt-6-luna"
+effort = "high"
+auto = true
+max_rounds = 3
+hold = true
 `)
 
 	cfg, err := config.Load(path)
@@ -75,6 +84,9 @@ base = "head"
 		Branch:  "{name}",
 		Base:    "head",
 	}, cfg.Worktree)
+	require.Equal(t, config.PreReview{
+		Harness: "codex", Model: "gpt-6-luna", Effort: "high", Auto: true, MaxRounds: 3, Hold: true,
+	}, cfg.PreReview)
 }
 
 func TestLoadHarnesses(t *testing.T) {
@@ -144,6 +156,9 @@ func TestLoadErrors(t *testing.T) {
 		{name: "empty branch", toml: "[worktree]\nbranch = \"\"", want: "worktree.branch: is empty"},
 		{name: "bad harness placeholder", toml: "[harnesses.x]\napp = \"x\"\nstart = [\"x\", \"{sesion_id}\"]\nresume = [\"x\"]", want: "harnesses.x.start: unknown placeholder {sesion_id}"},
 		{name: "harness without app", toml: "[harnesses.x]\nstart = [\"x\"]\nresume = [\"x\"]", want: "harnesses.x.app: is empty"},
+		{name: "unknown pre-review harness", toml: "[pre_review]\nharness = \"gemini\"", want: `pre_review.harness: no harness "gemini"`},
+		{name: "no pre-review rounds", toml: "[pre_review]\nmax_rounds = 0", want: "pre_review.max_rounds: 0 is less than 1"},
+		{name: "review permissions the harness does not list", toml: "[harnesses.x]\napp = \"x\"\nstart = [\"x\"]\nresume = [\"x\"]\nreview_permissions = \"plan\"\n[harnesses.x.choices]\npermissions = [\"default\", \"ask\"]", want: `harnesses.x.review_permissions: "plan" is not one of`},
 		{name: "not TOML", toml: `sort = `, want: "toml"},
 	}
 	for _, c := range cases {

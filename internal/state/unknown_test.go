@@ -36,6 +36,7 @@ var newerBuildUnknowns = [][]string{
 	{"entries", "a1", "parked_at"},
 	{"entries", "a1", "snooze", "reason"},
 	{"entries", "a1", "snooze", "prs", pr7, "checks_seen"},
+	{"entries", "a1", "review", "severity"},
 	{"entries", "a2", "parked_at"},
 	{"pull_requests", "a1", "0", "base"},
 	{"pull_requests", "a1", "0", "labels"},

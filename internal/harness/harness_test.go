@@ -234,6 +234,26 @@ func TestBuiltinsSessionFinders(t *testing.T) {
 	require.Equal(t, harness.AgySessions{}, agy.Sessions)
 }
 
+func TestBuiltinsStartAReviewerReadOnly(t *testing.T) {
+	cases := []struct {
+		harness string
+		want    []string
+	}{
+		{harness: "claude", want: []string{"claude", "--permission-mode", "plan", "--", "review it"}},
+		{harness: "codex", want: []string{"codex", "--sandbox", "read-only", "--ask-for-approval", "on-request", "--", "review it"}},
+		{harness: "agy", want: []string{"agy", "--mode", "plan", "--prompt-interactive", "review it"}},
+		{harness: "cursor", want: []string{"cursor-agent", "--mode", "ask", "--", "review it"}},
+	}
+	for _, c := range cases {
+		t.Run(c.harness, func(t *testing.T) {
+			r, ok := harness.Builtins().Named(c.harness)
+			require.True(t, ok)
+
+			require.Equal(t, c.want, r.StartArgs(harness.Values{Permissions: r.ReviewPermissions, Prompt: "review it"}))
+		})
+	}
+}
+
 func TestForApp(t *testing.T) {
 	set, err := harness.WithBuiltins(map[string]harness.Harness{
 		"aider":  {App: "aider", Start: []string{"aider"}, Resume: []string{"aider"}},

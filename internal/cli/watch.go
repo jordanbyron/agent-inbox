@@ -37,18 +37,19 @@ func newWatchCommand() *cobra.Command {
 			defer func() { _ = log.Close() }()
 			logger := slog.New(slog.NewTextHandler(log, nil))
 			return watcher.Run(ctx, watcher.Options{
-				Rex:      srv.rex,
-				GH:       pulls.GH{},
-				Git:      worktree.ExecGit{},
-				Clock:    watcher.SystemClock{},
-				StateDir: srv.dir,
-				Home:     inbox.Home,
-				Config:   inbox.Config,
-				Version:  version(),
-				Log:      logger,
-				Deleter:  inbox,
-				Reopener: inbox,
-				Releases: upgrade.GitHub{},
+				Rex:         srv.rex,
+				GH:          pulls.GH{},
+				Git:         worktree.ExecGit{},
+				Clock:       watcher.SystemClock{},
+				StateDir:    srv.dir,
+				Home:        inbox.Home,
+				Config:      inbox.Config,
+				Version:     version(),
+				Log:         logger,
+				Deleter:     inbox,
+				Reopener:    inbox,
+				PreReviewer: inbox,
+				Releases:    upgrade.GitHub{},
 			})
 		},
 	}

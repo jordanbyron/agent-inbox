@@ -16,15 +16,15 @@
    │   5  custom                              │40 
  ▎ │   p  until PR changes                    │1  
  ● │                                          │ ≠ 
- ▎ │   esc  cancel                            │1  
-   └──────────────────────────────────────────┘PR 
+ ▎ │   esc  cancel                            │4  
+   └──────────────────────────────────────────┘   
+   ⠋   pre-review                                 
+   ✓ tighten the rate limiter                     
+   ✓   pre-review                                 
+ ▎ IN REVIEW ───────────────────────────────── 1  
+   ■ triage github issues                      PR 
                                                   
  ▎ WORKING ─────────────────────────────────── 4  
    … 4 working                                    
                                                   
- ▎ SNOOZED ─────────────────────────────────── 2  
-   … 2 snoozed                                    
-                                                  
- ▎ SETTLED ─────────────────────────────────── 3  
-   … 3 settled                                    
  ? help  j/k move  ⏎ show  n new  t pin  s snooze…

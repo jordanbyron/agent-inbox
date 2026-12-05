@@ -240,6 +240,26 @@ type testWatcher struct {
 	beforeClose func()
 	// releases, when set, answers the watcher's asks for the latest release.
 	releases watcher.Releases
+	// prereviewer records the pre-reviews the watcher asks for.
+	prereviewer *fakePreReviewer
+}
+
+type fakePreReviewer struct {
+	mu    sync.Mutex
+	asked []string
+}
+
+func (p *fakePreReviewer) AutoPreReview(_ context.Context, key string) (bool, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.asked = append(p.asked, key)
+	return true, nil
+}
+
+func (p *fakePreReviewer) askedFor() []string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return slices.Clone(p.asked)
 }
 
 func newTestWatcher(t *testing.T) *testWatcher {
@@ -257,6 +277,7 @@ func newTestWatcher(t *testing.T) *testWatcher {
 		cfg:   config.Default(),
 	}
 	tw.reopener = &fakeReopener{tw: tw}
+	tw.prereviewer = &fakePreReviewer{}
 	return tw
 }
 
@@ -333,18 +354,19 @@ func (tw *testWatcher) start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	tw.done = make(chan error, 1)
 	opts := watcher.Options{
-		Rex:      hookedRex{Fake: tw.rex, tw: tw},
-		GH:       tw.gh,
-		Git:      worktree.ExecGit{},
-		Clock:    tw.clock,
-		StateDir: tw.dir,
-		Home:     tw.home,
-		Config:   tw.cfg,
-		Version:  "v-test",
-		Log:      slog.New(slog.NewTextHandler(tw.log, nil)),
-		Deleter:  tw.deleter,
-		Reopener: tw.reopener,
-		Releases: tw.releases,
+		Rex:         hookedRex{Fake: tw.rex, tw: tw},
+		GH:          tw.gh,
+		Git:         worktree.ExecGit{},
+		Clock:       tw.clock,
+		StateDir:    tw.dir,
+		Home:        tw.home,
+		Config:      tw.cfg,
+		Version:     "v-test",
+		Log:         slog.New(slog.NewTextHandler(tw.log, nil)),
+		Deleter:     tw.deleter,
+		Reopener:    tw.reopener,
+		PreReviewer: tw.prereviewer,
+		Releases:    tw.releases,
 	}
 	go func() { tw.done <- watcher.Run(ctx, opts) }()
 	tw.t.Cleanup(func() {

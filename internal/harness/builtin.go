@@ -22,9 +22,11 @@ func Builtins() Set {
 				Effort:      efforts,
 				Permissions: []string{"default", "acceptEdits", "auto", "plan", "bypassPermissions"},
 			},
-			Titles:   ClaudeTitles{},
-			Defaults: ClaudeDefaults{},
-			Models:   ClaudeModels{},
+			ReviewPermissions: "plan",
+			Titles:            ClaudeTitles{},
+			Replies:           ClaudeReplies{},
+			Defaults:          ClaudeDefaults{},
+			Models:            ClaudeModels{},
 		},
 		{
 			Name: "codex",
@@ -50,8 +52,10 @@ func Builtins() Set {
 				Effort:      efforts,
 				Permissions: []string{"default", "read-only", "workspace-write", "danger-full-access"},
 			},
-			Sessions: CodexSessions{},
-			Defaults: CodexDefaults{},
+			ReviewPermissions: "read-only",
+			Sessions:          CodexSessions{},
+			Replies:           CodexReplies{},
+			Defaults:          CodexDefaults{},
 		},
 		{
 			Name: "agy",
@@ -69,8 +73,9 @@ func Builtins() Set {
 				Effort:      efforts,
 				Permissions: []string{"default", "accept-edits", "auto", "plan"},
 			},
-			Sessions: AgySessions{},
-			Trust:    AgyTrust{},
+			ReviewPermissions: "plan",
+			Sessions:          AgySessions{},
+			Trust:             AgyTrust{},
 		},
 		{
 			Name: "cursor",
@@ -94,6 +99,7 @@ func Builtins() Set {
 				Model:       []string{"default"},
 				Permissions: []string{"default", "plan", "ask", "force"},
 			},
+			ReviewPermissions: "ask",
 		},
 	}
 }

@@ -57,7 +57,7 @@ func (r *recorder) observe(st *state.State, agents []sighting, found []finding, 
 	for _, f := range found {
 		// A found agent whose block closed while its job ran is gone.
 		if _, launched := st.Records[f.key]; f.key == "" || launched || obs.live[f.key] {
-			f.mergeInto(st)
+			f.mergeInto(st, now)
 		}
 	}
 	for _, a := range agents {
@@ -68,6 +68,7 @@ func (r *recorder) observe(st *state.State, agents []sighting, found []finding, 
 			entry.Observe(a.triage(*entry, st.EffectivePullRequests(a.key)), now)
 		})
 	}
+	observeReviews(st, agents, now)
 	for _, fam := range families(agents, st) {
 		root := st.Entries[fam.root.key]
 		settled := !fam.root.live() && !root.Shelved()

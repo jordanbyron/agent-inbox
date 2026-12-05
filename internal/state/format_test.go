@@ -41,6 +41,7 @@ func TestStateFileGolden(t *testing.T) {
 		Branch:     "fix-the-spec",
 		Repo:       "/src/app",
 		Parent:     "a0",
+		Reviewer:   true,
 		RexSession: "work",
 		Began:      unixtime.At(halfPast),
 	}
@@ -69,6 +70,20 @@ func TestStateFileGolden(t *testing.T) {
 		PRHealth:       triage.HealthFailing,
 		PRWokeAt:       unixtime.At(halfPast.Add(10 * time.Minute)),
 		PRNudge:        "Checks are failing on https://github.com/o/r/pull/7. Find out why and fix them.",
+		Review: triage.Review{
+			Reviewer:   "a3",
+			StartedAt:  unixtime.At(halfPast.Add(12 * time.Minute)),
+			Changes:    "5f2c1d0e9a8b7c6d",
+			Rounds:     1,
+			Hold:       true,
+			Verdict:    triage.VerdictFindings,
+			Findings:   2,
+			Summary:    "The retry never backs off.",
+			ReportedAt: unixtime.At(halfPast.Add(13 * time.Minute)),
+			Unseen:     true,
+			Outdated:   true,
+			Nudge:      "A pre-review of your changes found 2 problems.",
+		},
 	}
 	pr := state.PullRequest{
 		URL:               "https://github.com/o/r/pull/7",
@@ -85,6 +100,7 @@ func TestStateFileGolden(t *testing.T) {
 	requireEveryField(t, record)
 	requireEveryField(t, entry)
 	requireEveryField(t, entry.Snooze)
+	requireEveryField(t, entry.Review)
 	requireEveryField(t, entry.Snooze.PRs["https://github.com/o/r/pull/7"])
 	requireEveryField(t, pr)
 
