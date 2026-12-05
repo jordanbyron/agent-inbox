@@ -105,9 +105,11 @@ that matches `origin/main`.
 
 The commit it tags must have passed `bin/ci` and carry its own green
 `signoff` status, as each PR in a nightly must. A squash merge makes a new
-commit, so the PR's signoff doesn't count. When `main`'s HEAD has none,
-`bin/release` runs `bin/ci` there first, which signs it off. If `bin/ci`
-fails, there's no release until a fix lands on `main`.
+commit, so the PR's signoff doesn't count. When there's something to
+release and `main`'s HEAD has no signoff, `bin/release` runs `bin/ci` on that
+commit in a scratch worktree and signs it off. If `bin/ci` fails, there's no
+release until a fix lands on `main`. The tag goes on the commit that was
+checked, even if your checkout moves meanwhile.
 
 The version comes from the conventional-commit prefixes since the last `v*`
 tag: `feat` is a minor bump, `fix` a patch, and `!` or a `BREAKING CHANGE:`
