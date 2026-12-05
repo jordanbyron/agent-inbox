@@ -101,6 +101,23 @@ const (
 	KindAuth       Kind = "auth"
 )
 
+// Work is a sub-agent or shell an agent started, from a child status record.
+type Work struct {
+	What   WorkKind      `json:"what"`
+	Title  string        `json:"title,omitempty"`
+	Status triage.Status `json:"status"`
+}
+
+// WorkKind is what a piece of work is.
+type WorkKind string
+
+// The kinds of work.
+const (
+	WorkAgent WorkKind = "agent"
+	WorkShell WorkKind = "shell"
+	WorkTask  WorkKind = "task"
+)
+
 // Row is one agent as the list draws it.
 type Row struct {
 	// Key is the agent id of a launched agent, or the block id of a found one.
@@ -130,6 +147,8 @@ type Row struct {
 	StateSince    unixtime.Time `json:"state_since,omitzero"`
 	Began         unixtime.Time `json:"began,omitzero"`
 	WaitingOnWork bool          `json:"waiting_on_work,omitempty"`
+	// OpenWork is the work the agent started that is working or blocked.
+	OpenWork []Work `json:"open_work,omitempty"`
 	// PRWoke is whether a pull request change woke the agent from a snooze
 	// and its tab hasn't been seen since.
 	PRWoke bool `json:"pr_woke,omitempty"`

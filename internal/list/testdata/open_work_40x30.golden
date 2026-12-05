@@ -1,0 +1,30 @@
+ ▌ agent-inbox                          
+                                        
+ ▎ NEEDS YOU ─────────────────────── 1  
+ ● ? fix the login redirect loop    40s 
+                                        
+ ▎ WORKING ───────────────────────── 5  
+ ▶ ⠋ port the retry worker              
+   ◌ migrate billing to the new queue   
+   ◌ review the session store           
+   ◌ deploy preview                     
+   ⠋ index the monorepo                 
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+ ? help  j/k move  ⏎ show  n new  t pin…

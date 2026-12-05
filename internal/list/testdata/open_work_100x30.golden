@@ -1,0 +1,30 @@
+ ▌ agent-inbox                                                                                      
+                                                                                                    
+ ▎ NEEDS YOU ─────────────────────────────────────────────────────────────────────────────────── 1  
+ ● ? fix the login redirect loop                                   needs you: permission · 40s  app 
+       ↳ approve Bash: npm run e2e -- --grep login                                                  
+         ? Trace the redirect through the auth middleware                                           
+         · Find every redirect in routes/                                                           
+                                                                                                    
+ ▎ WORKING ───────────────────────────────────────────────────────────────────────────────────── 5  
+ ▶ ⠋ port the retry worker                                         working · 2 agents · 1m  billing 
+       ↳ Running go test ./worker/...                                                               
+         · Port the backoff tests                                                                   
+         · Check callers of RetryPolicy                                                             
+   ◌ migrate billing to the new queue                    waiting · 3 agents · 1 shell · 5m  billing 
+       ↳ ~/code/billing                                                                             
+         · Move the invoice jobs                                                                    
+         · Move the refund jobs                                                                     
+         · +2 more                                                                                  
+   ◌ review the session store                                           waiting · 1 shell · 3m  app 
+       ↳ ~/code/app                                                                                 
+         · Run the full spec suite                                                                  
+   ◌ deploy preview                                                     waiting · codex · 10m  site 
+       ↳ Waiting on 2 background shells                                                             
+   ⠋ index the monorepo                                                     working · 16m  monorepo 
+       ↳ Indexed 12,400 of 30,000 files                                                             
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+ ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  o PR  x settle  za fold  / filter  q quit
