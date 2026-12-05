@@ -23,18 +23,18 @@ var liveSections = []triage.Section{
 	triage.SectionPinned, triage.SectionNeedsYou, triage.SectionActive, triage.SectionWorking,
 }
 
-func (m Model) header(snap snapshot.Snapshot) string {
+func (m Model) header() string {
 	brand := " " + theme.Cyan.Bold(true).Render("▌ agent-inbox")
 	right := m.headerRight(m.width - theme.Width(brand) - 3)
 	room := m.width - theme.Width(brand) - theme.Width(right) - 3
-	chips := m.chips(snap, false)
-	if theme.Width(chips) > room {
-		chips = m.chips(snap, true)
+	note := m.staleNote(false)
+	if theme.Width(note) > room {
+		note = m.staleNote(true)
 	}
-	if theme.Width(chips) > room {
-		chips = ""
+	if theme.Width(note) > room {
+		note = ""
 	}
-	return theme.Pad(brand+"   "+chips, m.width-theme.Width(right)) + right
+	return theme.Pad(brand+"   "+note, m.width-theme.Width(right)) + right
 }
 
 func (m Model) headerRight(room int) string {
@@ -66,61 +66,17 @@ func (m Model) watcherNote() string {
 	}
 }
 
-func (m Model) chips(snap snapshot.Snapshot, compact bool) string {
-	if m.stale() {
-		old := age(m.now().Sub(m.writtenAt))
-		if compact {
-			return theme.Red.Bold(true).Render("⚠ " + old + " old")
-		}
-		return theme.Red.Bold(true).Render("⚠ snapshot " + old + " old — " + m.watcherNote())
-	}
-	if !m.loaded {
+// staleNote warns that the snapshot is old, the one thing the header says
+// that no row does.
+func (m Model) staleNote(compact bool) string {
+	if !m.stale() {
 		return ""
 	}
-	count := map[triage.Section]int{}
-	working, waiting := 0, 0
-	for _, sec := range snap.Sections {
-		count[sec.Name] += len(sec.Rows)
-		if sec.Name != triage.SectionActive && sec.Name != triage.SectionWorking {
-			continue
-		}
-		for _, row := range sec.Rows {
-			switch {
-			case row.Status == triage.StatusWorking && row.WaitingOnWork:
-				waiting++
-			case row.Status == triage.StatusWorking:
-				working++
-			}
-		}
-	}
-	needs := "need you"
-	if count[triage.SectionNeedsYou] == 1 {
-		needs = "needs you"
-	}
-	chip := func(n int, glyph, words string, hue lipgloss.Style) string {
-		if n == 0 {
-			return ""
-		}
-		if compact {
-			return hue.Render(glyph + " " + strconv.Itoa(n))
-		}
-		return hue.Render(glyph + " " + strconv.Itoa(n) + " " + words)
-	}
-	chips := slices.DeleteFunc([]string{
-		chip(count[triage.SectionPinned], "★", "pinned", theme.Cyan.Bold(true)),
-		chip(count[triage.SectionNeedsYou], "●", needs, theme.Red.Bold(true)),
-		chip(working, "✻", "working", theme.Yellow),
-		chip(waiting, "◌", "waiting", theme.Yellow),
-		chip(count[triage.SectionSnoozed], "z", "snoozed", theme.Purple),
-		chip(count[triage.SectionSettled], "◦", "settled", theme.Faint),
-	}, func(s string) bool { return s == "" })
-	if len(snap.Rows()) == 0 {
-		chips = append(chips, theme.Dim("nothing running"))
-	}
+	old := age(m.now().Sub(m.writtenAt))
 	if compact {
-		return strings.Join(chips, "  ")
+		return theme.Red.Bold(true).Render("⚠ " + old + " old")
 	}
-	return strings.Join(chips, theme.Dim("  ·  "))
+	return theme.Red.Bold(true).Render("⚠ snapshot " + old + " old — " + m.watcherNote())
 }
 
 func (m Model) footer() string {

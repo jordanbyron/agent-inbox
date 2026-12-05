@@ -756,7 +756,7 @@ func (m Model) render() string {
 	}
 	body := m.body(m.shown())
 	view := m.page()
-	lines := []string{m.header(m.filtered())}
+	lines := []string{m.header()}
 	for i := range view {
 		line := ""
 		if m.top+i < len(body) {
