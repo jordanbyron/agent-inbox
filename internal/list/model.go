@@ -53,7 +53,8 @@ type Config struct {
 	// Tab is the Rex window the list sits in. Its agents lead the list.
 	Tab string
 	// Version is this binary's. When Installed reports another, the list
-	// offers to relaunch. A nil Installed never does.
+	// quits to relaunch as soon as nothing is open or running, so a stale
+	// list never starts agents with old code. A nil Installed never does.
 	Version   string
 	Installed func() (string, error)
 	// Upgrade installs the newest release over this binary. Nil leaves the
@@ -191,13 +192,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.reload()
 		cmd = tea.Batch(tick(), m.restartIfStale(), m.checkInstalled())
 	case installedMsg:
-		m.checking = false
-		if msg.err == nil {
-			m.newer = ""
-			if msg.version != m.version {
-				m.newer = msg.version
-			}
-		}
+		cmd = m.installedNow(msg)
 	case restartMsg:
 		m.restarted(msg.err)
 	case spinner.TickMsg:
@@ -279,6 +274,26 @@ func (m *Model) checkInstalled() tea.Cmd {
 	}
 }
 
+// installedNow relaunches once another version is installed and the list
+// is idle. A busy list waits for a later check rather than drop what it is
+// doing.
+func (m *Model) installedNow(msg installedMsg) tea.Cmd {
+	m.checking = false
+	if msg.err != nil {
+		return nil
+	}
+	m.newer = ""
+	if msg.version == m.version {
+		return nil
+	}
+	m.newer = msg.version
+	if m.dialog != nil || m.filtering || m.busy != "" {
+		return nil
+	}
+	m.relaunching = true
+	return tea.Quit
+}
+
 // upgradingRelease is what the list is busy with while it installs a
 // release. The pill says so in place of the header, where it was easy to
 // miss.
@@ -339,12 +354,6 @@ func (m *Model) perform(a action) tea.Cmd {
 		}
 		upgrade := m.upgrade
 		return m.run(upgradingRelease, func(Actions) error { return upgrade() }, afterAction{recheck: true})
-	case actionRelaunch:
-		if m.newer == "" {
-			return nil
-		}
-		m.relaunching = true
-		return tea.Quit
 	case actionDown:
 		m.move(1)
 	case actionUp:
