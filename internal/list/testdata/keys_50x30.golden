@@ -4,13 +4,13 @@
  ▶ ✓ relea│  j/k    move              │ requested 
           │  gg/G   top / bottom      │           
  ▎ NEEDS Y│  ^d/^u  half page         │─────── 7  
- ● ? fix t│  ^f/^b  page              │· ✗ checks 
-   ✓ migra│  ⇥/⇧⇥   section           │ #77 draft 
- ● ?   que│  ⏎/l    show              │           
+ ● ? fix t│  ^f/^b  page              │checks 12s 
+   ✓ migra│  ⇥/⇧⇥   section           │ draft 50m 
+ ● ?   que│  ⏎/l    show              │        5m 
    ◦   aud│  n      new agent         │           
    ⠋   por│  t      pin               │           
- ● ✗ night│  s      snooze            │           
- ● ? sync │  u      wake              │           
+ ● ✗ night│  s      snooze            │        1h 
+ ● ? sync │  u      wake              │        2h 
           │  a      alias             │           
  ▎ ACTIVE │  x      settle            │─────── 6  
    · claud│  ^x     delete            │           

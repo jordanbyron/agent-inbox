@@ -30,3 +30,51 @@ macOS terminals) to select text instead.
 | `U` | upgrade with Homebrew, once a pill says a new release is out |
 | `R` | relaunch, once a pill says a new agent-inbox is installed |
 | `q` | quit (`Esc` too, with `--modal`) |
+
+## Reading the list
+
+A row that changes state, or that is new, lights up in the color of where it
+went (red needs you, green done, blue otherwise) and fades over three seconds,
+with a bar in the left margin for the first half. With no color, the bar alone
+marks it.
+
+The age of a row waiting on you (asking, failed, or done in Needs you) warms
+as it ages: dim under 5 minutes, yellow from 5, orange from 30, bold red from
+2 hours. A working agent's age stays dim. A list narrower than 60 columns
+shows only these ages, at the right edge.
+
+## The new-agent form
+
+`n` in the list, or `agent-inbox new`. The fields go prompt, Directory, then
+Harness, Name, Rex session, Model, Effort, Permissions, Worktree and Start.
+
+| Key | Action |
+|---|---|
+| `Ctrl-S` | start the agent, from any field |
+| `Ctrl-O` | start it and show its tab |
+| `Tab` `Shift+Tab` | next / previous field |
+| `↓` `↑` | next / previous field; in the prompt, move between its rows (`↑` on the first row stays put) |
+| `←` `→` `h` `l` `Space` | change a choice |
+| `Enter` | a newline in the prompt; open the picker on Directory; next field elsewhere |
+| `Esc` `Ctrl-C` | close the form, asking first when there is a prompt to lose |
+| `Ctrl-V` | paste an image from the clipboard into the prompt |
+
+In the prompt and Name, `Ctrl-A` `Ctrl-E` go to the start and end of the line,
+`Ctrl-U` `Ctrl-K` delete to them, and `Ctrl-W` deletes the word before the
+cursor. `Option-←` `Option-→` (or `Ctrl-←` `Ctrl-→`, `Meta-b` `Meta-f`) move by
+word, `Option-Backspace` deletes a word, and `Meta-d` the word after it. The
+Option keys need Rex's Option key setting to send Alt; where it types special
+characters instead, use the Ctrl forms.
+
+On Directory, `←` `→` step through the directories agents started in lately.
+`Enter` opens the picker, which lists `.` (keep this directory), then the
+recent ones, then the directory's own; `↓` `Enter` takes the last other
+directory. Typing a name matches the recent directories as well as the ones
+here, recent first. `→` or `Tab` goes into a directory, `←` or `Backspace`
+after a `/` goes up, and `Esc` closes the picker as it was.
+
+The Worktree row names the branch a worktree will be made on. The form
+starts on the directory, harness and picks last started from it, except a
+permission mode that skips asking (`bypassPermissions`, `danger-full-access`,
+`force`), which goes back to the default each time. If the agent fails to
+start, the form comes back as you left it with the error at the bottom.

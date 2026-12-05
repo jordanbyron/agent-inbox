@@ -163,8 +163,17 @@ func fixtureList(path string, modal bool) (list.Model, error) {
 	if err != nil {
 		return list.Model{}, fmt.Errorf("finding the home directory: %w", err)
 	}
+	// The file is read again on each reload, so rewriting it under a
+	// running list shows what a changed snapshot does.
+	load := func() (snapshot.Snapshot, time.Time, error) {
+		var again snapshot.Snapshot
+		if _, err := state.ReadSnapshotFile(path, &again); err == nil {
+			snap = again
+		}
+		return snap, now(), nil
+	}
 	return list.New(list.Config{
-		Load:    func() (snapshot.Snapshot, time.Time, error) { return snap, now(), nil },
+		Load:    load,
 		Actions: list.NotWired(),
 		Now:     now,
 		Home:    home,

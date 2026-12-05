@@ -1,20 +1,20 @@
- New agent                                                  
+ ▌ New agent                                                
                                                             
- ┌─ Prompt ───────────────────────────────────────────────┐ 
+ ╭─ Prompt ───────────────────────────────────────────────╮ 
  │ What should this agent do?                             │ 
  │                                                        │ 
  │                                                        │ 
- └────────────────────────────────────────────────────────┘ 
+ ╰────────────────────────────────────────────────────────╯ 
                                                             
    Directory    ~/code/app                                  
  ▶ Harness       claude  [codex]  agy   cursor              
    Name         Agent                                       
-   Rex session  [work]  side projects   new session         
-   Model        [default]  gpt-6-luna   gpt-5.6-terra  …    
-   Effort       [default]  low   medium   high   xhigh  …   
-   Permissions  [default]  read-only   workspace-write  …   
-   Worktree      no  [yes]                                  
-   [ Start ]                                                
+   Rex session  work                                        
+   Model        default                                     
+   Effort       default                                     
+   Permissions  default                                     
+   Worktree     yes  on branch agent                        
                                                             
+   [ Start ]  ^S                                            
                                                             
- ← → change  ^S start  ^O start & show  esc cancel  ⇥ next  
+ ^S start  ← → change  ^O start & show  esc cancel  ⇥ next  

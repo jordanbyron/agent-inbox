@@ -1,16 +1,16 @@
- New agent                                        
- ┌▶ Prompt ─────────────────────────────────────┐ 
+ ▌ New agent                                      
+ ╭▶ Prompt ─────────────────────────────────────╮ 
  │ /un                                          │ 
- └──────────────────────────────────────────────┘ 
+ ╰──────────────────────────────────────────────╯ 
    ▶ /unslop   unslop does things                 
      /unsplit  unsplit does things                
    Directory    ~/code/app                        
-   Harness      [claude]  codex   agy   cursor    
+   Harness      claude                            
    Name         /un                               
-   Rex session  [work]  side projects  …          
-   Model        [default]  fable   opus  …        
-   Effort       [default]  low   medium   high  … 
-   Permissions  [default]  acceptEdits   auto  …  
-   Worktree      no  [yes]                        
-   [ Start ]                                      
+   Rex session  work                              
+   Model        default                           
+   Effort       default                           
+   Permissions  default                           
+   Worktree     yes  on branch un                 
+   [ Start ]  ^S                                  
  ↑↓ choose  ⇥ ⏎ pick  esc close                   

@@ -4,13 +4,13 @@
  ▶│  j/k    move         … │e…
   │  gg/G   top / bottom … │  
  ▎│  ^d/^u  half page    … │  
- ●│  ^f/^b  page         … │s 
-  │  ⇥/⇧⇥   section      … │t 
- ●│  ⏎/l    show         … │  
+ ●│  ^f/^b  page         … │1…
+  │  ⇥/⇧⇥   section      … │m 
+ ●│  ⏎/l    show         … │m 
   │  n      new agent    … │… 
   │  t      pin          … │  
- ●│  s      snooze       … │  
- ●│  u      wake         … │  
+ ●│  s      snooze       … │h 
+ ●│  u      wake         … │h 
   │  a      alias        … │  
  ▎│  x      settle       … │  
   │  ^x     delete       … │  

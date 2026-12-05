@@ -1,16 +1,16 @@
  agy doesn't trust ~/code/app. Trust it? (y/n)    
- ┌─ Prompt ─────────────────────────────────────┐ 
+ ╭─ Prompt ─────────────────────────────────────╮ 
  │ fix it                                       │ 
  │                                              │ 
  │                                              │ 
- └──────────────────────────────────────────────┘ 
+ ╰──────────────────────────────────────────────╯ 
    Directory    ~/code/app                        
  ▶ Harness       claude   codex  [agy]  cursor    
    Name         Fix it                            
-   Rex session  [work]  side projects  …          
-   Model        [default]                         
-   Effort       [default]  low   medium   high  … 
-   Permissions  [default]  accept-edits   auto  … 
-   Worktree      no  [yes]                        
-   [ Start ]                                      
+   Rex session  work                              
+   Model        default                           
+   Effort       default                           
+   Permissions  default                           
+   Worktree     yes  on branch fix                
+   [ Start ]  ^S                                  
  y trust & start  n start without                 

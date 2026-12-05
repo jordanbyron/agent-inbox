@@ -24,7 +24,7 @@ func (m *Model) press(msg tea.KeyPressMsg) tea.Cmd {
 	if m.confirmTrust != "" {
 		return m.pressTrust(key)
 	}
-	m.problem = ""
+	m.problem, m.invalid = "", false
 	if m.dir.IsOpen() {
 		if key == "ctrl+c" {
 			return m.cancel()
@@ -205,7 +205,7 @@ func (m *Model) pressMenu(key string) bool {
 // paste takes a bracketed paste. An empty one is how a terminal pastes an
 // image, so the clipboard is read instead, as Claude Code does on Cmd-V.
 func (m *Model) paste(text string) {
-	m.problem = ""
+	m.problem, m.invalid = "", false
 	text = strings.ReplaceAll(strings.ReplaceAll(text, "\r\n", "\n"), "\r", "\n")
 	if text == "" {
 		m.pasteClipboard()

@@ -36,3 +36,6 @@ var InRexEnv = inRexEnv
 func NewInbox(stateDir string) (*verbs.Inbox, error) {
 	return newInbox(server{dir: stateDir})
 }
+
+// FixtureList is the list list --fixture shows.
+var FixtureList = fixtureList

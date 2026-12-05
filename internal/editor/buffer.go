@@ -228,8 +228,14 @@ func (b *Buffer) Press(key, text string) bool {
 		b.delete(start, b.cursor-start)
 	case "ctrl+k":
 		b.delete(b.cursor, b.lineEnd()-b.cursor)
-	case "ctrl+w":
-		b.deleteWord()
+	case "ctrl+w", "alt+backspace":
+		b.delete(b.wordStart(), b.cursor-b.wordStart())
+	case "alt+left", "alt+b", "ctrl+left":
+		b.cursor = b.wordStart()
+	case "alt+right", "alt+f", "ctrl+right":
+		b.cursor = b.wordEnd()
+	case "alt+delete", "alt+d":
+		b.delete(b.cursor, b.wordEnd()-b.cursor)
 	default:
 		if !printable(text) {
 			return false
@@ -277,15 +283,33 @@ func (b *Buffer) delete(at, length int) {
 	b.cursor = at
 }
 
-func (b *Buffer) deleteWord() {
+// wordStart is where the word before the cursor starts, past any space
+// between, as readline's Meta-B finds it.
+func (b *Buffer) wordStart() int {
 	at := b.cursor
-	for at > 0 && b.cells[at-1].text == " " {
+	for at > 0 && b.cells[at-1].isSpace() {
 		at--
 	}
-	for at > 0 && b.cells[at-1].text != " " {
+	for at > 0 && !b.cells[at-1].isSpace() {
 		at--
 	}
-	b.delete(at, b.cursor-at)
+	return at
+}
+
+// wordEnd is where the word after the cursor ends, as Meta-F finds it.
+func (b *Buffer) wordEnd() int {
+	at := b.cursor
+	for at < len(b.cells) && b.cells[at].isSpace() {
+		at++
+	}
+	for at < len(b.cells) && !b.cells[at].isSpace() {
+		at++
+	}
+	return at
+}
+
+func (c cell) isSpace() bool {
+	return c.text == " " || c.text == "\n"
 }
 
 // Row is the text as one row of at most width columns, scrolled so that

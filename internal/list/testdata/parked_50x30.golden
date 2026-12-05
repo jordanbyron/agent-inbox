@@ -1,18 +1,18 @@
  ▌ agent-inbox                                    
                                                   
  ▎ THIS TAB ────────────────────────────────── 1  
- ▶ ? fix the login redirec…  #901 open · ✗ checks 
+ ▶ ? fix the login red…  #901 open · ✗ checks 12s 
                                                   
  ▎ PINNED ──────────────────────────────────── 1  
    ✓ release note…  #912 open · changes requested 
                                                   
  ▎ NEEDS YOU ───────────────────────────────── 6  
-   ✓ migrate billing to the new queue   #77 draft 
- ● ?   queue names                                
+   ✓ migrate billing to the new q…  #77 draft 50m 
+ ● ?   queue names                             5m 
    ◦   audit the old cron jobs                    
    ⠋   port the retry worker                      
- ● ✗ nightly import                               
- ● ? sync the team calendar                       
+ ● ✗ nightly import                            1h 
+ ● ? sync the team calendar                    2h 
                                                   
  ▎ ACTIVE ──────────────────────────────────── 6  
    · claude                                       

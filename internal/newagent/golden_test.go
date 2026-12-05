@@ -56,6 +56,7 @@ var frames = []struct {
 		s.press("ctrl+v")
 		s.to("Rex").press("l", "tab", "l", "l", "tab", "l", "l", "l", "l", "tab", "l")
 	}},
+	{name: "refused", drive: func(s *screen) { s.press("ctrl+s") }},
 	{name: "start_button", drive: func(s *screen) { s.typing("fix it").press("shift+tab") }},
 	{name: "slash_menu", configure: skills, drive: func(s *screen) { s.typing("/un") }},
 	{name: "long_prompt", drive: func(s *screen) {

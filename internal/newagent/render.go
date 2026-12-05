@@ -1,12 +1,14 @@
 package newagent
 
 import (
+	"cmp"
 	"fmt"
 	"strconv"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/jordanbyron/agent-inbox/internal/editor"
 	"github.com/jordanbyron/agent-inbox/internal/theme"
@@ -32,6 +34,7 @@ var (
 	markerStyle = theme.Yellow.Bold(true)
 	pickStyle   = theme.Cyan.Bold(true)
 	focusedPick = theme.Cyan.Bold(true).Reverse(true)
+	startStyle  = theme.Green.Bold(true)
 )
 
 func painter(style lipgloss.Style) func(string) string {
@@ -50,7 +53,7 @@ func (m Model) render() string {
 		return ""
 	}
 	if m.dir.IsOpen() {
-		return m.screen(m.dir.Lines(m.width, m.height-1))
+		return m.screen(m.dir.Lines(m.width, m.height-len(m.footer())))
 	}
 	rows, gaps := m.promptLayout()
 	lines := []string{m.title()}
@@ -58,11 +61,16 @@ func (m Model) render() string {
 		lines = append(lines, "")
 	}
 	lines = append(lines, m.promptBox(rows)...)
-	lines = append(lines, m.menuLines(min(menuRows, m.height-1-len(lines)))...)
+	lines = append(lines, m.menuLines(min(menuRows, m.height-len(m.footer())-len(lines)))...)
 	if gaps > 0 {
 		lines = append(lines, "")
 	}
-	for _, key := range m.fields()[1:] {
+	fields := m.fields()[1:]
+	for _, key := range fields {
+		// Start stands apart from the fields when there is a row to spare.
+		if key == fieldStart && len(lines)+2 <= m.height-len(m.footer()) {
+			lines = append(lines, "")
+		}
 		lines = append(lines, m.fieldLine(key))
 	}
 	return m.screen(lines)
@@ -70,7 +78,8 @@ func (m Model) render() string {
 
 // screen fits lines to the layer above the footer.
 func (m Model) screen(lines []string) string {
-	body := m.height - 1
+	footer := m.footer()
+	body := max(m.height-len(footer), 0)
 	lines = lines[:min(len(lines), body)]
 	for len(lines) < body {
 		lines = append(lines, "")
@@ -78,14 +87,14 @@ func (m Model) screen(lines []string) string {
 	for i, line := range lines {
 		lines[i] = theme.Pad(line, m.width)
 	}
-	return strings.Join(append(lines, m.footer()), "\n")
+	return strings.Join(append(lines, footer...), "\n")
 }
 
 // promptLayout shares out the rows the fields leave: first a gap under the
 // prompt, then one under the title, then the rest to the prompt as it grows,
 // short of the rows an open slash menu needs.
 func (m Model) promptLayout() (rows, gaps int) {
-	spare := m.height - 4 - (len(m.fields()) - 1) - minPromptRows
+	spare := m.height - 3 - len(m.footer()) - (len(m.fields()) - 1) - minPromptRows
 	gaps = min(max(spare, 0), 2)
 	limit := max(minPromptRows+spare-gaps-min(len(m.menu()), menuRows), 1)
 	return min(max(m.prompt.Rows(m.promptWidth()), minPromptRows), limit), gaps
@@ -103,13 +112,17 @@ func (m Model) title() string {
 		question := fmt.Sprintf("%s doesn't trust %s. Trust it? (y/n)", m.result.Harness, theme.ShortenHome(m.confirmTrust, m.opts.Home))
 		return " " + theme.Yellow.Bold(true).Render(theme.Truncate(question, max(m.width-1, 1)))
 	}
-	return " " + theme.Plain.Bold(true).Render("New agent")
+	return " " + theme.Cyan.Bold(true).Render("▌ New agent")
 }
 
 func (m Model) promptBox(rows int) []string {
 	focused := m.focus == fieldPrompt
-	edge := theme.Plain
-	if focused {
+	// The box is the form's one frame, so it lights only while it has focus.
+	edge := theme.Faint
+	switch {
+	case focused && m.invalid:
+		edge = theme.Red
+	case focused:
 		edge = theme.Cyan
 	}
 	inner := m.promptWidth()
@@ -125,7 +138,10 @@ func (m Model) promptBox(rows int) []string {
 		}
 	}
 	marker, label := edge.Render("─"), theme.Dim(" Prompt ")
-	if focused {
+	switch {
+	case focused && m.invalid:
+		marker, label = theme.Red.Bold(true).Render("✗"), theme.Red.Bold(true).Render(" Prompt ")
+	case focused:
 		marker, label = markerStyle.Render("▶"), theme.Plain.Bold(true).Render(" Prompt ")
 	}
 	more := ""
@@ -133,7 +149,7 @@ func (m Model) promptBox(rows int) []string {
 		more = theme.Dim(" ↑ " + strconv.Itoa(hidden) + " more ")
 	}
 	fill := max(m.width-4-1-theme.Width(label)-theme.Width(more), 0)
-	out := []string{" " + edge.Render("┌") + marker + label + edge.Render(strings.Repeat("─", fill)) + more + edge.Render("┐")}
+	out := []string{" " + edge.Render("╭") + marker + label + edge.Render(strings.Repeat("─", fill)) + more + edge.Render("╮")}
 	for i := range rows {
 		line := ""
 		if i < len(text) {
@@ -143,7 +159,7 @@ func (m Model) promptBox(rows int) []string {
 		// past the text into the margin.
 		out = append(out, " "+edge.Render("│")+" "+theme.Pad(line, inner+1)+edge.Render("│"))
 	}
-	return append(out, " "+edge.Render("└"+strings.Repeat("─", max(m.width-4, 0))+"┘"))
+	return append(out, " "+edge.Render("╰"+strings.Repeat("─", max(m.width-4, 0))+"╯"))
 }
 
 // menuLines keep the pick in view, and count what is cut on the last row
@@ -192,20 +208,25 @@ func (m Model) fieldLine(key fieldKey) string {
 	}
 	focused := m.focus == key
 	marker, label := " ", theme.Dim(theme.Pad(fieldLabels[key], labelWidth))
-	if focused {
+	value := m.fieldValue(key, max(m.width-valueColumn-1, 1))
+	switch {
+	case focused && m.invalid:
+		marker, label = theme.Red.Bold(true).Render("✗"), theme.Red.Bold(true).Render(theme.Pad(fieldLabels[key], labelWidth))
+		value = theme.Red.Render(ansi.Strip(value))
+	case focused:
 		marker, label = markerStyle.Render("▶"), theme.Plain.Bold(true).Render(theme.Pad(fieldLabels[key], labelWidth))
 	}
-	return " " + marker + " " + label + " " + m.fieldValue(key, max(m.width-valueColumn-1, 1))
+	return " " + marker + " " + label + " " + value
 }
 
 // startButton keeps its brackets in both states, so it reads as a button
-// on a terminal without color.
+// on a terminal without color. Away from it, it names the key that
+// presses it from anywhere.
 func (m Model) startButton() string {
-	marker, button := " ", theme.Plain.Bold(true).Render("[ Start ]")
 	if m.focus == fieldStart {
-		marker, button = markerStyle.Render("▶"), focusedPick.Render("[ Start ]")
+		return " " + markerStyle.Render("▶") + " " + startStyle.Reverse(true).Render("[ Start ]")
 	}
-	return " " + marker + " " + button
+	return "   " + startStyle.Render("[ Start ]") + theme.Dim("  ^S")
 }
 
 func (m Model) fieldValue(key fieldKey, width int) string {
@@ -226,14 +247,41 @@ func (m Model) fieldValue(key fieldKey, width int) string {
 		return m.name.Row(width, paint)
 	case fieldDir:
 		return m.dir.Row(width, focused)
-	default:
-		return choiceRow(m.choices[key], width, focused)
 	}
+	c := m.choices[key]
+	if key == fieldWorktree && c.value() == "yes" {
+		row := choiceRow(c, width)
+		if !focused {
+			row = c.label(c.pick)
+		}
+		return theme.Truncate(row+theme.Dim("  on branch "+m.branch()), width)
+	}
+	if !focused {
+		// A row away from focus shows only its pick, so the focused row is
+		// the one with choices on it, and a pick left on the harness's
+		// default dims, so what was changed stands out.
+		pick := theme.Truncate(c.label(c.pick), width)
+		if c.value() == "default" {
+			return theme.Dim(pick)
+		}
+		return pick
+	}
+	return choiceRow(c, width)
+}
+
+// branch is the branch a worktree would be made on, as worktree.Create
+// names it, short of the -2 it adds when the name is taken.
+func (m Model) branch() string {
+	name := strings.TrimSpace(m.name.String())
+	if name == "" {
+		name = worktree.NameFromPrompt(m.prompt.Expand(m.mention))
+	}
+	return strings.ReplaceAll(cmp.Or(m.opts.WorktreeBranch, "{name}"), "{name}", worktree.Slug(name))
 }
 
 // choiceRow marks the pick with brackets as well as color, so it reads on
 // a terminal without color. A row too long for width scrolls to the pick.
-func choiceRow(c *choice, width int, focused bool) string {
+func choiceRow(c *choice, width int) string {
 	items := make([]string, len(c.values))
 	for i := range c.values {
 		items[i] = " " + c.label(i) + " "
@@ -253,12 +301,9 @@ func choiceRow(c *choice, width int, focused bool) string {
 		parts = append(parts, theme.Dim("…"))
 	}
 	for i := first; i < last; i++ {
-		switch {
-		case i == c.pick && focused:
+		if i == c.pick {
 			parts = append(parts, focusedPick.Render(items[i]))
-		case i == c.pick:
-			parts = append(parts, pickStyle.Render(items[i]))
-		default:
+		} else {
 			parts = append(parts, theme.Dim(items[i]))
 		}
 	}
@@ -279,15 +324,35 @@ func spanWidth(items []string, before, after bool) int {
 	return w
 }
 
-func (m Model) footer() string {
+// problemRows is the most rows a problem wraps to: a failed start's error
+// is often git's, a sentence or two, and its end says what went wrong.
+const problemRows = 4
+
+// footer is one row of hints, or the rows a problem wraps to.
+func (m Model) footer() []string {
+	if m.problem != "" && !m.confirmDiscard && m.confirmTrust == "" {
+		text := strings.Join(strings.Fields(m.problem), " ")
+		wrapped := strings.Split(ansi.Wrap(text, max(m.width-3, 1), ""), "\n")
+		if len(wrapped) > problemRows {
+			wrapped = wrapped[:problemRows]
+			wrapped[problemRows-1] = theme.Truncate(wrapped[problemRows-1]+" …", m.width-3)
+		}
+		lines := make([]string, len(wrapped))
+		for i, line := range wrapped {
+			lead := "  "
+			if i == 0 {
+				lead = theme.Red.Bold(true).Render("✗ ")
+			}
+			lines[i] = theme.Pad(" "+lead+theme.Red.Render(line), m.width)
+		}
+		return lines
+	}
 	var text string
 	switch {
 	case m.confirmDiscard:
 		text = m.hints("y", "discard", "esc", "keep editing")
 	case m.confirmTrust != "":
 		text = m.hints("y", "trust & start", "n", "start without", "esc", "keep editing")
-	case m.problem != "":
-		text = theme.Red.Render(m.problem)
 	case m.dir.IsOpen():
 		text = m.hints(m.dir.Hints()...)
 	case len(m.menu()) > 0:
@@ -295,25 +360,23 @@ func (m Model) footer() string {
 	default:
 		text = m.keyHints()
 	}
-	return theme.Pad(" "+text, m.width)
+	return []string{theme.Pad(" "+text, m.width)}
 }
 
 func (m Model) keyHints() string {
-	var pairs []string
+	// Start leads, where a narrow layer won't cut it off.
+	pairs := []string{"^S", "start"}
 	switch {
 	case m.focus == fieldDir && m.dir.HasRecent():
-		pairs = []string{"⏎", "browse", "← →", "recent"}
+		pairs = append(pairs, "⏎", "browse", "← →", "recent")
 	case m.focus == fieldDir:
-		pairs = []string{"⏎", "browse"}
+		pairs = append(pairs, "⏎", "browse")
 	case m.focus == fieldStart:
 		pairs = []string{"⏎", "start"}
 	case m.focus == fieldPrompt:
-		pairs = []string{"⏎", "newline", "^V", "image"}
+		pairs = append(pairs, "⏎", "newline", "^V", "image")
 	case m.buffer() == nil:
-		pairs = []string{"← →", "change"}
-	}
-	if m.focus != fieldStart {
-		pairs = append(pairs, "^S", "start")
+		pairs = append(pairs, "← →", "change")
 	}
 	pairs = append(pairs, "^O", "start & show", "esc", "cancel", "⇥", "next")
 	return m.hints(pairs...)

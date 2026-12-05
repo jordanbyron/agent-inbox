@@ -1,16 +1,16 @@
- New agent                                        
- ┌─ Prompt ─────────────────────────────────────┐ 
+ ▌ New agent                                      
+ ╭─ Prompt ─────────────────────────────────────╮ 
  │ What should this agent do?                   │ 
  │                                              │ 
  │                                              │ 
- └──────────────────────────────────────────────┘ 
+ ╰──────────────────────────────────────────────╯ 
    Directory    ~/code/app                        
  ▶ Harness       claude   codex  [agy]  cursor    
    Name         Agent                             
-   Rex session  [work]  side projects  …          
-   Model        [default]                         
-   Effort       [default]  low   medium   high  … 
-   Permissions  [default]  accept-edits   auto  … 
-   Worktree      no  [yes]                        
-   [ Start ]                                      
- ← → change  ^S start  ^O start & show            
+   Rex session  work                              
+   Model        default                           
+   Effort       default                           
+   Permissions  default                           
+   Worktree     yes  on branch agent              
+   [ Start ]  ^S                                  
+ ^S start  ← → change  ^O start & show            

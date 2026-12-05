@@ -18,6 +18,7 @@ var (
 	Blue   = lipgloss.NewStyle().Foreground(lipgloss.Color("75"))
 	Purple = lipgloss.NewStyle().Foreground(lipgloss.Color("176"))
 	Cyan   = lipgloss.NewStyle().Foreground(lipgloss.Color("73"))
+	Orange = lipgloss.NewStyle().Foreground(lipgloss.Color("209"))
 	Faint  = lipgloss.NewStyle().Faint(true)
 	Plain  = lipgloss.NewStyle()
 )
