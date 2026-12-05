@@ -131,3 +131,61 @@ func TestOnlyOneRepository(t *testing.T) {
 		require.Equal(t, []string{"NEEDS YOU", "api"}, s.sections())
 	})
 }
+
+func TestTwoRepositoriesOfOneNameStayApart(t *testing.T) {
+	row := func(key, label, dir string) snapshot.Row {
+		return snapshot.Row{Key: key, Label: label, Dir: dir, Status: triage.StatusDone, RexBlock: "b-" + key, Began: unixtime.At(now)}
+	}
+	snap := snapshot.New("v1", map[triage.Section][]snapshot.Row{triage.SectionActive: {
+		row("p", "personal site", "/home/dev/personal/web"),
+		row("w", "work site", "/home/dev/work/web"),
+	}}, snapshot.SortDefault)
+
+	s := newScreen(t, snap, 100, 30).press("b", "r")
+	require.Equal(t, []string{"web", "web"}, s.sections())
+
+	frame := s.press("f").frame()
+	require.Contains(t, frame, "personal site")
+	require.NotContains(t, frame, "work site", "f keeps the one checkout, not every directory of its name")
+	require.Contains(t, s.footer(), "only web")
+}
+
+func TestAFoldOfAHarnessIsNotOneOfARepositoryOfItsName(t *testing.T) {
+	snap := snapshot.New("v1", map[triage.Section][]snapshot.Row{triage.SectionActive: {
+		{Key: "c", Label: "tidy the prompts", Dir: "/home/dev/code/claude", Harness: "claude", Status: triage.StatusDone, RexBlock: "b1", Began: unixtime.At(now)},
+	}}, snapshot.SortDefault)
+
+	s := newScreen(t, snap, 100, 30).press("b", "h", "z", "c")
+	require.Contains(t, s.selectedLine(), "… 1 claude")
+
+	require.Contains(t, s.press("b", "r").frame(), "tidy the prompts", "the repository's group starts open")
+}
+
+func TestALongGroupNameLeavesTheCountItsPlace(t *testing.T) {
+	snap := snapshot.New("v1", map[triage.Section][]snapshot.Row{triage.SectionActive: {
+		{Key: "a", Label: "reconcile", Dir: "/home/dev/code/customer-billing-reconciliation-api", Status: triage.StatusDone, RexBlock: "b1", Began: unixtime.At(now)},
+	}}, snapshot.SortDefault)
+
+	frame := newScreen(t, snap, 40, 30).press("b", "r").frame()
+	require.Contains(t, frame, " ▎ customer-billing-reconciliation-… 1  \n")
+}
+
+func TestAChildElsewhereStillSaysWhere(t *testing.T) {
+	snap := snapshot.New("v1", map[triage.Section][]snapshot.Row{triage.SectionActive: {
+		{Key: "root", Label: "ship payouts", Dir: "/home/dev/code/payments-api", Status: triage.StatusDone, RexBlock: "b1", Began: unixtime.At(now)},
+		{Key: "kid", Label: "update the storefront", Dir: "/home/dev/code/shop-web", Parent: "root", Status: triage.StatusDone, RexBlock: "b2", Began: unixtime.At(now)},
+	}}, snapshot.SortDefault)
+
+	s := newScreen(t, snap, 100, 30).press("b", "r")
+	require.Equal(t, []string{"payments-api"}, s.sections())
+	require.NotContains(t, s.selectedLine(), "payments-api", "the root's project is its group's title")
+	require.Contains(t, s.press("j").selectedLine(), "shop-web")
+}
+
+func TestEscInAnOpenFilterSaysItClearsOnlyTheFilter(t *testing.T) {
+	s := groupScreen(t, list.Config{}).press("f", "/").typing("zzz")
+	require.Contains(t, s.frame(), "Esc clears the filter.")
+
+	s.press("esc")
+	require.Contains(t, s.footer(), "only api", "and so it does")
+}
