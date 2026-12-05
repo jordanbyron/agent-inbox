@@ -62,15 +62,13 @@ type Block struct {
 // with OSC 7501. Rex decodes Title and Msg from their base64.
 type StatusRecord struct {
 	// ID is empty for the root record and slash-separated for children.
-	ID           string    `json:"id"`
-	State        string    `json:"state"`
-	Kind         string    `json:"kind"`
-	App          string    `json:"app"`
-	EffectiveApp string    `json:"effective_app"`
-	Title        string    `json:"title"`
-	Msg          string    `json:"msg"`
-	Progress     *int      `json:"progress"`
-	UpdatedAt    time.Time `json:"updated_at"`
+	ID           string `json:"id"`
+	State        string `json:"state"`
+	Kind         string `json:"kind"`
+	App          string `json:"app"`
+	EffectiveApp string `json:"effective_app"`
+	Title        string `json:"title"`
+	Msg          string `json:"msg"`
 }
 
 // App is a connected Rex app, as opposed to a CLI or other client.

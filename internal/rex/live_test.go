@@ -73,13 +73,11 @@ func TestLive(t *testing.T) {
 		return e.Type == rex.EventStatusChanged && e.BlockID == started.BlockID
 	})
 	want := rex.StatusRecord{State: "blocked", Kind: "permission", App: "agent-inbox-live", EffectiveApp: "agent-inbox-live", Msg: "live test"}
-	changed.Record.UpdatedAt = time.Time{}
 	require.Equal(t, want, changed.Record)
 
 	records, err := client.Status(ctx, started.SessionID, started.BlockID)
 	require.NoError(t, err)
 	require.Len(t, records, 1)
-	records[0].UpdatedAt = time.Time{}
 	require.Equal(t, want, records[0])
 
 	view, err := client.View(ctx, started.SessionID)

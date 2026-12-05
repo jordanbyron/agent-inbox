@@ -33,10 +33,6 @@ func TestEventsDecodesWhatRexPrints(t *testing.T) {
 		cli          = "client:01a20b3a-e1ca-7e6f-8c1a-3b8be23d2a19"
 		cliInSession = "client:01a20b3b-0300-760a-a1e9-b3462d9ce193"
 	)
-	for i := range got {
-		got[i].Record.UpdatedAt = time.Time{}
-	}
-	forty := 40
 	require.Equal(t, []rex.Event{
 		{Type: rex.EventClientJoined, ClientID: cli, ClientKind: "cli"},
 		{Type: rex.EventClientLeft, ClientID: cli},
@@ -59,7 +55,7 @@ func TestEventsDecodesWhatRexPrints(t *testing.T) {
 		{
 			Type: rex.EventStatusChanged, SessionID: session, BlockID: agent, Reason: "report",
 			Record: rex.StatusRecord{
-				ID: "task1", State: "working", EffectiveApp: "claude-code", Title: "Run tests", Progress: &forty,
+				ID: "task1", State: "working", EffectiveApp: "claude-code", Title: "Run tests",
 			},
 		},
 		{Type: rex.EventSessionCreated, SessionID: other, Label: "agent-inbox-test-d"},
