@@ -22,6 +22,15 @@ var sectionStyles = map[triage.Section]lipgloss.Style{
 	triage.SectionWorking:  theme.Yellow,
 	triage.SectionSnoozed:  theme.Purple,
 	triage.SectionSettled:  theme.Faint,
+
+	// A pile takes the hue its rows' badges already use where there is one.
+	pileSection(triage.PileResolved): theme.Purple,
+	pileSection(triage.PileReady):    theme.Green,
+	pileSection(triage.PileAsking):   theme.Red,
+	pileSection(triage.PileFix):      theme.Orange,
+	pileSection(triage.PileDraft):    theme.Cyan,
+	pileSection(triage.PileNoPR):     theme.Blue,
+	pileSection(triage.PileInReview): theme.Faint,
 }
 
 var sectionTitles = map[triage.Section]string{
@@ -32,6 +41,24 @@ var sectionTitles = map[triage.Section]string{
 	triage.SectionWorking:  "WORKING",
 	triage.SectionSnoozed:  "SNOOZED",
 	triage.SectionSettled:  "SETTLED",
+
+	pileSection(triage.PileResolved): "MERGED OR CLOSED",
+	pileSection(triage.PileReady):    "READY TO MERGE",
+	pileSection(triage.PileAsking):   "BLOCKED OR FAILED",
+	pileSection(triage.PileFix):      "PR TO FIX",
+	pileSection(triage.PileDraft):    "DRAFT PR",
+	pileSection(triage.PileNoPR):     "NO PR",
+	pileSection(triage.PileInReview): "IN REVIEW",
+}
+
+var pileNext = map[triage.Section]string{
+	pileSection(triage.PileResolved): "close the tab",
+	pileSection(triage.PileReady):    "merge it",
+	pileSection(triage.PileAsking):   "answer it or start it again",
+	pileSection(triage.PileFix):      "send it back",
+	pileSection(triage.PileDraft):    "read it and mark it ready",
+	pileSection(triage.PileNoPR):     "look over the work",
+	pileSection(triage.PileInReview): "waiting on reviewers or checks",
 }
 
 var prStateStyles = map[state.PRState]lipgloss.Style{

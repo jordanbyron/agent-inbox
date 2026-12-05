@@ -13,18 +13,18 @@
  ●│  u      wake         … │h 
   │  a      alias        … │  
  ▎│  x      settle       … │  
-  │  ^x     delete       … │  
-  │  o      open PR      … │… 
-  │  y      copy PR      … │  
- ●│  P      link PR      … │≠ 
-  │  za     fold         … │0 
-  │  zo/zc  open / close … │R 
-  │  /      filter       … │  
- ▎│  esc    clear filter … │  
+  │  ^x     delete       … │0 
+ ▎│  o      open PR      … │  
+ ●│  y      copy PR      … │≠ 
+ ▎│  P      link PR      … │  
+  │  za     fold         … │R 
+  │  zo/zc  open / close … │  
+ ▎│  /      filter       … │  
+  │  esc    clear filter … │  
   │  q      quit         … │  
-  │                        │  
- ▎│  ?  close              │  
+ ▎│                        │  
+  │  ?  close              │  
   └────────────────────────┘  
-                              
  ▎ SETTLED ─────────────── 3  
+   … 3 settled                
  ? help  j/k move  ⏎ show  n …

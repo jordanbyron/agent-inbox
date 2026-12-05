@@ -132,6 +132,16 @@ func TestPullRequestTriage(t *testing.T) {
 			pr:   state.PullRequest{URL: "u", State: state.PRStateMerged, Health: triage.HealthClean, ResolvedAt: unixtime.At(began)},
 			want: triage.PullRequest{URL: "u", Known: true, Health: triage.HealthClean, ResolvedAt: began},
 		},
+		{
+			name: "an open one is open",
+			pr:   state.PullRequest{URL: "u", State: state.PRStateOpen, Ready: true},
+			want: triage.PullRequest{URL: "u", Known: true, Open: true, Ready: true},
+		},
+		{
+			name: "a draft is open and a draft",
+			pr:   state.PullRequest{URL: "u", State: state.PRStateDraft},
+			want: triage.PullRequest{URL: "u", Known: true, Open: true, Draft: true},
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
