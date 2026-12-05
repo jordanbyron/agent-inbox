@@ -57,23 +57,38 @@ func (in *Inbox) Tab(ctx context.Context) (string, error) {
 // The layer has to name the pane's own window: the session's active window
 // is the server's idea, which an app switching tabs doesn't change.
 func (in *Inbox) currentTab(ctx context.Context) (rex.Tab, bool, error) {
+	own, ok, err := in.ownBlock(ctx)
+	if err != nil || !ok {
+		return rex.Tab{}, false, err
+	}
+	if own.WindowID == "" {
+		return rex.Tab{}, false, fmt.Errorf("block %s is in no window of its session", own.BlockID)
+	}
+	return own.Tab, true, nil
+}
+
+// ownBlock finds the Rex block this command runs in. It reports false
+// outside Rex, and leaves WindowID empty when the block is in no window of
+// its session.
+func (in *Inbox) ownBlock(ctx context.Context) (rex.TabBlock, bool, error) {
 	pane, ok := rex.PaneFromEnv(in.Getenv)
 	if !ok {
-		return rex.Tab{}, false, nil
+		return rex.TabBlock{}, false, nil
 	}
 	// Rex takes the block for its session when REX_SESSION is unset.
 	view, err := in.Rex.View(ctx, cmp.Or(pane.SessionID, pane.BlockID))
 	if err != nil {
-		return rex.Tab{}, false, fmt.Errorf("reading the Rex session this runs in: %w", err)
+		return rex.TabBlock{}, false, fmt.Errorf("reading the Rex session this runs in: %w", err)
 	}
+	session := cmp.Or(pane.SessionID, view.SessionID)
 	for _, w := range view.Windows {
 		for _, b := range w.Blocks {
 			if b.ID == pane.BlockID {
-				return rex.Tab{SessionID: cmp.Or(pane.SessionID, view.SessionID), WindowID: w.ID}, true, nil
+				return rex.TabBlock{SessionID: session, WindowID: w.ID, BlockID: b.ID, Label: b.Label}, true, nil
 			}
 		}
 	}
-	return rex.Tab{}, false, fmt.Errorf("block %s is in no window of its session", pane.BlockID)
+	return rex.TabBlock{SessionID: session, BlockID: pane.BlockID}, true, nil
 }
 
 // LayerFitter is what fitting the form's layer needs from Rex.

@@ -173,11 +173,11 @@ func (w *watcher) fillDirs(ctx context.Context, now time.Time) {
 		if !ok || id.launched {
 			continue
 		}
-		process, err := w.rex.Process(ctx, b.sessionID, b.id)
+		dir, err := w.rex.Dir(ctx, b.sessionID, b.id)
 		if err != nil {
 			w.log.Warn("reading where a block works", "block", b.id, "err", err)
 		}
-		b.dir = process.Dir
+		b.dir = dir
 		if b.dir == "" {
 			b.dirWait = min(max(2*b.dirWait, time.Second), dirRetryMax)
 			b.dirRetryAt = now.Add(b.dirWait)

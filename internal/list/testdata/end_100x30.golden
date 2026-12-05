@@ -1,4 +1,4 @@
- ▌ agent-inbox   ★ 1  ● 7  ✻ 2  ◌ 1  z 2  ◦ 3                                                       
+ ▌ agent-inbox                                                                                      
          ↳ Running go test ./worker/...                                                             
  ● ✗ nightly import                                                          failed · agy · 1h  etl 
        ↳ exit status 1: connection refused                                                          

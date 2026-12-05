@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"path/filepath"
 	"syscall"
 	"time"
 
@@ -122,7 +121,7 @@ func reloadOnSnapshot(dir string, program *tea.Program) (stop func()) {
 	go func() {
 		defer close(done)
 		for event := range fsw.Events {
-			if filepath.Base(event.Name) == "snapshot.json" {
+			if state.IsSnapshotFile(event.Name) {
 				program.Send(list.ReloadMsg{})
 			}
 		}

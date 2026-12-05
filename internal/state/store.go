@@ -15,6 +15,14 @@ import (
 
 var legacyPRURL = regexp.MustCompile(`^https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/pull/(\d+)(?:[/?#]\S*)?$`)
 
+const stateFileName = "state.json"
+
+// IsStateFile reports whether path names the store's state file, as an event
+// from a watch on Dir() does.
+func IsStateFile(path string) bool {
+	return filepath.Base(path) == stateFileName
+}
+
 // Store reads and writes the files in one server's state directory.
 type Store struct {
 	dir string
@@ -33,7 +41,7 @@ func (s *Store) Dir() string {
 // Read returns state.json as last written, taking no lock. A missing file
 // is an empty state.
 func (s *Store) Read() (*State, error) {
-	path := s.path("state.json")
+	path := s.path(stateFileName)
 	data, err := os.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return emptyState(), nil
@@ -123,7 +131,7 @@ func (s *Store) Update(fn func(*State) error) error {
 		return err
 	}
 	st.makeMaps()
-	return writeJSON(s.path("state.json"), stateFile{Version: Version, State: *st})
+	return writeJSON(s.path(stateFileName), stateFile{Version: Version, State: *st})
 }
 
 func (s *Store) path(name string) string {

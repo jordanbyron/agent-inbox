@@ -1,7 +1,6 @@
 package verbs
 
 import (
-	"cmp"
 	"context"
 	"crypto/rand"
 	"errors"
@@ -244,26 +243,20 @@ func (in *Inbox) sessionID(ctx context.Context, idOrLabel string) (string, error
 // Rex keeps no parent for a block, so the block this command runs in is
 // the only way to learn one.
 func (in *Inbox) parent(ctx context.Context) (string, error) {
-	pane, ok := rex.PaneFromEnv(in.Getenv)
-	if !ok {
-		return "", nil
-	}
-	// Rex takes the block for its session when REX_SESSION is unset.
-	view, err := in.Rex.View(ctx, cmp.Or(pane.SessionID, pane.BlockID))
-	if err != nil {
-		return "", fmt.Errorf("reading the Rex session this runs in: %w", err)
+	own, ok, err := in.ownBlock(ctx)
+	if err != nil || !ok {
+		return "", err
 	}
 	st, err := in.Store.Read()
 	if err != nil {
 		return "", err
 	}
-	for _, w := range view.Windows {
-		for _, b := range w.Blocks {
-			id, launched := rex.ParseAgentLabel(b.Label)
-			if _, known := st.Records[id]; b.ID == pane.BlockID && launched && known {
-				return id, nil
-			}
-		}
+	if own.WindowID == "" {
+		return "", nil
+	}
+	id, launched := rex.ParseAgentLabel(own.Label)
+	if _, known := st.Records[id]; launched && known {
+		return id, nil
 	}
 	return "", nil
 }

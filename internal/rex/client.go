@@ -120,34 +120,29 @@ func (c *Client) Status(ctx context.Context, sessionID, blockID string) ([]Statu
 	return out.Records, nil
 }
 
-// Process reports whether a block's program is running, and where.
-func (c *Client) Process(ctx context.Context, sessionID, blockID string) (Process, error) {
+// Dir returns where a block's program works: the foreground process's
+// working directory, or the program's when nothing else is in the foreground.
+// It is empty once the program has exited.
+func (c *Client) Dir(ctx context.Context, sessionID, blockID string) (string, error) {
 	type process struct {
 		Cwd string `json:"cwd"`
 	}
 	var out struct {
-		LastExit *struct {
-			ExitCode int `json:"exit_code"`
-		} `json:"last_exit"`
 		Child      *process `json:"child"`
 		Foreground *process `json:"foreground"`
 	}
 	if err := c.blockMethod(ctx, sessionID, blockID, "process", &out); err != nil {
-		return Process{}, err
+		return "", err
 	}
-	var p Process
-	if out.LastExit != nil {
-		p.ExitCode = &out.LastExit.ExitCode
-	}
+	var dir string
 	if out.Child != nil {
-		p.Alive = true
-		p.Dir = out.Child.Cwd
+		dir = out.Child.Cwd
 	}
 	// The child can be login(1), running as root, whose cwd Rex can't read.
 	if out.Foreground != nil && out.Foreground.Cwd != "" {
-		p.Dir = out.Foreground.Cwd
+		dir = out.Foreground.Cwd
 	}
-	return p, nil
+	return dir, nil
 }
 
 // Apps lists the connected Rex apps.
