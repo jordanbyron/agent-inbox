@@ -37,18 +37,3 @@ func TestPiles(t *testing.T) {
 		"working", "w",
 	}, got, "the row's own headline piles it, a family stays whole, and empty piles are left out")
 }
-
-func TestPiledReordersOnlyTheNamedSection(t *testing.T) {
-	rows := []snapshot.Row{
-		{Key: "w", Status: triage.StatusWorking, RexBlock: "b1"},
-		{Key: "n", Status: triage.StatusDone, RexBlock: "b2"},
-	}
-	snap := snapshot.Snapshot{Sections: []snapshot.Section{
-		{Name: triage.SectionNeedsYou, Rows: rows},
-		{Name: triage.SectionActive, Rows: rows},
-	}}
-	piled := snap.Piled(triage.SectionActive)
-	require.Equal(t, rows, piled.Sections[0].Rows)
-	require.Equal(t, []snapshot.Row{rows[1], rows[0]}, piled.Sections[1].Rows)
-	require.Equal(t, rows, snap.Sections[1].Rows, "the snapshot it came from is left as it was")
-}

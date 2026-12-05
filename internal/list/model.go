@@ -373,7 +373,7 @@ func (m *Model) perform(a action) tea.Cmd {
 		m.setExpanded(false)
 	case actionFoldToggle:
 		if section, ok := m.currentFold(); ok {
-			m.setExpanded(!m.expanded[section])
+			m.setExpanded(!m.opened()[section])
 		}
 	case actionNew:
 		return m.openForm()
@@ -607,14 +607,14 @@ func (m Model) filtered() snapshot.Snapshot {
 	return m.snap.Filter(m.filter.Value())
 }
 
-// shown is the filtered snapshot as the list lays it out, with Active in
-// its piles and the tab's agents in a section of their own.
+// shown is the filtered snapshot as the list lays it out, with Active's
+// piles as sections and the tab's agents in a section of their own.
 func (m Model) shown() snapshot.Snapshot {
-	return arrange(m.filtered().Piled(triage.SectionActive), m.tab)
+	return arrange(dissolve(m.filtered()), m.tab)
 }
 
 func (m Model) stops() []stop {
-	return allStops(m.shown(), m.expanded)
+	return allStops(m.shown(), m.opened())
 }
 
 func (m Model) selectedRow() (snapshot.Row, bool) {
@@ -666,7 +666,7 @@ func (m *Model) selectNeighbor() {
 
 func (m *Model) jumpSection(dir int) {
 	snap := m.shown()
-	heads := sectionHeads(snap, m.expanded)
+	heads := sectionHeads(snap, m.opened())
 	if len(heads) == 0 {
 		return
 	}
@@ -678,18 +678,18 @@ func (m *Model) jumpSection(dir int) {
 
 func (m Model) currentFold() (triage.Section, bool) {
 	section, ok := sectionOf(m.shown(), m.selected)
-	return section, ok && slices.Contains(foldable, section)
+	return section, ok && isFoldable(section)
 }
 
 // setExpanded lands on the section's first row when it opens and on its
 // fold line when it closes, rather than on a stop that just vanished.
 func (m *Model) setExpanded(open bool) {
 	section, ok := m.currentFold()
-	if !ok || m.expanded[section] == open {
+	if !ok || m.opened()[section] == open {
 		return
 	}
 	m.expanded[section] = open
-	for _, group := range sectionHeads(m.shown(), m.expanded) {
+	for _, group := range sectionHeads(m.shown(), m.opened()) {
 		if group.section == section {
 			m.choose(m.stops(), slices.Index(m.stops(), group.stops[0]))
 		}

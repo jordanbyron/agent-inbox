@@ -12,19 +12,19 @@
  ● ✗ night│  s      snooze            │        1h 
  ● ? sync │  u      wake              │        2h 
           │  a      alias             │           
- ▎ ACTIVE │  x      settle            │─────── 6  
-   merged │  ^x     delete            │┈┈┈┈┈┈┈ 1  
-   ✓ bump │  o      open PR           │      #940 
-   PR to f│  y      copy PR           │┈┈┈┈┈┈┈ 1  
- ● ✓ 🚀 la│  P      link PR           │ …  #230 ≠ 
-   in revi│  za     fold              │┈┈┈┈┈┈┈ 1  
-   ■ triag│  zo/zc  open / close fold │        PR 
-   still g│  /      filter            │┈┈┈┈┈┈┈ 3  
-   · claud│  esc    clear filter      │           
-   ⠋ Expla│  q      quit              │/poller_s… 
-   ◌ deplo│                           │           
-          │  ?  close                 │           
- ▎ WORKING└───────────────────────────┘─────── 1  
-   … 1 working                                    
-                                                  
+ ▎ MERGED │  x      settle            │─────── 1  
+   ✓ bump │  ^x     delete            │      #940 
+ ▎ PR TO F│  o      open PR           │─────── 1  
+ ● ✓ 🚀 la│  y      copy PR           │ …  #230 ≠ 
+ ▎ IN REVI│  P      link PR           │─────── 1  
+   ■ triag│  za     fold              │        PR 
+          │  zo/zc  open / close fold │           
+ ▎ WORKING│  /      filter            │─────── 4  
+   … 4 wor│  esc    clear filter      │           
+          │  q      quit              │           
+ ▎ SNOOZED│                           │─────── 2  
+   … 2 sno│  ?  close                 │           
+          └───────────────────────────┘           
+ ▎ SETTLED ─────────────────────────────────── 3  
+   … 3 settled                                    
  ? help  j/k move  ⏎ show  n new  t pin  s snooze…

@@ -19,12 +19,12 @@
  ● ? sync the team calendar │   esc  cancel                            │ds you: auth · 2h  calendar 
        ↳ Sign in to Google t└──────────────────────────────────────────┘                            
                                                                                                     
- ▎ ACTIVE ────────────────────────────────────────────────────────────────────────────────────── 6  
-   merged or closed · close the tab ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+ ▎ MERGED OR CLOSED · close the tab ──────────────────────────────────────────────────────────── 1  
    ✓ bump dependencies                                            done · 3h · #940 merged · +1  app 
        ↳ ~/code/app                                                                                 
-   PR to fix · checks, changes or conflicts to send back ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+ ▎ PR TO FIX · send it back ──────────────────────────────────────────────────────────────────── 1  
  ● ✓ 🚀 launch checklist for the mobile beta              done · 2m · #230 open · conflicts  mobile 
        ↳ Checklist written to docs/beta.md                                                          
-   in review · waiting on reviewers or checks ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+ ▎ IN REVIEW · waiting on reviewers or checks ────────────────────────────────────────────────── 1  
+   ■ triage github issues                      idle · codex · 8h · github.com/acme/app/pull/77  app 
  ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  o PR  x settle  za fold  / filter  q quit

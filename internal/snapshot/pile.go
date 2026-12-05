@@ -1,8 +1,6 @@
 package snapshot
 
 import (
-	"slices"
-
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
@@ -28,23 +26,6 @@ func (s Section) Piles() []Pile {
 		}
 	}
 	return piles
-}
-
-// Piled returns the snapshot with the named section's rows in pile order.
-func (s Snapshot) Piled(name triage.Section) Snapshot {
-	out := s
-	out.Sections = slices.Clone(s.Sections)
-	for i, sec := range out.Sections {
-		if sec.Name != name {
-			continue
-		}
-		var rows []Row
-		for _, p := range sec.Piles() {
-			rows = append(rows, p.Rows...)
-		}
-		out.Sections[i].Rows = rows
-	}
-	return out
 }
 
 func (f family) triage() triage.Family {
