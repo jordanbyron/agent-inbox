@@ -607,10 +607,10 @@ func (m Model) filtered() snapshot.Snapshot {
 	return m.snap.Filter(m.filter.Value())
 }
 
-// shown is the filtered snapshot as the list lays it out, with the tab's
-// agents in a section of their own.
+// shown is the filtered snapshot as the list lays it out, with Active in
+// its piles and the tab's agents in a section of their own.
 func (m Model) shown() snapshot.Snapshot {
-	return arrange(m.filtered(), m.tab)
+	return arrange(m.filtered().Piled(triage.SectionActive), m.tab)
 }
 
 func (m Model) stops() []stop {

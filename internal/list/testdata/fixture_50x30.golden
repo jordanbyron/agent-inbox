@@ -13,18 +13,18 @@
  ● ? sync the team calendar                    2h 
                                                   
  ▎ ACTIVE ──────────────────────────────────── 6  
+   merged or closed ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+   ✓ bump dependencies                       #940 
+   PR to fix ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+ ● ✓ 🚀 launch checklist for the mobile …  #230 ≠ 
+   in review ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+   ■ triage github issues                      PR 
+   still going ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 3  
    · claude                                       
    ⠋ Explain why the flaky spec in spec/poller_s… 
    ◌ deploy preview                               
- ● ✓ 🚀 launch checklist for the mobile …  #230 ≠ 
-   ✓ bump dependencies                       #940 
-   ■ triage github issues                      PR 
                                                   
  ▎ WORKING ─────────────────────────────────── 1  
    … 1 working                                    
                                                   
- ▎ SNOOZED ─────────────────────────────────── 2  
-   … 2 snoozed                                    
-                                                  
- ▎ SETTLED ─────────────────────────────────── 3  
  ? help  j/k move  ⏎ show  n new  t pin  s snooze…

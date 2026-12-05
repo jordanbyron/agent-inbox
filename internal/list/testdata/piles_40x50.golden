@@ -1,0 +1,50 @@
+ ▌ agent-inbox                          
+                                        
+ ▎ PINNED ────────────────────────── 1  
+ ▶ ✓ release 4.2 checklist      #1190 ✓ 
+                                        
+ ▎ NEEDS YOU ─────────────────────── 3  
+ ● ? fix the login redirect         40s 
+ ● ✓ move payouts to the n…  #420 ✗ 12m 
+ ● ✗ nightly export                 50m 
+                                        
+ ▎ ACTIVE ───────────────────────── 17  
+   merged or closed ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 2  
+   ✓ add rate limit headers        #412 
+   ■ drop the legacy coupon tab…  #1188 
+   ready to merge ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 4  
+ ● ✓ fix the flaky checkout s…  #1203 ✓ 
+   ✓ bump the aws provider        #77 ✓ 
+   ✓ split the invoice service   #415 ✓ 
+   ✓   review: invoice split            
+   blocked or failed ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+   ? rotate staging secrets          8m 
+   PR to fix ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 2  
+   ✓ dark mode for settings     #1198 ± 
+   ■ upgrade react native        #233 ≠ 
+   draft PR ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 2  
+ ● ✓ offline cart sync             #229 
+   ■ search page rewrite          #1210 
+   no PR ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 3  
+ ● ✓ write the Q1 migration plan        
+   ■ why is p95 slow on /orders         
+   ✓ why the nightly export is empty    
+   in review ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 2  
+   ✓ add webhook retries           #418 
+   ■ new onboarding copy            #96 
+   still going ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+   ◌ backfill order totals              
+                                        
+ ▎ WORKING ───────────────────────── 2  
+   … 2 working                          
+                                        
+ ▎ SNOOZED ───────────────────────── 2  
+   … 2 snoozed                          
+                                        
+ ▎ SETTLED ───────────────────────── 3  
+   … 3 settled                          
+                                        
+                                        
+                                        
+                                        
+ ? help  j/k move  ⏎ show  n new  t pin…

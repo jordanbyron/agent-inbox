@@ -14,17 +14,17 @@
   │  a      alias        … │  
  ▎│  x      settle       … │  
   │  ^x     delete       … │  
-  │  o      open PR      … │… 
+  │  o      open PR      … │0 
   │  y      copy PR      … │  
  ●│  P      link PR      … │≠ 
-  │  za     fold         … │0 
+  │  za     fold         … │  
   │  zo/zc  open / close … │R 
   │  /      filter       … │  
- ▎│  esc    clear filter … │  
-  │  q      quit         … │  
+  │  esc    clear filter … │  
+  │  q      quit         … │… 
   │                        │  
- ▎│  ?  close              │  
-  └────────────────────────┘  
+  │  ?  close              │  
+ ▎└────────────────────────┘  
+   … 1 working                
                               
- ▎ SETTLED ─────────────── 3  
  ? help  j/k move  ⏎ show  n …
