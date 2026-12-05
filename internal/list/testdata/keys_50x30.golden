@@ -1,30 +1,30 @@
  ▌ agent-inbox                                    
-                                                  
- ▎ PINNED ┌ Help · v1.4.0 ────────────┐─────── 1  
- ▶ ✓ relea│  j/k    move              │    #912 ± 
-          │  gg/G   top / bottom      │           
- ▎ NEEDS Y│  ^d/^u  half page         │─────── 7  
- ● ? fix t│  ^f/^b  page              │#901 ✗ 12s 
-   ✓ migra│  ⇥/⇧⇥   section           │   #77 50m 
- ● ?   que│  ⏎/l    show              │        5m 
-   ◦   aud│  n      new agent         │           
-   ⠋   por│  t      pin               │           
- ● ✗ night│  s      snooze            │        1h 
- ● ? sync │  u      wake              │        2h 
-          │  a      alias             │           
- ▎ MERGED │  x      settle            │─────── 1  
-   ✓ bump │  ^x     delete            │      #940 
- ▎ PR TO F│  o      open PR           │─────── 1  
- ● ✓ 🚀 la│  y      copy PR           │ …  #230 ≠ 
- ▎ IN REVI│  P      link PR           │─────── 1  
-   ■ triag│  za     fold              │        PR 
-          │  zo/zc  open / close fold │           
- ▎ WORKING│  /      filter            │─────── 4  
-   … 4 wor│  esc    clear filter      │           
-          │  q      quit              │           
- ▎ SNOOZED│                           │─────── 2  
-   … 2 sno│  ?  close                 │           
-          └───────────────────────────┘           
- ▎ SETTLED ─────────────────────────────────── 3  
+          ┌ Help · v1.4.0 ────────────┐           
+ ▎ PINNED │  j/k    move              │─────── 1  
+ ▶ ✓ relea│  gg/G   top / bottom      │    #912 ± 
+          │  ^d/^u  half page         │           
+ ▎ NEEDS Y│  ^f/^b  page              │─────── 7  
+ ● ? fix t│  ⇥/⇧⇥   section           │#901 ✗ 12s 
+   ✓ migra│  ⏎/l    show              │   #77 50m 
+ ● ?   que│  n      new agent         │        5m 
+   ◦   aud│  t      pin               │           
+   ⠋   por│  s      snooze            │           
+ ● ✗ night│  u      wake              │        1h 
+ ● ? sync │  a      alias             │        2h 
+          │  x      settle            │           
+ ▎ MERGED │  ^x     delete            │─────── 1  
+   ✓ bump │  o      open PR           │      #940 
+ ▎ PR TO F│  y      copy PR           │─────── 1  
+ ● ✓ 🚀 la│  P      link PR           │ …  #230 ≠ 
+ ▎ IN REVI│  za     fold              │─────── 1  
+   ■ triag│  zo/zc  open / close fold │        PR 
+          │  /      filter            │           
+ ▎ WORKING│  b      group by          │─────── 4  
+   … 4 wor│  f      only this repo    │           
+          │  esc    clear filter      │           
+ ▎ SNOOZED│  q      quit              │─────── 2  
+   … 2 sno│                           │           
+          │  ?  close                 │           
+ ▎ SETTLED└───────────────────────────┘─────── 3  
    … 3 settled                                    
  ? help  j/k move  ⏎ show  n new  t pin  s snooze…

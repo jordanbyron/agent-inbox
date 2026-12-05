@@ -24,7 +24,7 @@ var liveSections = []triage.Section{
 }
 
 func isLive(section triage.Section) bool {
-	return slices.Contains(liveSections, section) || isPile(section)
+	return slices.Contains(liveSections, section) || fromActive(section)
 }
 
 func (m Model) header() string {
@@ -88,8 +88,15 @@ func (m Model) footer() string {
 	switch {
 	case m.filtering:
 		text = " " + theme.KeyName("/") + m.filter.View()
-	case m.filter.Value() != "":
-		text = " " + theme.KeyName("/") + m.filter.Value() + theme.Dim("  esc clears")
+	case m.filter.Value() != "" || m.only != "":
+		var kept []string
+		if q := m.filter.Value(); q != "" {
+			kept = append(kept, theme.KeyName("/")+q)
+		}
+		if m.only != "" {
+			kept = append(kept, theme.Hint("f", "only "+m.only))
+		}
+		text = " " + strings.Join(kept, "  ") + theme.Dim("  esc clears")
 	default:
 		var hints []string
 		// A modal says how to close it first, where a narrow layer won't cut it off.
@@ -131,8 +138,13 @@ func (m Model) body(snap snapshot.Snapshot) []bodyLine {
 		return message(theme.Plain.Bold(true).Render("No snapshot yet."), theme.Dim("The watcher writes one once it starts."))
 	}
 	if len(snap.Rows()) == 0 {
-		if q := m.filter.Value(); q != "" {
+		switch q := m.filter.Value(); {
+		case q != "" && m.only != "":
+			return message(theme.Plain.Bold(true).Render("Nothing in "+m.only+" matches “"+q+"”."), theme.Dim("Esc shows everything again."))
+		case q != "":
 			return message(theme.Plain.Bold(true).Render("Nothing matches “"+q+"”."), theme.Dim("Esc clears the filter."))
+		case m.only != "":
+			return message(theme.Plain.Bold(true).Render("Nothing in "+m.only+"."), theme.Dim("Esc shows every repository again."))
 		}
 		return message(theme.Plain.Bold(true).Render("Nothing running."),
 			theme.Dim("Press ")+theme.Cyan.Render("n")+theme.Dim(" to start an agent, or run one in a Rex tab."))
@@ -144,13 +156,13 @@ func (m Model) body(snap snapshot.Snapshot) []bodyLine {
 		if len(sec.Rows) == 0 {
 			continue
 		}
-		// Piles run on without a blank row between them, which at 40
-		// columns would cost the parked list a row a pile.
-		if !isPile(sec.Name) || !isPile(drawn) {
+		// Piles and groups run on without a blank row between them, which
+		// at 40 columns would cost the parked list a row for each.
+		if !fromActive(sec.Name) || !fromActive(drawn) {
 			lines = append(lines, bodyLine{})
 		}
 		drawn = sec.Name
-		lines = append(lines, bodyLine{text: m.sectionTitle(sec.Name, len(sec.Rows))})
+		lines = append(lines, bodyLine{text: m.titleLine(sec.Name, len(sec.Rows))})
 		if folded(sec.Name, open) {
 			lines = append(lines, bodyLine{text: m.foldLine(sec.Name, len(sec.Rows)), stop: foldStop(sec.Name)})
 			continue
@@ -173,9 +185,9 @@ func (m Model) body(snap snapshot.Snapshot) []bodyLine {
 	return lines
 }
 
-func (m Model) sectionTitle(section triage.Section, count int) string {
-	hue := sectionStyles[section]
-	title := " " + sectionTitles[section] + " "
+func (m Model) titleLine(section triage.Section, count int) string {
+	hue := sectionStyle(section)
+	title := " " + sectionTitle(section) + " "
 	next := ""
 	// A narrow list has no room to say what a pile wants next.
 	if step, ok := pileNext[section]; ok && m.width >= compactBelow {
@@ -194,7 +206,7 @@ func (m Model) foldLine(section triage.Section, count int) string {
 		marker = theme.Yellow.Bold(true).Render("▶")
 		hint = theme.Dim("   ⏎ or zo to expand")
 	}
-	summary := "… " + strconv.Itoa(count) + " " + strings.ToLower(sectionTitles[section])
+	summary := "… " + strconv.Itoa(count) + " " + strings.ToLower(sectionTitle(section))
 	return " " + marker + " " + theme.Dim(summary) + hint
 }
 
@@ -239,7 +251,12 @@ func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []
 	chrome := theme.Width(lead) + 2 + theme.Width(meta) + 2 + 1
 	// The project gives way only once the label has given up all its room,
 	// so the row never runs past the screen.
-	project := theme.Truncate(projectName(row), max(m.width-chrome, 0))
+	name := projectName(row)
+	// A repository's group says it once, in its title.
+	if _, grouped := groupName(section); grouped && m.groupBy == GroupByRepo {
+		name = ""
+	}
+	project := theme.Truncate(name, max(m.width-chrome, 0))
 	labelWidth := max(m.width-chrome-theme.Width(project), 0)
 	label := styleLabel(theme.Truncate(row.Label, labelWidth), row, quiet, selected || unread)
 	projectHue := theme.Cyan

@@ -109,6 +109,7 @@ minutes, so the form opens without waiting on them. Cursor can't be asked.
 
 ```toml
 sort = "default"            # or "activity"
+group_by = "step"           # what splits the finished agents: or "repo", "harness", "none"
 fold_working = false        # agents at work go under Working
 reap = false                # delete families settled for 14 days
 rex_actions = true          # install the Rex actions, and keep them current

@@ -52,7 +52,7 @@ func dissolve(snap snapshot.Snapshot) snapshot.Snapshot {
 func (m Model) opened() map[triage.Section]bool {
 	open := map[triage.Section]bool{triage.SectionWorking: !m.watcherFoldedWork()}
 	for _, sec := range m.shown().Sections {
-		if isPile(sec.Name) {
+		if fromActive(sec.Name) {
 			open[sec.Name] = true
 		}
 	}
