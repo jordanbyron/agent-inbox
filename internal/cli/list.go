@@ -72,7 +72,7 @@ func showInbox(cmd *cobra.Command, modal bool) error {
 	c := liveList(cmd.Context(), inbox, restart, modal, tab)
 	c.Version, c.Installed = version(), installed.Version
 	if brew, formula, ok := upgrade.Homebrew(exe); ok {
-		c.Upgrade = func() error { return upgrade.BrewUpgrade(brew, formula) }
+		c.Upgrade = func() error { return upgrade.BrewUpgrade(upgrade.RunBrew(brew), formula, installed.Version) }
 	}
 	relaunch, err := runList(cmd, list.New(c), srv.dir)
 	if err != nil || !relaunch {
