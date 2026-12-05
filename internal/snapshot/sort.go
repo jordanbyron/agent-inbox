@@ -166,18 +166,9 @@ func (s Snapshot) Filter(query string) Snapshot {
 	if query == "" {
 		return s
 	}
-	out := s
-	out.Sections = nil
-	for _, sec := range s.Sections {
-		kept := Section{Name: sec.Name, Rows: []Row{}}
-		for _, f := range familiesOf(sec.Rows) {
-			if slices.ContainsFunc(f.members, func(r Row) bool { return r.Matches(query) }) {
-				kept.Rows = append(kept.Rows, f.members...)
-			}
-		}
-		out.Sections = append(out.Sections, kept)
-	}
-	return out
+	return s.Keep(func(family []Row) bool {
+		return slices.ContainsFunc(family, func(r Row) bool { return r.Matches(query) })
+	})
 }
 
 // Matches reports whether query appears, ignoring case, in the row's label,

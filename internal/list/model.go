@@ -3,6 +3,7 @@
 package list
 
 import (
+	"cmp"
 	"fmt"
 	"os/exec"
 	"slices"
@@ -56,6 +57,8 @@ type Config struct {
 	// offers to relaunch. A nil Installed never does.
 	Version   string
 	Installed func() (string, error)
+	// GroupBy is what Active is split by at first. Empty is GroupByStep.
+	GroupBy GroupBy
 	// Upgrade installs the newest release over this binary. Nil leaves the
 	// pill saying a release is out, with nothing to press.
 	Upgrade func() error
@@ -102,6 +105,10 @@ type Model struct {
 
 	filter    textinput.Model
 	filtering bool
+	groupBy   GroupBy
+	// only is the path of the repository f narrowed the list to, empty for
+	// all of them.
+	only string
 
 	dialog      dialog
 	notice      string
@@ -140,6 +147,7 @@ func New(c Config) Model {
 		restart:    c.Restart,
 		modal:      c.Modal,
 		tab:        c.Tab,
+		groupBy:    cmp.Or(c.GroupBy, GroupByStep),
 		version:    c.Version,
 		installed:  c.Installed,
 		upgrade:    c.Upgrade,
@@ -379,13 +387,18 @@ func (m *Model) perform(a action) tea.Cmd {
 		return m.openForm()
 	case actionFilter:
 		m.filtering = true
+	case actionGroupBy:
+		m.dialog = groupMenu{current: m.groupBy}
+	case actionOnly:
+		m.toggleOnly()
 	case actionKeys:
 		m.dialog = cheatSheet{version: m.version, modal: m.modal}
 	case actionEscape:
-		if m.modal && m.filter.Value() == "" {
+		if m.modal && m.filter.Value() == "" && m.only == "" {
 			return tea.Quit
 		}
 		m.clearFilter()
+		m.only = ""
 	default:
 		return m.performOnRow(a)
 	}
@@ -604,13 +617,13 @@ func (m Model) status() string {
 }
 
 func (m Model) filtered() snapshot.Snapshot {
-	return m.snap.Filter(m.filter.Value())
+	return m.narrowed(m.snap.Filter(m.filter.Value()))
 }
 
-// shown is the filtered snapshot as the list lays it out, with Active's
-// piles as sections and the tab's agents in a section of their own.
+// shown is the filtered snapshot as the list lays it out, with Active
+// split into its groups and the tab's agents in a section of their own.
 func (m Model) shown() snapshot.Snapshot {
-	return arrange(dissolve(m.filtered()), m.tab)
+	return arrange(m.grouped(m.filtered()), m.tab)
 }
 
 func (m Model) stops() []stop {

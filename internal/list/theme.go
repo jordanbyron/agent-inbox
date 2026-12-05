@@ -61,6 +61,22 @@ var pileNext = map[triage.Section]string{
 	pileSection(triage.PileInReview): "waiting on reviewers or checks",
 }
 
+// A group is named for its rows' own repository or harness, so its title
+// is that name as it is written, in the hue the rows show a project in.
+func sectionTitle(section triage.Section) string {
+	if title, ok := groupTitle(section); ok {
+		return title
+	}
+	return sectionTitles[section]
+}
+
+func sectionStyle(section triage.Section) lipgloss.Style {
+	if _, _, ok := groupOf(section); ok {
+		return theme.Cyan
+	}
+	return sectionStyles[section]
+}
+
 var prStateStyles = map[state.PRState]lipgloss.Style{
 	state.PRStateOpen:   theme.Green,
 	state.PRStateDraft:  theme.Faint,
