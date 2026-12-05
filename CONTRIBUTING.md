@@ -126,7 +126,13 @@ bin/release --formula vX.Y.Z
 ### Nightly
 
 Label a PR `nightly` to put it in the next nightly. Removing the label drops
-it from the next one. Promoting a change to stable is what it always was:
+it from the next one. The label is not enough on its own: the PR's head commit
+must also have the green `signoff` status, so run `bin/ci` on it first. A
+label says a PR may go in, and anyone who can push to its branch, a fork's
+author included, can add commits after it. A signoff is on one commit and
+takes write access to set, so a commit pushed later is left out until someone
+with access has run the checks on it. The nightly merges exactly the commit it
+saw signed off. Promoting a change to stable is what it always was:
 merge its PR to `main`, and it goes out with the next stable release.
 
 The nightly channel works in a scratch worktree, so it doesn't matter which
@@ -146,8 +152,9 @@ stops there. Otherwise it force-pushes `next` and points
 date and time, and the commit. The time is there because Homebrew compares the
 short sha as text, so two nightlies of one day would otherwise upgrade in no
 particular order. Nightlies make no tag and no GitHub release, so the stable
-version never counts them. The report at the end lists the PRs in, the ones
-left out and why, the commit and the version.
+version never counts them. The report at the end lists the PRs in, each with
+its author and the commit merged, the ones left out and why, the commit and
+the version.
 
 Both formulas install the `agent-inbox` binary and declare
 `conflicts_with` each other, so only one is linked at a time:
