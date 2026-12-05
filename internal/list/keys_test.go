@@ -539,7 +539,12 @@ func TestStaleness(t *testing.T) {
 	s.clock = now.Add(list.StaleAfter + time.Second)
 	s.send(list.ReloadMsg{})
 	require.Contains(t, s.header(), "⚠ snapshot 16s old — is the watcher running?")
-	require.NotContains(t, s.header(), "need you")
+}
+
+func TestTheHeaderLeavesCountsToTheSections(t *testing.T) {
+	s := tall(t)
+	require.Regexp(t, `^\s*▌ agent-inbox\s*$`, s.header())
+	require.Contains(t, s.frame(), "NEEDS YOU")
 }
 
 func TestAStaleSnapshotStartsTheWatcherAgain(t *testing.T) {
