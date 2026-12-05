@@ -151,10 +151,18 @@ stops there. Otherwise it force-pushes `next` and points
 `0.13.2-nightly.20261204.2105.4f2a9c1`: the latest stable version, the UTC
 date and time, and the commit. The time is there because Homebrew compares the
 short sha as text, so two nightlies of one day would otherwise upgrade in no
-particular order. Nightlies make no tag and no GitHub release, so the stable
-version never counts them. The report at the end lists the PRs in, each with
-its author and the commit merged, the ones left out and why, the commit and
-the version.
+particular order.
+
+There is one GitHub release for the nightly channel, tagged `nightly`. Each
+nightly deletes it and its tag and makes it again at the new commit, titled
+`Nightly <version>`, so it always describes the build `brew upgrade` installs.
+Its notes list the PRs in, each with its author and the commit merged, the
+ones left out and why, and link to what `main` has merged since the last
+stable release. It's a prerelease that is never marked latest, and its tag
+has no `v`, so the stable version never counts it and Go doesn't read it as a
+module version. A stable release starts its notes at the last `v` tag, not at
+the nightly. The report at the end lists the same PRs, the commit, the
+version and the release's URL.
 
 Both formulas install the `agent-inbox` binary and declare
 `conflicts_with` each other, so only one is linked at a time:

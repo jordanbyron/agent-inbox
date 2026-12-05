@@ -74,6 +74,7 @@ type NightlyEnv struct {
 	Workspace     Workspace
 	Checker       Checker
 	Tap           Tap
+	Releases      Releases
 	Now           func() time.Time
 	ArchiveSHA256 func(url string) (string, error)
 }
@@ -151,7 +152,7 @@ func Nightly(env NightlyEnv, out io.Writer, dryRun bool) error {
 		return err
 	}
 	version := NightlyVersion(tag, env.Now(), commit)
-	return publishNightly(env, out, b, commit, version, dryRun)
+	return publishNightly(env, out, b, nightlyNotes(b, base, tag), commit, version, dryRun)
 }
 
 // signedOff splits the labeled pull requests into the ones whose head is
@@ -242,7 +243,7 @@ func mainFails(failed string) error {
 	return fmt.Errorf("main fails the checks on its own (%s), so there is no nightly to build", failed)
 }
 
-func publishNightly(env NightlyEnv, out io.Writer, b build, commit, version string, dryRun bool) error {
+func publishNightly(env NightlyEnv, out io.Writer, b build, notes, commit, version string, dryRun bool) error {
 	url := CommitArchiveURL(commit)
 	sha256 := "<sha256 of " + url + " once it is pushed>"
 	stable, err := env.Tap.Read(FormulaPath)
@@ -275,11 +276,17 @@ func publishNightly(env NightlyEnv, out io.Writer, b build, commit, version stri
 				w.printf("would write %s in %s:\n\n%s\n", path, TapRepo, text)
 			}
 		}
+		w.printf("would replace the GitHub release %s with %q:\n\n%s\n", NightlyTag, "Nightly "+version, notes)
 	} else {
 		if err := env.Tap.Publish(files, "agent-inbox-nightly "+version); err != nil {
 			return fmt.Errorf("%s is pushed but the formula still installs the last nightly: %w", NightlyBranch, err)
 		}
-		w.printf("%s now installs %s\n\n", TapRepo, version)
+		w.printf("%s now installs %s\n", TapRepo, version)
+		url, err := env.Releases.Replace(NightlyTag, commit, "Nightly "+version, notes)
+		if err != nil {
+			return fmt.Errorf("%s is out but has no GitHub release: %w", version, err)
+		}
+		w.printf("%s\n\n", url)
 	}
 	w.build(b)
 	w.printf("commit:  %s\nversion: %s\n", commit, version)

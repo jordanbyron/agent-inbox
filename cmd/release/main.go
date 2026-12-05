@@ -78,6 +78,7 @@ func nightly(out io.Writer, dryRun bool) error {
 		Workspace:     ws,
 		Checker:       ci{ws: ws, progress: os.Stderr},
 		Tap:           tap,
+		Releases:      release.GitHubReleases{Shell: sh},
 		Now:           time.Now,
 		ArchiveSHA256: func(url string) (string, error) { return release.ArchiveSHA256(sh, url) },
 	}, out, dryRun)
