@@ -120,7 +120,10 @@ func (c fakeCandidates) Labeled() ([]release.Candidate, error) { return c, nil }
 func candidates(numbers ...int) fakeCandidates {
 	var cs fakeCandidates
 	for _, n := range numbers {
-		cs = append(cs, release.Candidate{Number: n, Title: "feat: pr " + strconv.Itoa(n), Branch: "b" + strconv.Itoa(n)})
+		cs = append(cs, release.Candidate{
+			Number: n, Title: "feat: pr " + strconv.Itoa(n), Branch: "b" + strconv.Itoa(n),
+			Author: "ada", Head: strconv.Itoa(n) + "abcdef0123", SignedOff: true,
+		})
 	}
 	return cs
 }
@@ -177,7 +180,7 @@ func TestNightly(t *testing.T) {
 			name:      "several pull requests, one check",
 			prs:       candidates(11, 12, 13),
 			wantHead:  []int{11, 12, 13},
-			wantIn:    []string{"in:      #11 feat: pr 11 (b11)", "         #12 feat: pr 12 (b12)", "         #13 feat: pr 13 (b13)"},
+			wantIn:    []string{"in:      #11 feat: pr 11 (b11) by ada at 11abcde", "         #12 feat: pr 12 (b12) by ada at 12abcde", "         #13 feat: pr 13 (b13) by ada at 13abcde"},
 			wantCheck: []string{"main+11+12+13"},
 		},
 		{
@@ -197,11 +200,21 @@ func TestNightly(t *testing.T) {
 			wantCheck: []string{"main+11+12+13", "main", "main+11", "main+11+12", "main+11+13"},
 		},
 		{
+			name: "a pull request with no signoff on its head is never merged or checked",
+			prs:  candidates(11, 12, 13),
+			setup: func(r *nightlyRun) {
+				r.env.Candidates.(fakeCandidates)[1].SignedOff = false
+			},
+			wantHead:  []int{11, 13},
+			wantSkip:  []string{"skipped: #12 feat: pr 12 (b12): no signoff on 12abcde"},
+			wantCheck: []string{"main+11+13"},
+		},
+		{
 			name:      "stacked pull requests merge in order",
 			prs:       candidates(11, 12),
 			setup:     func(r *nightlyRun) { r.ws.stacks[12] = []int{11} },
 			wantHead:  []int{11, 12},
-			wantIn:    []string{"in:      #11 feat: pr 11 (b11)", "         #12 feat: pr 12 (b12)"},
+			wantIn:    []string{"in:      #11 feat: pr 11 (b11) by ada at 11abcde", "         #12 feat: pr 12 (b12) by ada at 12abcde"},
 			wantCheck: []string{"main+11+12"},
 		},
 		{
@@ -302,7 +315,7 @@ func TestNightlyDryRunChangesNothingRemote(t *testing.T) {
 	require.Nil(t, r.tap.published)
 	commit := r.commitOf(11)
 	for _, want := range []string{
-		"in:      #11 feat: pr 11 (b11)",
+		"in:      #11 feat: pr 11 (b11) by ada at 11abcde",
 		"would force-push " + commit + " to origin next",
 		"would write Formula/agent-inbox-nightly.rb in jordanbyron/homebrew-tap:",
 		`url "` + release.CommitArchiveURL(commit) + `"`,

@@ -14,7 +14,7 @@ type Rex interface {
 	Sessions(ctx context.Context) ([]rex.Session, error)
 	View(ctx context.Context, sessionID string) (rex.View, error)
 	Status(ctx context.Context, sessionID, blockID string) ([]rex.StatusRecord, error)
-	Process(ctx context.Context, sessionID, blockID string) (rex.Process, error)
+	Dir(ctx context.Context, sessionID, blockID string) (string, error)
 	Apps(ctx context.Context) ([]rex.App, error)
 	CloseBlock(ctx context.Context, sessionID, blockID string) error
 	CloseWindow(ctx context.Context, sessionID, windowID string) error
