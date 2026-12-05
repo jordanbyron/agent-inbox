@@ -37,13 +37,13 @@ func releasable(t *testing.T, lastTag, log string) *fakeShell {
 	t.Helper()
 	sh := &fakeShell{
 		replies: map[string]string{
-			"git branch --show-current":                              "main",
-			"git rev-parse HEAD":                                     "abc",
-			"git rev-parse origin/main":                              "abc",
-			signoffQuery:                                             "success",
-			"git tag --list v* --sort=-v:refname":                    lastTag,
-			"gh pr view 7 --json number,title,labels,commits":        `{"number":7,"title":"feat: a"}`,
-			"gh release create v0.2.0 --generate-notes --verify-tag": "https://example/releases/v0.2.0",
+			"git branch --show-current":                       "main",
+			"git rev-parse HEAD":                              "abc",
+			"git rev-parse origin/main":                       "abc",
+			signoffQuery:                                      "success",
+			"git tag --list v* --sort=-v:refname":             lastTag,
+			"gh pr view 7 --json number,title,labels,commits": `{"number":7,"title":"feat: a"}`,
+			"gh release create v0.2.0 --generate-notes --verify-tag --notes-start-tag v0.1.0": "https://example/releases/v0.2.0",
 		},
 		fails: map[string]bool{},
 	}
@@ -188,5 +188,5 @@ func TestCutDeletesTheTagWhenThePushFails(t *testing.T) {
 	require.Error(t, release.Cut(sh, &fakeCI{}, &bytes.Buffer{}, release.Options{}))
 
 	require.Contains(t, sh.ran, "git tag --delete v0.2.0")
-	require.NotContains(t, sh.ran, "gh release create v0.2.0 --generate-notes --verify-tag")
+	require.NotContains(t, sh.ran, "gh release create v0.2.0 --generate-notes --verify-tag --notes-start-tag v0.1.0")
 }

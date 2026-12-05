@@ -67,7 +67,7 @@ func Cut(sh Shell, ci CI, out io.Writer, opts Options) error {
 		_, err := fmt.Fprintf(out, "would release %s: %s, and move %s to it\n", tag, reason, TapRepo)
 		return err
 	}
-	if err := publish(sh, out, tag); err != nil {
+	if err := publish(sh, out, tag, last); err != nil {
 		return err
 	}
 	if err := UpdateTap(sh, out, tag); err != nil {
@@ -141,7 +141,7 @@ func labelPullRequests(sh Shell, out io.Writer, messages []string, dryRun bool) 
 	return nil
 }
 
-func publish(sh Shell, out io.Writer, tag string) error {
+func publish(sh Shell, out io.Writer, tag, last string) error {
 	if _, err := sh.Run("git", "tag", "--annotate", tag, "--message", tag); err != nil {
 		return err
 	}
@@ -149,9 +149,14 @@ func publish(sh Shell, out io.Writer, tag string) error {
 		_, _ = sh.Run("git", "tag", "--delete", tag)
 		return fmt.Errorf("pushing %s, so the local tag is deleted again: %w", tag, err)
 	}
-	url, err := sh.Run("gh", "release", "create", tag, "--generate-notes", "--verify-tag")
+	args := []string{"release", "create", tag, "--generate-notes", "--verify-tag"}
+	if last != "" {
+		// Otherwise GitHub may start the notes at the last nightly's tag.
+		args = append(args, "--notes-start-tag", last)
+	}
+	url, err := sh.Run("gh", args...)
 	if err != nil {
-		return fmt.Errorf("%s is pushed but has no release; finish with gh release create %s --generate-notes --verify-tag: %w", tag, tag, err)
+		return fmt.Errorf("%s is pushed but has no release; finish with gh %s: %w", tag, strings.Join(args, " "), err)
 	}
 	_, err = fmt.Fprintln(out, url)
 	return err
