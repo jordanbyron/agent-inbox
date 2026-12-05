@@ -12,6 +12,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 )
 
 const (
@@ -157,6 +158,21 @@ func nightly(version string) (string, bool) {
 		return "", false
 	}
 	return m[1] + m[2], true
+}
+
+// Name is version as a person reads it. A nightly goes by when it was
+// built, in UTC like its version, since the whole of it is too long for a
+// narrow list.
+func Name(version string) string {
+	stamp, ok := nightly(version)
+	if !ok {
+		return version
+	}
+	built, err := time.Parse("200601021504", stamp)
+	if err != nil {
+		return version
+	}
+	return "nightly " + built.Format("Jan 2 15:04")
 }
 
 // Homebrew returns the brew that installed the binary at exe, and the
