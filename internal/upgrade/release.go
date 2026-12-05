@@ -3,6 +3,7 @@ package upgrade
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"os/exec"
@@ -89,13 +90,48 @@ func Homebrew(exe string) (brew string, ok bool) {
 	return filepath.Join(prefix, "bin", "brew"), true
 }
 
-// BrewUpgrade upgrades agent-inbox with brew.
-func BrewUpgrade(brew string) error {
-	out, err := exec.Command(brew, "upgrade", "jordanbyron/tap/agent-inbox").CombinedOutput()
-	if err != nil {
-		return fmt.Errorf("brew upgrade: %s", lastLine(out, err))
+// Brew runs a brew subcommand, failing with brew's own last word.
+type Brew func(args ...string) error
+
+// RunBrew runs the brew at path.
+func RunBrew(path string) Brew {
+	return func(args ...string) error {
+		out, err := exec.Command(path, args...).CombinedOutput()
+		if err != nil {
+			return fmt.Errorf("brew %s: %s", args[0], lastLine(out, err))
+		}
+		return nil
 	}
-	return nil
+}
+
+// BrewUpgrade upgrades agent-inbox with brew, and fails unless installed
+// then reports a different version. Brew trusts its copy of the tap until
+// it next updates itself, which HOMEBREW_AUTO_UPDATE_SECS can put off for
+// days, and upgrades nothing without error meanwhile; so when the first
+// try changes nothing, it updates brew and tries once more. Brew can't
+// update a single tap.
+func BrewUpgrade(brew Brew, installed func() (string, error)) error {
+	before, err := installed()
+	if err != nil {
+		return err
+	}
+	upgraded := func() (bool, error) {
+		if err := brew("upgrade", "jordanbyron/tap/agent-inbox"); err != nil {
+			return false, err
+		}
+		after, err := installed()
+		return after != before, err
+	}
+	if ok, err := upgraded(); ok || err != nil {
+		return err
+	}
+	if err := brew("update"); err != nil {
+		return err
+	}
+	if ok, err := upgraded(); ok || err != nil {
+		return err
+	}
+	return errors.New("failed to update")
 }
 
 func lastLine(out []byte, err error) string {
