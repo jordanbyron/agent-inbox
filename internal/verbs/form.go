@@ -75,8 +75,7 @@ func (in *Inbox) ownBlock(ctx context.Context) (rex.TabBlock, bool, error) {
 	if !ok {
 		return rex.TabBlock{}, false, nil
 	}
-	// Rex takes the block for its session when REX_SESSION is unset.
-	view, err := in.Rex.View(ctx, cmp.Or(pane.SessionID, pane.BlockID))
+	view, err := in.Rex.View(ctx, pane.Session())
 	if err != nil {
 		return rex.TabBlock{}, false, fmt.Errorf("reading the Rex session this runs in: %w", err)
 	}
@@ -109,7 +108,7 @@ func (in *Inbox) FitForm(ctx context.Context, columns, rows int) error {
 		return nil
 	}
 	rx := in.Layers
-	session := cmp.Or(pane.SessionID, pane.BlockID)
+	session := pane.Session()
 	layer, floating, err := rx.FloatingLayer(ctx, session, pane.BlockID)
 	if err != nil || !floating || len(layer.BlockIDs) != 1 {
 		return err

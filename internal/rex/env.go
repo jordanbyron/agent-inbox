@@ -1,6 +1,7 @@
 package rex
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 )
@@ -9,6 +10,13 @@ import (
 type Pane struct {
 	SessionID string
 	BlockID   string
+}
+
+// Session is the id to hand Rex for the pane's session: SessionID, or the
+// block's own id when REX_SESSION was unset, since Rex takes a block id
+// wherever it takes a session.
+func (p Pane) Session() string {
+	return cmp.Or(p.SessionID, p.BlockID)
 }
 
 // PaneFromEnv reads the pane from the variables Rex sets in a block, and
@@ -34,7 +42,7 @@ func FindPane(ctx context.Context, v Viewer, getenv func(string) string) (Pane, 
 	if !ok || pane.SessionID != "" {
 		return pane, ok, nil
 	}
-	view, err := v.View(ctx, pane.BlockID)
+	view, err := v.View(ctx, pane.Session())
 	if err != nil {
 		return Pane{}, false, fmt.Errorf("finding the Rex session of %s: %w", pane.BlockID, err)
 	}
