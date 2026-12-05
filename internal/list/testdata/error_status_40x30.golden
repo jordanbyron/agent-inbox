@@ -1,0 +1,30 @@
+ ▌ agent-inbox                          
+                                        
+ ▎ PINNED ────────────────────────── 1  
+ ▶ ✓ release notes for v2        #912 ± 
+                                        
+ ▎ NEEDS YOU ─────────────────────── 7  
+ ● ? fix the login redirec…  #901 ✗ 12s 
+   ✓ migrate billing to the n…  #77 50m 
+ ● ?   queue names                   5m 
+   ◦   audit the old cron jobs          
+   ⠋   port the retry worker            
+ ● ✗ nightly import                  1h 
+ ● ? sync the team calendar          2h 
+                                        
+ ▎ ACTIVE ────────────────────────── 6  
+   · claude                             
+   ⠋ Explain why the flaky spec in spe… 
+   ◌ deploy preview                     
+ ● ✓ 🚀 launch checklist for t…  #230 ≠ 
+   ✓ bump dependencies             #940 
+   ■ triage github issues            PR 
+                                        
+ ▎ WORKING ───────────────────────── 1  
+   … 1 working                          
+                                        
+ ▎ SNOOZED ───────────────────────── 2  
+   … 2 snoozed                          
+                                        
+ ✗ pin is not wired yet                 
+ ? help  j/k move  ⏎ show  n new  t pin…

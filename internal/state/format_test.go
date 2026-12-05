@@ -38,6 +38,7 @@ func TestStateFileGolden(t *testing.T) {
 		Dir:        "/src/app",
 		Worktree:   "/src/app/.worktrees/fix-the-spec",
 		Branch:     "fix-the-spec",
+		Repo:       "/src/app",
 		Parent:     "a0",
 		RexSession: "work",
 		Began:      unixtime.At(halfPast),

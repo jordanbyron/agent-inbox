@@ -9,10 +9,10 @@
        ↳ Bash: rm -rf node_modules && npm ci                                                        
    ✓ migrate billing to the new queue                               done · 50m · #77 draft  billing 
        ↳ Split the work acro┌ Snooze ──────────────────────────────────┐                            
- ● ?   queue names          │   1  15 minutes                          │n · codex · 5m  queue-names 
+ ● ?   queue names          │   1  15 minutes                          │stion · codex · 5m  billing 
          ↳ Which queue shoul│   2  1 hour                              │                            
-   ◦   audit the old cron jo│   3  tomorrow 9am                        │    closed · 1h  cron-audit 
-   ⠋   port the retry worker│   4  until I wake it                     │ working · 1m  retry-worker 
+   ◦   audit the old cron jo│   3  tomorrow 9am                        │       closed · 1h  billing 
+   ⠋   port the retry worker│   4  until I wake it                     │      working · 1m  billing 
          ↳ Running go test .│   5  custom                              │                            
  ● ✗ nightly import         │   p  until PR changes                    │     failed · agy · 1h  etl 
        ↳ exit status 1: conn│                                          │                            

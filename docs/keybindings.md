@@ -19,7 +19,7 @@ macOS terminals) to select text instead.
 | `n` | new agent |
 | `t` | pin / unpin |
 | `s` | snooze: `1` 15m · `2` 1h · `3` tomorrow 9am · `4` until woken · `5` custom · `p` until PR |
-| `u` | wake a snoozed agent, or restore a settled one |
+| `u` | wake a snoozed agent, or restore a settled one; on any other row, bring back the one just settled or snoozed |
 | `x` | settle: close its tab |
 | `a` | set an alias |
 | `o` | open the pull request in the browser |
@@ -42,6 +42,10 @@ The age of a row waiting on you (asking, failed, or done in Needs you) warms
 as it ages: dim under 5 minutes, yellow from 5, orange from 30, bold red from
 2 hours. A working agent's age stays dim. A list narrower than 60 columns
 shows only these ages, at the right edge.
+
+A narrow list shows a pull request as its number, in the color of its state,
+and one mark for its health: `✗` checks failing, `±` changes requested, `≠`
+conflicts, `✓` ready to merge.
 
 ## The new-agent form
 

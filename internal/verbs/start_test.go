@@ -58,6 +58,7 @@ func TestStartInAWorktree(t *testing.T) {
 		Dir:        path,
 		Worktree:   path,
 		Branch:     "fix-login-page",
+		Repo:       repo,
 		RexSession: w.session,
 		Began:      unixtime.At(began.Add(time.Hour)),
 	}, rec)
