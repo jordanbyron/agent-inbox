@@ -86,11 +86,10 @@ func TestUpdateKeepsFieldsItDoesNotKnow(t *testing.T) {
 			change: func(st *state.State) {
 				st.EditEntry("a1", func(e *triage.Entry) {
 					e.ObservePRs([]triage.PullRequest{{
-						URL:               pr7,
-						Known:             true,
-						Health:            triage.HealthFailing,
-						UnresolvedThreads: 2,
-						ReviewActivityAt:  time.Unix(1_790_000_540, 0),
+						URL:              pr7,
+						Known:            true,
+						Health:           triage.HealthFailing,
+						ReviewActivityAt: time.Unix(1_790_000_540, 0),
 					}}, now)
 				})
 			},

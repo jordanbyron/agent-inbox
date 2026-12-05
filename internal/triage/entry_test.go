@@ -292,8 +292,8 @@ func TestObservePRs(t *testing.T) {
 		},
 		{
 			name:        "failing checks recovering to clean with old threads does not falsely wake",
-			before:      snoozedOn(triage.PullRequest{URL: urlA, Known: true, Health: triage.HealthFailing, UnresolvedThreads: 2, ReviewActivityAt: t1}),
-			prs:         []triage.PullRequest{{URL: urlA, Known: true, Health: triage.HealthClean, UnresolvedThreads: 2, ReviewActivityAt: t1}},
+			before:      snoozedOn(triage.PullRequest{URL: urlA, Known: true, Health: triage.HealthFailing, ReviewActivityAt: t1}),
+			prs:         []triage.PullRequest{{URL: urlA, Known: true, Health: triage.HealthClean, ReviewActivityAt: t1}},
 			wantSnoozed: true,
 		},
 		{
@@ -316,8 +316,8 @@ func TestObservePRs(t *testing.T) {
 		},
 		{
 			name:        "headline switch from failing PR A to PR B with old threads does not falsely wake",
-			before:      snoozedOn(mkPR(urlA, triage.HealthFailing, false, t1), triage.PullRequest{URL: urlB, Known: true, Health: triage.HealthClean, UnresolvedThreads: 2, ReviewActivityAt: t1}),
-			prs:         []triage.PullRequest{mkPR(urlA, triage.HealthClean, false, t1), {URL: urlB, Known: true, Health: triage.HealthClean, UnresolvedThreads: 2, ReviewActivityAt: t1}},
+			before:      snoozedOn(mkPR(urlA, triage.HealthFailing, false, t1), triage.PullRequest{URL: urlB, Known: true, Health: triage.HealthClean, ReviewActivityAt: t1}),
+			prs:         []triage.PullRequest{mkPR(urlA, triage.HealthClean, false, t1), {URL: urlB, Known: true, Health: triage.HealthClean, ReviewActivityAt: t1}},
 			wantSnoozed: true,
 		},
 		{

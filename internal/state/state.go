@@ -217,14 +217,13 @@ func (pr PullRequest) Open() bool {
 // Triage returns what the triage rules need to know about the pull request.
 func (pr PullRequest) Triage() triage.PullRequest {
 	return triage.PullRequest{
-		URL:               pr.URL,
-		Known:             pr.State != PRStateUnknown,
-		Open:              pr.Open(),
-		Draft:             pr.State == PRStateDraft,
-		Health:            pr.Health,
-		Ready:             pr.Ready,
-		UnresolvedThreads: pr.UnresolvedThreads,
-		ReviewActivityAt:  pr.ReviewActivityAt.Time,
-		ResolvedAt:        pr.ResolvedAt.Time,
+		URL:              pr.URL,
+		Known:            pr.State != PRStateUnknown,
+		Open:             pr.Open(),
+		Draft:            pr.State == PRStateDraft,
+		Health:           pr.Health,
+		Ready:            pr.Ready,
+		ReviewActivityAt: pr.ReviewActivityAt.Time,
+		ResolvedAt:       pr.ResolvedAt.Time,
 	}
 }
