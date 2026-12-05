@@ -255,7 +255,54 @@ func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []
 		detail = theme.ShortenHome(row.Dir, m.home)
 	}
 	arrow := "       " + indent + "↳ "
-	return []string{first, theme.Dim(arrow + theme.Truncate(detail, max(m.width-theme.Width(arrow)-1, 0)))}
+	lines := []string{first, theme.Dim(arrow + theme.Truncate(detail, max(m.width-theme.Width(arrow)-1, 0)))}
+	bullet := "         " + indent
+	for _, work := range shownWork(row.OpenWork) {
+		mark := theme.Dim("·")
+		if work.Status == triage.StatusBlocked {
+			mark = theme.Red.Bold(true).Render("?")
+		}
+		title := cmp.Or(work.Title, string(work.What))
+		lines = append(lines, bullet+mark+theme.Dim(" "+theme.Truncate(title, max(m.width-theme.Width(bullet)-3, 0))))
+	}
+	return lines
+}
+
+// openWorkLines is the most lines a row gives its open work, so one agent
+// with a dozen sub-agents can't push the rest of the list off the screen.
+const openWorkLines = 3
+
+// shownWork is the open work a row lists, with the rest folded into a last
+// "+N more".
+func shownWork(open []snapshot.Work) []snapshot.Work {
+	if len(open) <= openWorkLines {
+		return open
+	}
+	more := len(open) - openWorkLines + 1
+	return append(slices.Clone(open[:openWorkLines-1]), snapshot.Work{Title: "+" + strconv.Itoa(more) + " more"})
+}
+
+// openWorkCount names what a working agent has open, "2 agents · 1 shell",
+// since that answers "working on what?".
+func openWorkCount(open []snapshot.Work) string {
+	counts := map[snapshot.WorkKind]int{}
+	for _, work := range open {
+		counts[work.What]++
+	}
+	var parts []string
+	for _, what := range []snapshot.WorkKind{snapshot.WorkAgent, snapshot.WorkShell, snapshot.WorkTask} {
+		if n := counts[what]; n > 0 {
+			parts = append(parts, plural(n, string(what)))
+		}
+	}
+	return strings.Join(parts, " · ")
+}
+
+func plural(n int, word string) string {
+	if n != 1 {
+		word += "s"
+	}
+	return strconv.Itoa(n) + " " + word
 }
 
 // projectName is the repository a row works in: its worktree's main
@@ -334,7 +381,7 @@ func (m Model) meta(row snapshot.Row, section triage.Section) string {
 	case waitsOnYou(row, section):
 		base = stateBadge(row) + theme.Dim(harnessTag(row)+" · ") + waitAge(now.Sub(spokeAt(row)), m.background.dark)
 	default:
-		base = stateBadge(row) + theme.Dim(harnessTag(row)+" · "+ago)
+		base = stateBadge(row) + theme.Dim(workTag(row)+harnessTag(row)+" · "+ago)
 	}
 	if pr := m.pullRequestBadge(row, section); pr != "" {
 		base += theme.Dim(" · ") + pr
@@ -386,6 +433,15 @@ func spokeAt(row snapshot.Row) time.Time {
 		return row.Began.Time
 	}
 	return row.StateSince.Time
+}
+
+// workTag counts a working row's open work. A row that needs you says why
+// instead, and its open work is listed below it.
+func workTag(row snapshot.Row) string {
+	if row.Status != triage.StatusWorking || row.PRWoke || len(row.OpenWork) == 0 {
+		return ""
+	}
+	return " · " + openWorkCount(row.OpenWork)
 }
 
 // Claude is the default; any other harness names itself.
