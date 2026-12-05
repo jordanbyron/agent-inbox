@@ -40,6 +40,7 @@ func goldenSnapshot(t *testing.T) snapshot.Snapshot {
 		StateSince:    unixtime.At(halfPast.Add(time.Minute)),
 		Began:         unixtime.At(halfPast.Add(-time.Hour)),
 		WaitingOnWork: true,
+		OpenWork:      []snapshot.Work{{What: snapshot.WorkAgent, Title: "Find the flaky spec", Status: triage.StatusWorking}},
 		PRWoke:        true,
 		PullRequests: []state.PullRequest{{
 			URL: "https://github.com/acme/app/pull/7", Number: 7, Title: "t", State: state.PRStateMerged,
