@@ -1,20 +1,20 @@
- ▌ New agent                                                
+  ▌ New agent                                               
                                                             
- ╭▶ Prompt ──────────────────────────────────── ↑ 24 more ╮ 
- │ step 13: and then some more words and then some more   │ 
- │ words                                                  │ 
- │ step 14: and then some more words and then some more   │ 
- │ words                                                  │ 
- │ done                                                   │ 
- ╰────────────────────────────────────────────────────────╯ 
+  ┃  step 9: and then some more words and then s…↑ 16 more  
+  ┃  words                                                  
+  ┃  step 10: and then some more words and then some more   
+  ┃  words                                                  
+  ┃  step 11: and then some more words and then some more   
+  ┃  words                                                  
+  ┃  step 12: and then some more words and then some more   
+  ┃  words                                                  
+  ┃  step 13: and then some more words and then some more   
+  ┃  words                                                  
+  ┃  step 14: and then some more words and then some more   
+  ┃  words                                                  
+  ┃  done                                                   
                                                             
-   Directory    ~/code/app                                  
-   Harness      claude                                      
-   Name         Step 1: and then some more words and then…  
-   Rex session  work                                        
-   Model        default                                     
-   Effort       default                                     
-   Permissions  default                                     
-   Worktree     yes  on branch step-1-then-some-more        
-   [ Start ]  ^S                                            
- ^S start  ⏎ newline  ^V image  ^O start & show  esc cancel 
+  In ~/code/app, start ✳ default model · default effort     
+  as “Step 1: and then…” here, on a new worktree.           
+                                              [ Start ] ^S  
+  ^S start  ⏎ newline  ^V image  ^O start & show            

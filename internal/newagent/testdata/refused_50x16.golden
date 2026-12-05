@@ -1,16 +1,16 @@
- ▌ New agent                                      
- ╭✗ Prompt ─────────────────────────────────────╮ 
- │  What should this agent do?                  │ 
- │                                              │ 
- │                                              │ 
- ╰──────────────────────────────────────────────╯ 
-   Directory    ~/code/app                        
-   Harness      claude                            
-   Name         Agent                             
-   Rex session  work                              
-   Model        default                           
-   Effort       default                           
-   Permissions  default                           
-   Worktree     yes  on branch agent              
-   [ Start ]  ^S                                  
- ✗ a prompt is required                           
+  ▌ New agent                                     
+                                                  
+  ┃   What should this agent do?                  
+  ┃                                               
+  ┃  / for commands · paste or drop a file to a…  
+     ✗ a prompt is required                       
+                                                  
+  In ~/code/app,                                  
+  start ✳ claude default model · default effort   
+  as “Agent” here, on a new worktree.             
+                                    [ Start ] ^S  
+                                                  
+                                                  
+                                                  
+                                                  
+  ^S start  ⏎ newline  ^V image  ^O start & show  

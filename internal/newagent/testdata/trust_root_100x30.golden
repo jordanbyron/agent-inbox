@@ -1,21 +1,14 @@
- agy doesn't trust ~/code/app. Trust it? (y/n)                                                      
                                                                                                     
- ╭─ Prompt ───────────────────────────────────────────────────────────────────────────────────────╮ 
- │ fix it                                                                                         │ 
- │                                                                                                │ 
- │                                                                                                │ 
- ╰────────────────────────────────────────────────────────────────────────────────────────────────╯ 
+      agy doesn't trust ~/code/app. Trust it? (y/n)                                                 
                                                                                                     
-   Directory    ~/code/app                                                                          
- ▶ Harness       claude   codex  [agy]  cursor                                                      
-   Name         Fix it                                                                              
-   Rex session  work                                                                                
-   Model        default                                                                             
-   Effort       default                                                                             
-   Permissions  default                                                                             
-   Worktree     yes  on branch fix                                                                  
+      │  fix it                                                                                     
+      │                                                                                             
+      │                                                                                             
                                                                                                     
-   [ Start ]  ^S                                                                                    
+      In ~/code/app, start ▲ agy default effort as “Fix it” in this session,                        
+      with default permissions, on a new worktree fix.                            [ Start ] ^S      
+                                                                                                    
+      ▸ Runner       ▲ default   ✳ default · default   ⏎ change                                     
                                                                                                     
                                                                                                     
                                                                                                     
@@ -27,4 +20,11 @@
                                                                                                     
                                                                                                     
                                                                                                     
- y trust & start  n start without  esc keep editing                                                 
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+      y trust & start  n start without  esc keep editing                                            

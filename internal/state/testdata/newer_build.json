@@ -79,11 +79,11 @@
     "worktree": true
   },
   "runners": [
-    {"harness": "claude", "model": "opus", "effort": "high", "uses": 3, "last": 1790000000},
+    {"harness": "claude", "model": "opus", "effort": "high", "uses": 3, "last": 1790000000, "pinned": true},
     {"harness": "codex", "model": "gpt-5.5", "uses": 1, "last": 1790000060}
   ],
   "dirs": [
-    {"dir": "/src/app", "uses": 4, "last": 1790000060}
+    {"dir": "/src/app", "uses": 4, "last": 1790000060, "pinned": true}
   ],
   "ratio": 1.50,
   "note": "café <&>",

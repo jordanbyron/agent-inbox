@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/config"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
@@ -47,6 +48,11 @@ type Inbox struct {
 	Getenv func(string) string
 	// Home holds the harnesses' own files, where a session id is looked up.
 	Home string
+	// Files reads the harnesses' own settings and transcripts, never
+	// writing them. Nil reads none.
+	Files harness.Reader
+	// Layers sizes the form's floating layer. Nil leaves it as it opened.
+	Layers LayerFitter
 	// Form is the command that shows the new-agent form: this binary's own
 	// absolute path and "new".
 	Form []string

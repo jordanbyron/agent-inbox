@@ -4,6 +4,7 @@ package state
 
 import (
 	"cmp"
+	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 	"github.com/jordanbyron/agent-inbox/internal/unixtime"
@@ -34,8 +35,105 @@ type State struct {
 	// LastChoices are the harness and its picks last started from the
 	// form, which it starts on next time.
 	LastChoices Choices `json:"last_choices,omitzero"`
+	// Runners are the harness, model and effort combinations started from
+	// the form, most recent first.
+	Runners []Runner `json:"runners,omitempty"`
+	// Dirs are the directories agents were started in from the form, most
+	// recent first.
+	Dirs []DirUse `json:"dirs,omitempty"`
 
 	extra unknown.Fields
+}
+
+// Runner is who runs an agent: a harness with its model and effort, ""
+// where the harness offers none, and how often and lately it was picked.
+type Runner struct {
+	Harness string        `json:"harness"`
+	Model   string        `json:"model,omitempty"`
+	Effort  string        `json:"effort,omitempty"`
+	Uses    int           `json:"uses,omitempty"`
+	Last    unixtime.Time `json:"last,omitzero"`
+
+	extra unknown.Fields
+}
+
+// UnmarshalJSON reads a Runner, keeping the fields it does not know.
+func (r *Runner) UnmarshalJSON(data []byte) error {
+	type plain Runner
+	extra, err := unknown.Unmarshal(data, (*plain)(r))
+	r.extra = extra
+	return err
+}
+
+// MarshalJSON writes a Runner with the fields it was read with but does not
+// know.
+func (r Runner) MarshalJSON() ([]byte, error) {
+	type plain Runner
+	return unknown.Marshal(plain(r), r.extra)
+}
+
+// DirUse is a directory an agent was started in, and how often and lately.
+type DirUse struct {
+	Dir  string        `json:"dir"`
+	Uses int           `json:"uses,omitempty"`
+	Last unixtime.Time `json:"last,omitzero"`
+
+	extra unknown.Fields
+}
+
+// UnmarshalJSON reads a DirUse, keeping the fields it does not know.
+func (d *DirUse) UnmarshalJSON(data []byte) error {
+	type plain DirUse
+	extra, err := unknown.Unmarshal(data, (*plain)(d))
+	d.extra = extra
+	return err
+}
+
+// MarshalJSON writes a DirUse with the fields it was read with but does not
+// know.
+func (d DirUse) MarshalJSON() ([]byte, error) {
+	type plain DirUse
+	return unknown.Marshal(plain(d), d.extra)
+}
+
+// MaxRunners is how many combinations Runners keeps.
+const MaxRunners = 8
+
+// MaxDirs is how many directories Dirs keeps.
+const MaxDirs = 20
+
+// Ran puts r first in Runners, once, counting the use, and drops the
+// oldest past MaxRunners. A runner kept before uses were counted counts as
+// used once.
+func (s *State) Ran(r Runner, at time.Time) {
+	r.Uses, r.Last = 1, unixtime.At(at)
+	runners := []Runner{r}
+	for _, old := range s.Runners {
+		switch {
+		case old.Harness == r.Harness && old.Model == r.Model && old.Effort == r.Effort:
+			runners[0].Uses = max(old.Uses, 1) + 1
+			runners[0].extra = old.extra
+		case len(runners) < MaxRunners:
+			runners = append(runners, old)
+		}
+	}
+	s.Runners = runners
+}
+
+// UsedDir puts dir first in Dirs, once, counting the use, and drops the
+// oldest past MaxDirs.
+func (s *State) UsedDir(dir string, at time.Time) {
+	dirs := []DirUse{{Dir: dir, Uses: 1, Last: unixtime.At(at)}}
+	for _, old := range s.Dirs {
+		switch {
+		case old.Dir == dir:
+			dirs[0].Uses = max(old.Uses, 1) + 1
+			dirs[0].extra = old.extra
+		case len(dirs) < MaxDirs:
+			dirs = append(dirs, old)
+		}
+	}
+	s.Dirs = dirs
 }
 
 // Choices are the form's picks for a harness, "" where it offers none.
@@ -114,6 +212,9 @@ type Record struct {
 	// watcher keeps up to date. It is empty until the harness gives one.
 	Title string `json:"title,omitempty"`
 	Dir   string `json:"dir"`
+	// Model is the model it was started on as the form or --model named
+	// it: "default", an alias such as "opus", or a full id.
+	Model string `json:"model,omitempty"`
 	// Worktree and Branch are empty for an agent started without a worktree.
 	Worktree string `json:"worktree,omitempty"`
 	// Repo is the main checkout the worktree was made from, empty for an

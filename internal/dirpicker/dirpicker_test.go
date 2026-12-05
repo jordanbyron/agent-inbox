@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/dirpicker"
+	"github.com/jordanbyron/agent-inbox/internal/theme"
 )
 
 const home = "/home"
@@ -112,21 +113,21 @@ func (d *driver) typing(text string) *driver {
 
 func (d *driver) lines() []string {
 	var out []string
-	for _, line := range d.p.Lines(60, 20) {
+	for _, line := range d.p.Lines(60, 20, theme.Cyan) {
 		out = append(out, strings.Join(strings.Fields(ansi.Strip(line)), " "))
 	}
 	return out
 }
 
-// text is the path being typed, on the picker's third line.
+// text is the path being typed, on the picker's first line.
 func (d *driver) text() string {
-	return d.lines()[2]
+	return d.lines()[0]
 }
 
 // rows fold the padding, so "▶ app/   git" reads "▶ app/ git".
 func (d *driver) rows() []string {
 	var out []string
-	for _, line := range d.lines()[4:] {
+	for _, line := range d.lines()[2:] {
 		if line != "" {
 			out = append(out, line)
 		}
@@ -423,7 +424,7 @@ func TestADeepRecentKeepsItsName(t *testing.T) {
 	deep := "/home/code/app/src"
 	d := open(t, "/home/code", deep)
 	var lines []string
-	for _, line := range d.p.Lines(18, 20) {
+	for _, line := range d.p.Lines(18, 20, theme.Cyan) {
 		lines = append(lines, strings.TrimSpace(ansi.Strip(line)))
 	}
 	require.Contains(t, lines, "…/app/src")
@@ -445,4 +446,20 @@ func TestLeftAndRightStepThroughRecents(t *testing.T) {
 func TestADeepDirectoryKeepsItsNameOnTheField(t *testing.T) {
 	d := field(t, "/home/code/app/src")
 	require.Equal(t, "…/app/src", ansi.Strip(d.p.Row(9, false)))
+}
+
+func TestTheChosenPathIsCutAtASegment(t *testing.T) {
+	cases := []struct {
+		width int
+		want  string
+	}{
+		{40, "~/code/agent-inbox-for-billing/src"},
+		{30, "…/agent-inbox-for-billing/src"},
+		{20, "…/src"},
+		{4, "…src"},
+	}
+	for _, tc := range cases {
+		d := field(t, "/home/code/agent-inbox-for-billing/src")
+		require.Equal(t, tc.want, d.p.Row(tc.width, false), "width %d", tc.width)
+	}
 }

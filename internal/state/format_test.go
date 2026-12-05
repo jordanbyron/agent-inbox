@@ -36,6 +36,7 @@ func TestStateFileGolden(t *testing.T) {
 		Name:       "fix <the> & spec",
 		Title:      "Fix the flaky billing spec",
 		Dir:        "/src/app",
+		Model:      "opus",
 		Worktree:   "/src/app/.worktrees/fix-the-spec",
 		Branch:     "fix-the-spec",
 		Repo:       "/src/app",
@@ -98,6 +99,11 @@ func TestStateFileGolden(t *testing.T) {
 		Adopted:      map[string]string{"block:review": "a1"},
 		LastDir:      "/src",
 		LastChoices:  state.Choices{Harness: "codex", Model: "gpt-6-luna", Effort: "high", Permissions: "read-only"},
+		Runners: []state.Runner{
+			{Harness: "codex", Model: "gpt-6-luna", Effort: "high", Uses: 3, Last: unixtime.At(halfPast)},
+			{Harness: "cursor"},
+		},
+		Dirs: []state.DirUse{{Dir: "/src/app", Uses: 2, Last: unixtime.At(halfPast)}, {Dir: "/src/web"}},
 	}
 	requireEveryField(t, *st)
 	store := state.New(dir)

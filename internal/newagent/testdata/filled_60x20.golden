@@ -1,20 +1,20 @@
- ▌ New agent                                                
+  ▌ New agent                                               
                                                             
- ╭─ Prompt ───────────────────────────────────────────────╮ 
- │ fix the login redirect loop that sends people back to  │ 
- │ the sign-in page after their session expires, see      │ 
- │ [Image #1]                                             │ 
- ╰────────────────────────────────────────────────────────╯ 
+  │  fix the login redirect loop that sends people back to  
+  │  the sign-in page after their session expires, see      
+  │   Image #1                                              
                                                             
-   Directory    ~/code/app                                  
-   Harness      claude                                      
-   Name         Fix the login redirect loop that sends pe…  
-   Rex session  side projects                               
-   Model        opus                                        
-   Effort       xhigh                                       
- ▶ Permissions   default  [acceptEdits]  auto   plan  …     
-   Worktree     yes  on branch fix-login-redirect-loop-sen… 
+  In ~/code/app, start ✳ claude opus · xhigh effort         
+  as “Fix the login…” in side projects,                     
+  in acceptEdits mode, on a new worktree.     [ Start ] ^S  
                                                             
-   [ Start ]  ^S                                            
+  ▸ Permissions   default   acceptEdits   auto   plan  …    
                                                             
- ^S start  ← → change  ^O start & show  esc cancel  ⇥ next  
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+  ^S start  ← → change  ^O start & show  esc cancel         

@@ -32,6 +32,19 @@ func (m *Model) press(msg tea.KeyPressMsg) tea.Cmd {
 		m.dir.Press(key, msg.Text)
 		return nil
 	}
+	if m.runner.open {
+		return m.pressRunner(key)
+	}
+	if m.find.field != fieldPrompt {
+		return m.pressFinder(key, msg.Text)
+	}
+	if m.focus == fieldDir && startsPath(msg.Text) {
+		m.browse(key, msg.Text)
+		return nil
+	}
+	if finds := m.focus == fieldDir || (m.focus == fieldRunner && len(m.columns()) > 0); finds && msg.Text != "" && msg.Text != " " {
+		return m.openFinder(msg.Text)
+	}
 	before, hadQuery := m.menuQuery()
 	if m.pressMenu(key) || (m.focus == fieldDir && m.dir.Press(key, msg.Text)) {
 		return nil
@@ -80,6 +93,8 @@ func (m *Model) perform(key string, msg tea.KeyPressMsg) tea.Cmd {
 			m.prompt.Insert("\n")
 		case fieldStart:
 			return m.submit(false)
+		case fieldRunner:
+			m.openRunner()
 		default:
 			m.move(1)
 		}
@@ -94,11 +109,14 @@ func (m *Model) edit(msg tea.KeyPressMsg) {
 		buffer.Press(msg.String(), msg.Text)
 		return
 	}
-	if step, ok := cycle[msg.String()]; ok && m.choices[m.focus] != nil {
+	step, ok := cycle[msg.String()]
+	switch {
+	case !ok:
+	case m.focus == fieldRunner && (msg.String() == "left" || msg.String() == "right"):
+		m.stepRunner(step)
+	case m.focus == fieldRunner:
+	case m.choices[m.focus] != nil:
 		m.choices[m.focus].step(step)
-		if m.focus == fieldHarness {
-			m.chooseHarness()
-		}
 	}
 }
 

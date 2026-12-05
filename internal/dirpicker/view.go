@@ -16,11 +16,7 @@ import (
 
 const maxNameWidth = 36
 
-var (
-	markerStyle = theme.Yellow.Bold(true)
-	pickStyle   = theme.Cyan.Bold(true)
-	focusedPick = theme.Cyan.Bold(true).Reverse(true)
-)
+var pickStyle = theme.Cyan.Bold(true)
 
 var cursor = editor.Paint{Cursor: func(cell string) string { return lipgloss.NewStyle().Reverse(true).Render(cell) }}
 
@@ -34,32 +30,32 @@ func (p Picker) Row(width int, focused bool) string {
 	return text
 }
 
-// keepEnd cuts path to width from the left, since its end names the
-// repository.
+// keepEnd cuts path to width from the left a segment at a time, since its
+// end names the repository.
 func keepEnd(path string, width int) string {
 	if theme.Width(path) <= width {
 		return path
 	}
+	segments := strings.Split(path, "/")
+	for i := 1; i < len(segments); i++ {
+		if rest := "…/" + strings.Join(segments[i:], "/"); theme.Width(rest) <= width {
+			return rest
+		}
+	}
 	return "…" + ansi.TruncateLeft(path, theme.Width(path)-width+1, "")
 }
 
-// Lines draw the open picker in height rows of width columns: a title, the
-// path being typed, and the list under it scrolled to keep the highlight in
-// view.
-func (p Picker) Lines(width, height int) []string {
-	lines := []string{
-		" " + theme.Cyan.Bold(true).Render("▌ Choose a directory"),
-		"",
-		"   " + p.text.Row(max(width-4, 1), cursor),
-		"",
-	}
-	for _, line := range p.list(max(width-2, 1), height-len(lines)) {
-		lines = append(lines, " "+line)
-	}
+// Lines draw the open picker in height rows of width columns: the path
+// being typed, and the list under it scrolled to keep the highlight in
+// view. The highlight takes accent's color, so the picker matches what
+// holds it.
+func (p Picker) Lines(width, height int, accent lipgloss.Style) []string {
+	lines := []string{p.text.Row(max(width-2, 1), cursor), ""}
+	lines = append(lines, p.list(width, height-len(lines), accent.Bold(true))...)
 	return lines[:min(len(lines), max(height, 0))]
 }
 
-func (p Picker) list(width, height int) []string {
+func (p Picker) list(width, height int, accent lipgloss.Style) []string {
 	if height <= 0 {
 		return nil
 	}
@@ -95,7 +91,7 @@ func (p Picker) list(width, height int) []string {
 		if !r.recent {
 			w = min(nameWidth, maxNameWidth)
 		}
-		lines = append(lines, line(r, i == at, w))
+		lines = append(lines, line(r, i == at, w, accent))
 	}
 	first := max(atLine-height+1, 0)
 	shown := lines[first:min(first+height, len(lines))]
@@ -117,15 +113,17 @@ func label(r row) string {
 	return r.name + "/"
 }
 
-func line(r row, on bool, nameWidth int) string {
-	name := theme.Pad(label(r), nameWidth)
+func line(r row, on bool, nameWidth int, accent lipgloss.Style) string {
+	name := theme.Truncate(label(r), nameWidth)
 	if r.recent {
-		name = theme.Pad(keepEnd(label(r), nameWidth), nameWidth)
+		name = keepEnd(label(r), nameWidth)
 	}
+	pad := strings.Repeat(" ", max(nameWidth-theme.Width(name), 0))
 	marker := "  "
 	if on {
-		marker, name = markerStyle.Render("▶")+" ", focusedPick.Render(name)
+		marker, name = accent.Render("▶")+" ", accent.Reverse(true).Render(name)
 	}
+	name += pad
 	var notes []string
 	if r.here {
 		notes = append(notes, "this directory")

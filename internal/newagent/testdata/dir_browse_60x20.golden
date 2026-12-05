@@ -1,20 +1,20 @@
- ▌ Choose a directory                                       
+  ▌ New agent · choose a directory                          
                                                             
-   ~/code/                                                  
-                                                            
-   .             this directory                             
-   agent-inbox/  git                                        
- ▶ app/          git                                        
-   Notebook/                                                
-   site/         git                                        
-   tria/                                                    
-                                                            
-                                                            
+  ┃  ~/code/                                                
+  ┃                                                         
+  ┃    .             this directory                         
+  ┃    agent-inbox/  git                                    
+  ┃  ▶ app/          git                                    
+  ┃    Notebook/                                            
+  ┃    site/         git                                    
+  ┃    tria/                                                
                                                             
                                                             
                                                             
                                                             
+  In ~/code/app,                                            
+  start ✳ claude default model · default effort             
+  as “Fix it” here, on a new worktree.        [ Start ] ^S  
                                                             
-                                                            
-                                                            
- ⏎ use  ↑↓ move  → open  ← parent  esc back                 
+  ▸ Directory  ~/code/app  ⏎ browse                         
+  ⏎ use  ↑↓ move  → open  ← parent  esc back                
