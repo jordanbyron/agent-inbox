@@ -523,9 +523,9 @@ func (m Model) pill() []string {
 	case m.upgrading():
 		return m.drawPill(theme.Yellow, "↑", "Upgrading agent-inbox to "+m.snap.Latest+"…", "Upgrading to "+m.snap.Latest+"…", "", "")
 	case m.released() && m.upgrade == nil:
-		return m.drawPill(theme.Blue, "↑", "agent-inbox "+m.snap.Latest+" available", m.snap.Latest, "", "")
+		return m.drawPill(theme.Blue, "↑", "agent-inbox "+m.releasedName()+" available", m.releasedName(), "", "")
 	case m.released():
-		return m.drawPill(theme.Blue, "↑", "agent-inbox "+m.snap.Latest+" available", m.snap.Latest, "U", "upgrade")
+		return m.drawPill(theme.Blue, "↑", "agent-inbox "+m.releasedName()+" available", m.releasedName(), "U", "upgrade")
 	}
 	return nil
 }

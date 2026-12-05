@@ -295,6 +295,11 @@ func (m Model) released() bool {
 	return m.newer == "" && upgrade.Newer(m.snap.Latest, m.version)
 }
 
+// releasedName is the newer release as the pill names it.
+func (m Model) releasedName() string {
+	return upgrade.Name(m.snap.Latest)
+}
+
 // Relaunching reports whether the list quit to make way for the newer
 // binary, which the caller then runs in its place.
 func (m Model) Relaunching() bool {

@@ -3,15 +3,36 @@ package upgrade
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
+	"time"
 )
 
-const latestReleaseURL = "https://api.github.com/repos/jordanbyron/agent-inbox/releases/latest"
+const (
+	latestReleaseURL  = "https://api.github.com/repos/jordanbyron/agent-inbox/releases/latest"
+	nightlyFormulaURL = "https://raw.githubusercontent.com/jordanbyron/homebrew-tap/main/Formula/agent-inbox-nightly.rb"
+)
+
+// Releases says what the newest build on one channel is.
+type Releases interface {
+	Latest(ctx context.Context) (string, error)
+}
+
+// For is where a build of running hears of newer builds on its own
+// channel: the nightly formula for a nightly, the latest release otherwise.
+func For(running string) Releases {
+	if _, ok := nightly(running); ok {
+		return Tap{}
+	}
+	return GitHub{}
+}
 
 // GitHub asks GitHub for agent-inbox's latest release.
 type GitHub struct {
@@ -52,9 +73,60 @@ func (g GitHub) Latest(ctx context.Context) (string, error) {
 	return release.Tag, nil
 }
 
-// Newer reports whether latest is a later release than running. Only plain
-// vX.Y.Z tags compare, so a build from a checkout is never offered one.
+// Tap reads the newest nightly from the nightly formula. Nightlies have no
+// tag or release, so the formula is their only record. It is fetched rather
+// than read from brew's copy of the tap, which is as old as brew's last
+// update.
+type Tap struct {
+	// URL is the formula's raw contents; empty is agent-inbox-nightly's own.
+	URL    string
+	Client *http.Client
+}
+
+var formulaVersion = regexp.MustCompile(`(?m)^\s*version "([^"]+)"$`)
+
+// Latest is the nightly formula's version, as the binary it builds reports it.
+func (t Tap) Latest(ctx context.Context) (string, error) {
+	url, client := t.URL, t.Client
+	if url == "" {
+		url = nightlyFormulaURL
+	}
+	if client == nil {
+		client = http.DefaultClient
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return "", fmt.Errorf("asking for the latest nightly: %w", err)
+	}
+	req.Header.Set("User-Agent", "agent-inbox")
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("asking for the latest nightly: %w", err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return "", fmt.Errorf("asking for the latest nightly: %s", resp.Status)
+	}
+	formula, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	if err != nil {
+		return "", fmt.Errorf("reading the nightly formula: %w", err)
+	}
+	m := formulaVersion.FindSubmatch(formula)
+	if m == nil {
+		return "", errors.New("the nightly formula has no version")
+	}
+	return "v" + string(m[1]), nil
+}
+
+// Newer reports whether latest is a later build than running on the same
+// channel. Plain vX.Y.Z tags compare with each other, and nightlies by
+// when they were built, so neither channel is offered the other's builds
+// and a build from a checkout is offered none.
 func Newer(latest, running string) bool {
+	if l, ok := nightly(latest); ok {
+		r, ok := nightly(running)
+		return ok && l > r
+	}
 	l, ok := parse(latest)
 	if !ok {
 		return false
@@ -74,24 +146,57 @@ func parse(tag string) ([3]int, bool) {
 	return v, fmt.Sprintf("v%d.%d.%d", v[0], v[1], v[2]) == tag
 }
 
-// Homebrew returns the brew that installed the binary at exe, if one did.
-// It is found from the keg's own prefix, since a list Rex starts may not
-// have brew on its PATH.
-func Homebrew(exe string) (brew string, ok bool) {
-	resolved, err := filepath.EvalSymlinks(exe)
-	if err != nil {
+// nightlyVersion is bin/release's nightly version: the stable version it
+// builds on, the UTC date and time, and the commit.
+var nightlyVersion = regexp.MustCompile(`^v\d+\.\d+\.\d+-nightly\.(\d{8})\.(\d{4})\.[0-9a-f]+$`)
+
+// nightly is when the nightly version was built, as YYYYMMDDHHMM, which
+// orders as text. The commit says nothing about order.
+func nightly(version string) (string, bool) {
+	m := nightlyVersion.FindStringSubmatch(version)
+	if m == nil {
 		return "", false
 	}
-	prefix, _, ok := strings.Cut(resolved, "/Cellar/agent-inbox/")
-	if !ok {
-		return "", false
-	}
-	return filepath.Join(prefix, "bin", "brew"), true
+	return m[1] + m[2], true
 }
 
-// BrewUpgrade upgrades agent-inbox with brew.
-func BrewUpgrade(brew string) error {
-	out, err := exec.Command(brew, "upgrade", "jordanbyron/tap/agent-inbox").CombinedOutput()
+// Name is version as a person reads it. A nightly goes by when it was
+// built, in UTC like its version, since the whole of it is too long for a
+// narrow list.
+func Name(version string) string {
+	stamp, ok := nightly(version)
+	if !ok {
+		return version
+	}
+	built, err := time.Parse("200601021504", stamp)
+	if err != nil {
+		return version
+	}
+	return "nightly " + built.Format("Jan 2 15:04")
+}
+
+// Homebrew returns the brew that installed the binary at exe, and the
+// formula it installed it from, if one did. Brew is found from the keg's
+// own prefix, since a list Rex starts may not have brew on its PATH.
+func Homebrew(exe string) (brew, formula string, ok bool) {
+	resolved, err := filepath.EvalSymlinks(exe)
+	if err != nil {
+		return "", "", false
+	}
+	prefix, keg, ok := strings.Cut(resolved, "/Cellar/")
+	if !ok {
+		return "", "", false
+	}
+	name, _, _ := strings.Cut(keg, "/")
+	if name != "agent-inbox" && name != "agent-inbox-nightly" {
+		return "", "", false
+	}
+	return filepath.Join(prefix, "bin", "brew"), "jordanbyron/tap/" + name, true
+}
+
+// BrewUpgrade upgrades formula with brew.
+func BrewUpgrade(brew, formula string) error {
+	out, err := exec.Command(brew, "upgrade", formula).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("brew upgrade: %s", lastLine(out, err))
 	}
