@@ -172,7 +172,7 @@ func TestGoldenFrames(t *testing.T) {
 		{name: "alias_prompt_100x30", width: 100, height: 30, drive: func(s *screen) { s.press("a").typing("login") }},
 		{name: "link_prompt_100x30", width: 100, height: 30, drive: func(s *screen) { s.press("j", "P") }},
 		{name: "pr_picker_100x30", width: 100, height: 30, drive: func(s *screen) {
-			s.press("tab", "tab", "j", "j", "j", "j", "o")
+			s.press("tab", "tab", "o")
 		}},
 		{name: "snooze_menu_50x30", width: 50, height: 30, drive: func(s *screen) { s.press("s") }},
 		{name: "stale_100x30", width: 100, height: 30, drive: func(s *screen) {
@@ -194,6 +194,16 @@ func TestGoldenFrames(t *testing.T) {
 			golden.Require(t, tc.name, s.frame())
 		})
 	}
+}
+
+// piles.json is 25 agents across six repos, most of them finished in
+// Active, as a busy afternoon leaves the list.
+func TestGoldenPiles(t *testing.T) {
+	var snap snapshot.Snapshot
+	_, err := state.ReadSnapshotFile("../snapshot/testdata/piles.json", &snap)
+	require.NoError(t, err)
+	golden.Require(t, "piles_100x60", newScreen(t, snap, 100, 60).frame())
+	golden.Require(t, "piles_40x50", newScreen(t, snap, 40, 50).frame())
 }
 
 func TestGoldenCheatSheet(t *testing.T) {

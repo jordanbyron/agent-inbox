@@ -1,4 +1,7 @@
  ▌ agent-inbox                                                                                      
+                                                                                                    
+ ▎ PINNED ────────────────────────────────────────────────────────────────────────────────────── 1  
+   ✓ release notes for v2                           done · 15m · #912 open · changes requested  app 
        ↳ Drafted notes for 14 merged pull requests                                                  
                                                                                                     
  ▎ NEEDS YOU ─────────────────────────────────────────────────────────────────────────────────── 7  
@@ -7,24 +10,21 @@
    ✓ migrate billing to the new queue                               done · 50m · #77 draft  billing 
        ↳ Split the work across three agents                                                         
  ● ?   queue names                                        needs you: question · codex · 5m  billing 
-         ↳ Which queue should invoices use?                                                         
-   ◦   audit the old cron jobs                                                 closed · 1h  billing 
-   ⠋   port the retry worker                                                  working · 1m  billing 
-         ↳ Running go test .┌ Open pull request ───────────────────────┐                            
- ● ✗ nightly import         │   1  #940 merged · Bump dependencies     │     failed · agy · 1h  etl 
-       ↳ exit status 1: conn│   2  #941 open · Bump dev dependencies   │                            
- ● ? sync the team calendar │                                          │ds you: auth · 2h  calendar 
-       ↳ Sign in to Google t│   o  open #940 · esc cancel              │                            
-                            └──────────────────────────────────────────┘                            
+         ↳ Which queue shoul┌ Open pull request ───────────────────────┐                            
+   ◦   audit the old cron jo│   1  #940 merged · Bump dependencies     │       closed · 1h  billing 
+   ⠋   port the retry worker│   2  #941 open · Bump dev dependencies   │      working · 1m  billing 
+         ↳ Running go test .│                                          │                            
+ ● ✗ nightly import         │   o  open #940 · esc cancel              │     failed · agy · 1h  etl 
+       ↳ exit status 1: conn└──────────────────────────────────────────┘                            
+ ● ? sync the team calendar                                          needs you: auth · 2h  calendar 
+       ↳ Sign in to Google to continue                                                              
+                                                                                                    
  ▎ ACTIVE ────────────────────────────────────────────────────────────────────────────────────── 6  
-   · claude                                                                  starting · 5s  scratch 
-       ↳ ~/scratch                                                                                  
-   ⠋ Explain why the flaky spec in spec/poller_spec.rb times out on C…  working · 50s  claude-inbox 
-       ↳ Reading spec/poller_spec.rb                                                                
-   ◌ deploy preview                                                     waiting · codex · 10m  site 
-       ↳ Waiting on 2 background shells                                                             
- ● ✓ 🚀 launch checklist for the mobile beta              done · 2m · #230 open · conflicts  mobile 
-       ↳ Checklist written to docs/beta.md                                                          
+   merged or closed · close the tab ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
  ▶ ✓ bump dependencies                                            done · 3h · #940 merged · +1  app 
        ↳ ~/code/app                                                                                 
+   PR to fix · checks, changes or conflicts to send back ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
+ ● ✓ 🚀 launch checklist for the mobile beta              done · 2m · #230 open · conflicts  mobile 
+       ↳ Checklist written to docs/beta.md                                                          
+   in review · waiting on reviewers or checks ┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈┈ 1  
  ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  o PR  x settle  za fold  / filter  q quit

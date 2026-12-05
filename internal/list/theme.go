@@ -34,6 +34,17 @@ var sectionTitles = map[triage.Section]string{
 	triage.SectionSettled:  "SETTLED",
 }
 
+var pileTitles = map[triage.Pile]struct{ name, next string }{
+	triage.PileResolved: {"merged or closed", "close the tab"},
+	triage.PileReady:    {"ready to merge", "merge it"},
+	triage.PileAsking:   {"blocked or failed", "answer it or start it again"},
+	triage.PileFix:      {"PR to fix", "checks, changes or conflicts to send back"},
+	triage.PileDraft:    {"draft PR", "read it and mark it ready"},
+	triage.PileNoPR:     {"no PR", "look over the work or say what's next"},
+	triage.PileInReview: {"in review", "waiting on reviewers or checks"},
+	triage.PileWorking:  {"still going", "nothing yet"},
+}
+
 var prStateStyles = map[state.PRState]lipgloss.Style{
 	state.PRStateOpen:   theme.Green,
 	state.PRStateDraft:  theme.Faint,

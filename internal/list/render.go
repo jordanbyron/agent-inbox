@@ -144,19 +144,31 @@ func (m Model) body(snap snapshot.Snapshot) []bodyLine {
 			continue
 		}
 		children := sec.ChildKeys()
-		for _, row := range sec.Rows {
-			child := children[row.Key]
-			section := sec.Name
-			if section == sectionTab {
-				section, _ = sectionOf(m.filtered(), rowStop(row.Key))
+		if sec.Name != triage.SectionActive {
+			lines = append(lines, m.sectionRows(sec.Name, sec.Rows, children)...)
+			continue
+		}
+		for _, pile := range sec.Piles() {
+			lines = append(lines, bodyLine{text: m.pileTitle(pile.Name, len(pile.Rows))})
+			lines = append(lines, m.sectionRows(sec.Name, pile.Rows, children)...)
+		}
+	}
+	return lines
+}
+
+func (m Model) sectionRows(name triage.Section, rows []snapshot.Row, children map[string]bool) []bodyLine {
+	var lines []bodyLine
+	for _, row := range rows {
+		section := name
+		if section == sectionTab {
+			section, _ = sectionOf(m.filtered(), rowStop(row.Key))
+		}
+		for i, text := range m.flash(row, section, m.rowLines(row, section, children[row.Key])) {
+			line := bodyLine{text: text, detail: i > 0}
+			if i == 0 {
+				line.stop = rowStop(row.Key)
 			}
-			for i, text := range m.flash(row, section, m.rowLines(row, section, child)) {
-				line := bodyLine{text: text, detail: i > 0}
-				if i == 0 {
-					line.stop = rowStop(row.Key)
-				}
-				lines = append(lines, line)
-			}
+			lines = append(lines, line)
 		}
 	}
 	return lines
@@ -168,6 +180,18 @@ func (m Model) sectionTitle(section triage.Section, count int) string {
 	n := " " + strconv.Itoa(count) + " "
 	fill := max(m.width-3-theme.Width(title)-theme.Width(n), 0)
 	return " " + hue.Render("▎") + hue.Bold(true).Render(title) + theme.Dim(strings.Repeat("─", fill)) + theme.Dim(n)
+}
+
+// pileTitle heads one pile of Active with its name and what to do next,
+// its count under the section's. A narrow list drops what to do.
+func (m Model) pileTitle(pile triage.Pile, count int) string {
+	title := "   " + sectionStyles[triage.SectionActive].Render(pileTitles[pile].name)
+	if m.width >= compactBelow {
+		title += theme.Dim(" · " + pileTitles[pile].next)
+	}
+	n := " " + strconv.Itoa(count) + "  "
+	title = theme.Truncate(title, max(m.width-len(n)-1, 0)) + " "
+	return title + theme.Dim(strings.Repeat("┈", max(m.width-theme.Width(title)-len(n), 0))+n)
 }
 
 func (m Model) foldLine(section triage.Section, count int) string {
