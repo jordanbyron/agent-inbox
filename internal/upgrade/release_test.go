@@ -28,6 +28,17 @@ func TestNewer(t *testing.T) {
 		{"v0.3.0", "(devel)", false},
 		{"v0.3.0", "v0.2.1-0.20261128000000-abcdef123456", false},
 		{"v0.3.0-rc1", "v0.2.0", false},
+		{"v0.14.0-nightly.20261206.0331.0a1b2c3", "v0.14.0-nightly.20261205.0331.e166b77", true},
+		{"v0.14.0-nightly.20261205.0400.0a1b2c3", "v0.14.0-nightly.20261205.0331.e166b77", true},
+		{"v0.15.0-nightly.20261206.0331.0a1b2c3", "v0.14.0-nightly.20261205.0331.e166b77", true},
+		{"v0.14.0-nightly.20261205.0331.0a1b2c3", "v0.14.0-nightly.20261205.0331.e166b77", false},
+		{"v0.14.0-nightly.20261205.0330.fffffff", "v0.14.0-nightly.20261205.0331.e166b77", false},
+		{"v0.14.0-nightly.20261204.2359.fffffff", "v0.14.0-nightly.20261205.0001.0000000", false},
+		{"v0.15.0", "v0.14.0-nightly.20261205.0331.e166b77", false},
+		{"v0.13.0", "v0.14.0-nightly.20261205.0331.e166b77", false},
+		{"v0.14.0-nightly.20261205.0331.e166b77", "v0.13.0", false},
+		{"v0.14.0-nightly.20261205.0331.e166b77", "(devel)", false},
+		{"v0.14.0-nightly.20261205.0331.e166b77", "v0.14.0-nightly.garbage", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.latest+" over "+tc.running, func(t *testing.T) {
@@ -69,6 +80,63 @@ func keg(t *testing.T, name, version string) (prefix, link string) {
 	link = filepath.Join(prefix, "bin", "agent-inbox")
 	require.NoError(t, os.Symlink(filepath.Join(bin, "agent-inbox"), link))
 	return prefix, link
+}
+
+func TestTapLatest(t *testing.T) {
+	formula := func(body string) string {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = w.Write([]byte(body))
+		}))
+		t.Cleanup(server.Close)
+		return server.URL
+	}
+
+	t.Run("reads the formula's version as the binary reports it", func(t *testing.T) {
+		url := formula(`class AgentInboxNightly < Formula
+  desc "Triage inbox for coding agents running in Rex"
+  url "https://github.com/jordanbyron/agent-inbox/archive/e166b77a1883e0d29d158b882253a69b792e853d.tar.gz"
+  version "0.14.0-nightly.20261205.0331.e166b77"
+  sha256 "1087ae0a"
+  def install
+    ldflags = "-X github.com/jordanbyron/agent-inbox/internal/cli.stampedVersion=v#{version}"
+  end
+end
+`)
+		version, err := upgrade.Tap{URL: url}.Latest(context.Background())
+		require.NoError(t, err)
+		require.Equal(t, "v0.14.0-nightly.20261205.0331.e166b77", version)
+	})
+
+	t.Run("a formula with no version is an error", func(t *testing.T) {
+		_, err := upgrade.Tap{URL: formula("class AgentInboxNightly < Formula\nend\n")}.Latest(context.Background())
+		require.ErrorContains(t, err, "no version")
+	})
+
+	t.Run("a refusal is an error", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusNotFound)
+		}))
+		defer server.Close()
+		_, err := upgrade.Tap{URL: server.URL}.Latest(context.Background())
+		require.ErrorContains(t, err, "404")
+	})
+}
+
+func TestFor(t *testing.T) {
+	cases := []struct {
+		running string
+		want    upgrade.Releases
+	}{
+		{"v0.14.0-nightly.20261205.0331.e166b77", upgrade.Tap{}},
+		{"v0.14.0", upgrade.GitHub{}},
+		{"(devel)", upgrade.GitHub{}},
+		{"v0.2.1-0.20261128000000-abcdef123456", upgrade.GitHub{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.running, func(t *testing.T) {
+			require.Equal(t, tc.want, upgrade.For(tc.running))
+		})
+	}
 }
 
 func TestHomebrew(t *testing.T) {
