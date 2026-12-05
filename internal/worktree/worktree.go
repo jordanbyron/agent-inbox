@@ -271,9 +271,15 @@ func render(repo repository, name string, cfg config.Worktree) (Worktree, error)
 	}
 	return Worktree{
 		Path:   filepath.Clean(path),
-		Branch: strings.ReplaceAll(cfg.Branch, "{name}", name),
+		Branch: BranchName(cfg.Branch, name),
 		Root:   repo.root,
 	}, nil
+}
+
+// BranchName is the branch a worktree for the agent slug is made on, given
+// config's worktree.branch template.
+func BranchName(template, slug string) string {
+	return strings.ReplaceAll(template, "{name}", slug)
 }
 
 // exclude keeps a worktree inside the repository out of git status. It
