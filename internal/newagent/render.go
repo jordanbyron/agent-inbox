@@ -117,12 +117,6 @@ func (m Model) screen(lines []string) string {
 
 func (m Model) composer(width, rows int) []string {
 	lines := []string{m.title(width)}
-	if m.dir.IsOpen() {
-		if rows >= 6 {
-			lines = append(lines, "")
-		}
-		return append(lines, m.picker(width, min(rows-len(lines), maxPickerRows))...)
-	}
 	menu := min(len(m.menu()), menuRows)
 	refused := m.promptProblem(width)
 	if rows-1-menu-len(refused)-minPromptRows >= 2 {
@@ -134,19 +128,6 @@ func (m Model) composer(width, rows int) []string {
 	lines = append(lines, m.promptLines(width, promptRows)...)
 	lines = append(lines, refused...)
 	return append(lines, m.menuLines(width, min(menu, rows-len(lines)))...)
-}
-
-// picker takes the prompt's place and its bar, as the field being typed in.
-func (m Model) picker(width, rows int) []string {
-	lines := m.dir.Lines(max(width-gutterWidth, 1), rows, m.accent())
-	bar := m.accent().Render("┃") + "  "
-	for i, line := range lines {
-		lines[i] = bar + line
-	}
-	for len(lines) < rows {
-		lines = append(lines, "")
-	}
-	return lines
 }
 
 func (m Model) promptWidth() int {
@@ -672,6 +653,8 @@ func (m Model) drawer(width, rows int) []string {
 		return []string{theme.Pad("", indent) + theme.Hint("⏎", "start it") + "   " + theme.Hint("^O", "start it and show its tab")}
 	case m.runner.open:
 		return m.runnerDrawer(width, rows)
+	case m.dir.IsOpen():
+		return m.dirDrawer(width, rows)
 	case m.find.field != fieldPrompt:
 		return m.finderLines(width, rows)
 	}
@@ -704,11 +687,17 @@ func (m Model) drawerValue(key fieldKey, width int) string {
 		}
 		return m.name.Row(width, m.cursor())
 	case fieldDir:
-		path, hint := m.dir.Row(width, false), "  "+theme.Hint("⏎", "browse")
-		if theme.Width(path)+theme.Width(hint) > width {
-			hint = ""
+		hint := "  " + theme.Hint("⏎", "browse")
+		room := max(width-theme.Width(hint), 1)
+		if !m.dir.HasRecent() {
+			path := m.dir.Row(width, false)
+			if theme.Width(path) > room {
+				return m.accent().Render(path)
+			}
+			return m.accent().Render(path) + hint
 		}
-		return m.accent().Render(path) + hint
+		labels, at := m.dir.StopLabels(max(room-2, 1))
+		return m.choiceRow(&choice{values: labels, pick: at}, room) + hint
 	case fieldRunner:
 		list, at := m.stepRunners()
 		c := &choice{pick: at}
@@ -724,6 +713,22 @@ func (m Model) drawerValue(key fieldKey, width int) string {
 		row = theme.Truncate(row+theme.Dim("  on branch "+m.branch()), width)
 	}
 	return row
+}
+
+// dirDrawer opens the directory picker under its field, as the runner's
+// drawer opens, with the rows lined up under the path.
+func (m Model) dirDrawer(width, rows int) []string {
+	label := m.drawerLabel(width)
+	indent := labelWidth
+	if width < 60 {
+		indent = 0
+	}
+	lines := []string{label + m.dir.Input(width-theme.Width(label)-1)}
+	pad := strings.Repeat(" ", indent)
+	for _, line := range m.dir.List(width-indent, min(rows-1, maxPickerRows), m.accent()) {
+		lines = append(lines, pad+line)
+	}
+	return lines
 }
 
 func (m Model) runnerDrawer(width, rows int) []string {
@@ -887,8 +892,8 @@ func (m Model) footer() []string {
 }
 
 func (m Model) keyHints(width int) string {
-	// Start leads, where a narrow layer won't cut it off.
-	pairs := []string{"^S", "start"}
+	// Start and Tab lead, where a narrow layer won't cut them off.
+	pairs := []string{"^S", "start", "⇥", "next field"}
 	switch {
 	case m.focus == fieldDir && m.dir.HasRecent():
 		pairs = append(pairs, "← →", "recent", "type", "find", "⏎", "browse")
@@ -897,13 +902,13 @@ func (m Model) keyHints(width int) string {
 	case m.focus == fieldRunner:
 		pairs = append(pairs, "← →", "recent", "type", "find", "⏎", "change")
 	case m.focus == fieldStart:
-		pairs = []string{"⏎", "start"}
+		pairs = []string{"⏎", "start", "⇥", "next field"}
 	case m.focus == fieldPrompt:
 		pairs = append(pairs, "⏎", "newline", "^V", "image")
 	case m.buffer() == nil:
 		pairs = append(pairs, "← →", "change")
 	}
-	pairs = append(pairs, "^O", "start & show", "esc", "cancel", "⇥", "next")
+	pairs = append(pairs, "^O", "start & show", "esc", "cancel")
 	return m.hints(width, pairs...)
 }
 

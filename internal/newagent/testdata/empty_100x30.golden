@@ -27,4 +27,4 @@
                                                                                                     
                                                                                                     
                                                                                                     
-      ^S start  ⏎ newline  ^V image  ^O start & show  esc cancel  ⇥ next                            
+      ^S start  ⇥ next field  ⏎ newline  ^V image  ^O start & show  esc cancel                      

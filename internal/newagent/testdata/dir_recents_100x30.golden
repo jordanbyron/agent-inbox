@@ -1,23 +1,23 @@
                                                                                                     
       ▌ New agent · choose a directory                                                              
                                                                                                     
-      ┃  ~/code/app/                                                                                
-      ┃                                                                                             
-      ┃  ▶ .                   this directory  git                                                  
-      ┃    recent                                                                                   
-      ┃    ~/code/agent-inbox  git                                                                  
-      ┃    ~/notes                                                                                  
-      ┃    in ~/code/app                                                                            
-      ┃    docs/                                                                                    
-      ┃    src/                                                                                     
-                                                                                                    
-                                                                                                    
-                                                                                                    
+      │  fix it                                                                                     
+      │                                                                                             
+      │                                                                                             
                                                                                                     
       In ~/code/app, start ✳ claude default model · default effort as “Fix it”                      
       in this session, with default permissions, on a new worktree fix.           [ Start ] ^S      
                                                                                                     
-      ▸ Directory   ~/code/app  ⏎ browse                                                            
+      ▸ Directory   ~/code/app/                                                                     
+                  ▶ .                   this directory  git                                         
+                    recent                                                                          
+                    ~/code/agent-inbox  git                                                         
+                    ~/notes                                                                         
+                    in ~/code/app                                                                   
+                    docs/                                                                           
+                    src/                                                                            
+                                                                                                    
+                                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     

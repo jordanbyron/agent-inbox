@@ -66,12 +66,12 @@ func TestThePromptIsSizedToItsText(t *testing.T) {
 	require.Equal(t, s.lineIndex("┃  five")+2, s.lineIndex("In ~/code/app"), "the sentence follows it")
 }
 
-func TestThePickerTakesThePromptsPlace(t *testing.T) {
+func TestThePickerOpensUnderItsField(t *testing.T) {
 	s := newScreen(t, 100, 30, projects).typing("fix it").to("Directory").press("enter")
 	require.Contains(t, s.lineWith("New agent"), "choose a directory")
-	require.Equal(t, "┃  ~/code/app/", strings.TrimSpace(s.lineWith("~/code/app/")))
-	require.Contains(t, s.lineWith("▶"), "┃  ▶ .")
-	require.Empty(t, s.lineWith("fix it"))
-	require.NotEmpty(t, s.lineWith("[ Start ]"))
+	require.NotEmpty(t, s.lineWith("fix it"), "the prompt stays")
+	require.Less(t, s.lineIndex("In ~/code/app"), s.lineIndex("▸ Directory"))
+	require.Contains(t, s.lineWith("▸ Directory"), "~/code/app/")
+	require.Equal(t, s.lineIndex("▸ Directory")+1, s.lineIndex("▶ ."), "the rows follow the path")
 	require.Equal(t, filepath.Join(s.home, "code", "app"), s.dir)
 }

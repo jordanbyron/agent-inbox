@@ -13,4 +13,4 @@
   start ✳ claude default model · default effort   
   as “Step 1: and then…” here,                    
   on a new worktree.                [ Start ] ^S  
-  ^S start  ⏎ newline  ^V image  ^O start & show  
+  ^S start  ⇥ next field  ⏎ newline  ^V image     
