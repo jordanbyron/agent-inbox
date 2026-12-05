@@ -147,6 +147,7 @@ func liveList(ctx context.Context, inbox *verbs.Inbox, restart func() error, mod
 		Restart: restart,
 		Modal:   modal,
 		Tab:     tab,
+		GroupBy: list.GroupBy(inbox.Config.GroupBy),
 	}
 }
 

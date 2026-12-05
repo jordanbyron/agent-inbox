@@ -1,0 +1,50 @@
+ ▌ agent-inbox                          
+                                        
+ ▎ PINNED ────────────────────────── 1  
+ ▶ ✓ release 4.2 checklist      #1190 ✓ 
+                                        
+ ▎ NEEDS YOU ─────────────────────── 3  
+ ● ? fix the login redirect         40s 
+ ● ✓ move payouts to the n…  #420 ✗ 12m 
+ ● ✗ nightly export                 50m 
+                                        
+ ▎ data-pipeline ─────────────────── 2  
+   ◌ backfill order totals              
+   ✓ why the nightly export is empty    
+ ▎ docs-site ─────────────────────── 2  
+ ● ✓ write the Q1 migration plan        
+   ■ new onboarding copy            #96 
+ ▎ infra ─────────────────────────── 2  
+   ? rotate staging secrets          8m 
+   ✓ bump the aws provider        #77 ✓ 
+ ▎ mobile-app ────────────────────── 2  
+ ● ✓ offline cart sync             #229 
+   ■ upgrade react native        #233 ≠ 
+ ▎ payments-api ──────────────────── 5  
+   ■ why is p95 slow on /orders         
+   ✓ split the invoice service   #415 ✓ 
+   ✓   review: invoice split            
+   ✓ add webhook retries           #418 
+   ✓ add rate limit headers        #412 
+ ▎ shop-web ──────────────────────── 4  
+ ● ✓ fix the flaky checkout s…  #1203 ✓ 
+   ■ drop the legacy coupon tab…  #1188 
+   ✓ dark mode for settings     #1198 ± 
+   ■ search page rewrite          #1210 
+                                        
+ ▎ WORKING ───────────────────────── 2  
+   … 2 working                          
+                                        
+ ▎ SNOOZED ───────────────────────── 2  
+   … 2 snoozed                          
+                                        
+ ▎ SETTLED ───────────────────────── 3  
+   … 3 settled                          
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+                                        
+ ? help  j/k move  ⏎ show  n new  t pin…

@@ -1,6 +1,7 @@
 package list
 
 import (
+	"cmp"
 	"strconv"
 	"strings"
 	"time"
@@ -59,6 +60,22 @@ var pileNext = map[triage.Section]string{
 	pileSection(triage.PileDraft):    "read it and mark it ready",
 	pileSection(triage.PileNoPR):     "look over the work",
 	pileSection(triage.PileInReview): "waiting on reviewers or checks",
+}
+
+// A group is named for its rows' own repository or harness, so its title
+// is that name as it is written, in the hue the rows show a project in.
+func sectionTitle(section triage.Section) string {
+	if name, ok := groupName(section); ok {
+		return cmp.Or(name, "no directory")
+	}
+	return sectionTitles[section]
+}
+
+func sectionStyle(section triage.Section) lipgloss.Style {
+	if _, ok := groupName(section); ok {
+		return theme.Cyan
+	}
+	return sectionStyles[section]
 }
 
 var prStateStyles = map[state.PRState]lipgloss.Style{

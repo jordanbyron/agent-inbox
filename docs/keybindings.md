@@ -27,11 +27,25 @@ macOS terminals) to select text instead.
 | `P` | link a pull request by hand (empty clears) |
 | `Ctrl-x` | delete the family, its worktrees and branches (asks `y` first) |
 | `/` | filter; `Esc` clears |
+| `b` | group by: `s` next step · `r` repository · `h` harness · `n` nothing |
+| `f` | show only the repository of the row under the cursor; `f` again or `Esc` shows them all |
 | `U` | upgrade with Homebrew, once a pill says a new release is out |
 | `R` | relaunch, once a pill says a new agent-inbox is installed |
 | `q` | quit (`Esc` too, with `--modal`) |
 
 ## Reading the list
+
+The agents that have stopped and don't need you sit between Needs you and
+Working, split into sections. `b` picks what splits them: the next step each
+one wants from you (the default), its repository, its harness, or nothing,
+which lists them under one Active heading. Each of these sections folds like
+any other. Grouped by anything but the next step, an agent at work stays
+beside the others of its repository or harness, unless `fold_working` put it
+under Working. `group_by` in the config sets what the list opens with.
+
+`f` narrows every section to the repository of the row under the cursor, the
+pinned, snoozed and settled ones too, and the footer names it until `f` or
+`Esc` brings the rest back. It works with any grouping and with `/`.
 
 A row that changes state, or that is new, lights up in the color of where it
 went (red needs you, green done, blue otherwise) and fades over three seconds,

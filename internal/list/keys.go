@@ -35,6 +35,8 @@ const (
 	actionLinkPullRequest
 	actionDelete
 	actionFilter
+	actionGroupBy
+	actionOnly
 	actionEscape
 	actionRelaunch
 	actionUpgrade
@@ -77,6 +79,8 @@ var bindings = []binding{
 	{keys: []string{"z o"}, action: actionFoldOpen},
 	{keys: []string{"z c", "h"}, action: actionFoldClose},
 	{keys: []string{"/"}, action: actionFilter, footerKey: "/", footerHelp: "filter"},
+	{keys: []string{"b"}, action: actionGroupBy},
+	{keys: []string{"f"}, action: actionOnly},
 	{keys: []string{"esc"}, action: actionEscape},
 	{keys: []string{"R"}, action: actionRelaunch},
 	{keys: []string{"U"}, action: actionUpgrade},

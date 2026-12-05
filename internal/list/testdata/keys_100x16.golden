@@ -1,16 +1,16 @@
  ▌ agent-inbox        ┌ Help · v1.4.0 ──────────────────────────────────────┐                       
-                      │  j/k    move               x      settle            │                       
- ▎ PINNED ────────────│  gg/G   top / bottom       ^x     delete            │─────────────────── 1  
- ▶ ✓ release notes for│  ^d/^u  half page          o      open PR           │changes requested  app 
-       ↳ Drafted notes│  ^f/^b  page               y      copy PR           │                       
-                      │  ⇥/⇧⇥   section            P      link PR           │                       
- ▎ NEEDS YOU ─────────│  ⏎/l    show               za     fold              │─────────────────── 7  
- ● ? fix the login red│  n      new agent          zo/zc  open / close fold │1 open · ✗ checks  app 
-       ↳ Bash: rm -rf │  t      pin                /      filter            │                       
-   ✓ migrate billing t│  s      snooze             esc    clear filter      │m · #77 draft  billing 
-       ↳ Split the wor│  u      wake               q      quit              │                       
- ● ?   queue names    │  a      alias                                       │ · codex · 5m  billing 
-         ↳ Which queue│                                                     │                       
-   ◦   audit the old c│  ?  close                                           │  closed · 1h  billing 
-   ⠋   port the retry └─────────────────────────────────────────────────────┘ working · 1m  billing 
- ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  o PR  x settle  za fold  / filter  q quit
+                      │  j/k    move               ^x     delete            │                       
+ ▎ PINNED ────────────│  gg/G   top / bottom       o      open PR           │─────────────────── 1  
+ ▶ ✓ release notes for│  ^d/^u  half page          y      copy PR           │changes requested  app 
+       ↳ Drafted notes│  ^f/^b  page               P      link PR           │                       
+                      │  ⇥/⇧⇥   section            za     fold              │                       
+ ▎ NEEDS YOU ─────────│  ⏎/l    show               zo/zc  open / close fold │─────────────────── 7  
+ ● ? fix the login red│  n      new agent          /      filter            │1 open · ✗ checks  app 
+       ↳ Bash: rm -rf │  t      pin                b      group by          │                       
+   ✓ migrate billing t│  s      snooze             f      only this repo    │m · #77 draft  billing 
+       ↳ Split the wor│  u      wake               esc    clear filter      │                       
+ ● ?   queue names    │  a      alias              q      quit              │ · codex · 5m  billing 
+         ↳ Which queue│  x      settle                                      │                       
+   ◦   audit the old c│                                                     │  closed · 1h  billing 
+   ⠋   port the retry │  ?  close                                           │ working · 1m  billing 
+ ? help  j/k move  ⏎ s└─────────────────────────────────────────────────────┘ fold  / filter  q quit
