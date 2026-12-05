@@ -49,7 +49,7 @@ func arrange(snap snapshot.Snapshot, tab string) snapshot.Snapshot {
 var foldable = []triage.Section{triage.SectionWorking, triage.SectionSnoozed, triage.SectionSettled}
 
 func isFoldable(section triage.Section) bool {
-	return slices.Contains(foldable, section) || isPile(section)
+	return slices.Contains(foldable, section) || fromActive(section)
 }
 
 func folded(section triage.Section, open map[triage.Section]bool) bool {

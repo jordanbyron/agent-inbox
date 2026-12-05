@@ -1,0 +1,60 @@
+ ▌ agent-inbox                                                                                      
+                                                                                                    
+ ▎ PINNED ────────────────────────────────────────────────────────────────────────────────────── 1  
+ ▶ ✓ release 4.2 checklist                              done · 25m · #1190 open · ✓ ready  shop-web 
+       ↳ Checklist is in docs/release-4.2.md                                                        
+                                                                                                    
+ ▎ NEEDS YOU ─────────────────────────────────────────────────────────────────────────────────── 1  
+ ● ? fix the login redirect                                   needs you: permission · 40s  shop-web 
+       ↳ approve Bash: npm run e2e -- --grep login                                                  
+                                                                                                    
+ ▎ MERGED OR CLOSED · close the tab ──────────────────────────────────────────────────────────── 1  
+   ■ drop the legacy coupon table                                idle · 5h · #1188 closed  shop-web 
+       ↳ Closed: we keep the table                                                                  
+ ▎ READY TO MERGE · merge it ─────────────────────────────────────────────────────────────────── 1  
+ ● ✓ fix the flaky checkout spec                        done · 18m · #1203 open · ✓ ready  shop-web 
+       ↳ Waits on the stub now, 50 green runs                                                       
+ ▎ PR TO FIX · send it back ──────────────────────────────────────────────────────────────────── 1  
+   ✓ dark mode for settings                    done · 3h · #1198 open · changes requested  shop-web 
+       ↳ Pushed the first round of fixes                                                            
+ ▎ DRAFT PR · read it and mark it ready ──────────────────────────────────────────────────────── 1  
+   ■ search page rewrite                                         idle · 20h · #1210 draft  shop-web 
+       ↳ Draft, needs the facet API                                                                 
+                                                                                                    
+ ▎ WORKING ───────────────────────────────────────────────────────────────────────────────────── 1  
+   … 1 working                                                                                      
+                                                                                                    
+ ▎ SNOOZED ───────────────────────────────────────────────────────────────────────────────────── 1  
+   … 1 snoozed                                                                                      
+                                                                                                    
+ ▎ SETTLED ───────────────────────────────────────────────────────────────────────────────────── 1  
+   … 1 settled                                                                                      
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+ f only shop-web  esc clears                                                                        

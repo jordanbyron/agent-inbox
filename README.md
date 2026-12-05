@@ -53,6 +53,7 @@ says what the list's colors mean.
 
 ```toml
 sort = "default"            # or "activity"
+group_by = "step"           # what splits the finished agents: or "repo", "harness", "none"
 fold_working = false        # agents at work go under Working
 reap = false                # delete families settled for 14 days
 
