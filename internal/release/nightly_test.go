@@ -113,6 +113,15 @@ func (t *fakeFormulaTap) Publish(files map[string]string, _ string) error {
 	return nil
 }
 
+type createdRelease struct{ tag, commit, title, notes string }
+
+type fakeReleases struct{ created []createdRelease }
+
+func (f *fakeReleases) Replace(tag, commit, title, notes string) (string, error) {
+	f.created = append(f.created, createdRelease{tag, commit, title, notes})
+	return "https://example/releases/" + tag, nil
+}
+
 type fakeCandidates []release.Candidate
 
 func (c fakeCandidates) Labeled() ([]release.Candidate, error) { return c, nil }
@@ -132,6 +141,7 @@ type nightlyRun struct {
 	ws       *fakeWorkspace
 	checker  *fakeChecker
 	tap      *fakeFormulaTap
+	releases *fakeReleases
 	hashed   []string
 	out      bytes.Buffer
 	env      release.NightlyEnv
@@ -141,9 +151,10 @@ type nightlyRun struct {
 func newNightlyRun(cs fakeCandidates) *nightlyRun {
 	ws := newFakeWorkspace()
 	r := &nightlyRun{
-		ws:      ws,
-		checker: &fakeChecker{ws: ws},
-		tap:     &fakeFormulaTap{files: map[string]string{release.FormulaPath: formula}},
+		ws:       ws,
+		checker:  &fakeChecker{ws: ws},
+		tap:      &fakeFormulaTap{files: map[string]string{release.FormulaPath: formula}},
+		releases: &fakeReleases{},
 	}
 	r.commitOf = func(prs ...int) string { return ws.commit(prs) }
 	r.env = release.NightlyEnv{
@@ -151,6 +162,7 @@ func newNightlyRun(cs fakeCandidates) *nightlyRun {
 		Workspace:  ws,
 		Checker:    r.checker,
 		Tap:        r.tap,
+		Releases:   r.releases,
 		Now:        func() time.Time { return time.Date(2026, 12, 4, 9, 30, 0, 0, time.UTC) },
 		ArchiveSHA256: func(url string) (string, error) {
 			r.hashed = append(r.hashed, url)
@@ -169,12 +181,14 @@ func TestNightly(t *testing.T) {
 		wantIn    []string
 		wantSkip  []string
 		wantCheck []string
+		wantNotes []string
 	}{
 		{
 			name:      "no labeled pull requests",
 			wantHead:  nil,
 			wantIn:    []string{"in:      main only"},
 			wantCheck: []string{"main"},
+			wantNotes: []string{"No pull requests: this is `main` alone."},
 		},
 		{
 			name:      "several pull requests, one check",
@@ -182,6 +196,7 @@ func TestNightly(t *testing.T) {
 			wantHead:  []int{11, 12, 13},
 			wantIn:    []string{"in:      #11 feat: pr 11 (b11) by ada at 11abcde", "         #12 feat: pr 12 (b12) by ada at 12abcde", "         #13 feat: pr 13 (b13) by ada at 13abcde"},
 			wantCheck: []string{"main+11+12+13"},
+			wantNotes: []string{"- #11 feat: pr 11 by @ada at 11abcdef0123\n- #12 feat: pr 12 by @ada at 12abcdef0123\n- #13 feat: pr 13 by @ada at 13abcdef0123\n"},
 		},
 		{
 			name:      "a conflicting pull request is skipped",
@@ -190,6 +205,7 @@ func TestNightly(t *testing.T) {
 			wantHead:  []int{11, 13},
 			wantSkip:  []string{"skipped: #12 feat: pr 12 (b12): conflicts in a.go, b.go"},
 			wantCheck: []string{"main+11+13"},
+			wantNotes: []string{"## Left out\n\n- #12 feat: pr 12: conflicts in a.go, b.go\n"},
 		},
 		{
 			name:      "a pull request that fails the checks is skipped",
@@ -252,6 +268,17 @@ func TestNightly(t *testing.T) {
 			if c.wantCheck != nil {
 				require.Equal(t, c.wantCheck, r.checker.ran)
 			}
+			require.Len(t, r.releases.created, 1)
+			created := r.releases.created[0]
+			require.Equal(t, "nightly", created.tag)
+			require.Equal(t, commit, created.commit)
+			require.Equal(t, "Nightly "+version, created.title)
+			main := r.commitOf()
+			require.Contains(t, created.notes, "`main` at "+main+" ([merged since v0.13.2](https://github.com/jordanbyron/agent-inbox/compare/v0.13.2..."+main+"))")
+			for _, want := range c.wantNotes {
+				require.Contains(t, created.notes, want)
+			}
+			require.Contains(t, r.out.String(), "https://example/releases/nightly")
 		})
 	}
 }
@@ -266,6 +293,7 @@ func TestNightlyStopsWhenMainFails(t *testing.T) {
 		require.ErrorContains(t, err, "main fails the checks on its own (Style: lint)")
 		require.Empty(t, r.ws.pushed)
 		require.Nil(t, r.tap.published)
+		require.Empty(t, r.releases.created)
 	}
 }
 
@@ -300,6 +328,7 @@ func TestNightlyWithAnUnchangedTreeDoesNothing(t *testing.T) {
 			require.Empty(t, r.ws.pushed)
 			require.Empty(t, r.hashed)
 			require.Nil(t, r.tap.published)
+			require.Empty(t, r.releases.created)
 			require.Equal(t, c.wantCheck, r.checker.ran)
 		})
 	}
@@ -313,6 +342,7 @@ func TestNightlyDryRunChangesNothingRemote(t *testing.T) {
 	require.Empty(t, r.ws.pushed)
 	require.Empty(t, r.hashed)
 	require.Nil(t, r.tap.published)
+	require.Empty(t, r.releases.created)
 	commit := r.commitOf(11)
 	for _, want := range []string{
 		"in:      #11 feat: pr 11 (b11) by ada at 11abcde",
@@ -321,8 +351,37 @@ func TestNightlyDryRunChangesNothingRemote(t *testing.T) {
 		`url "` + release.CommitArchiveURL(commit) + `"`,
 		`version "0.13.2-nightly.20261204.0930.` + commit[:7] + `"`,
 		"would write Formula/agent-inbox.rb in jordanbyron/homebrew-tap:",
+		`would replace the GitHub release nightly with "Nightly 0.13.2-nightly.20261204.0930.` + commit[:7] + `":`,
+		"- #11 feat: pr 11 by @ada at 11abcdef0123",
 		"to nightly: brew unlink agent-inbox && brew install jordanbyron/tap/agent-inbox-nightly",
 	} {
 		require.Contains(t, r.out.String(), want)
+	}
+}
+
+func TestGitHubReleasesReplace(t *testing.T) {
+	const (
+		list   = "gh release list --limit 1000 --json tagName --jq .[].tagName"
+		del    = "gh release delete nightly --cleanup-tag --yes"
+		create = "gh release create nightly --target abc --title Nightly 1 --notes notes --prerelease --latest=false"
+	)
+	cases := []struct {
+		name   string
+		listed string
+		want   []string
+	}{
+		{name: "the first nightly release", listed: "v0.13.2\nv0.13.1", want: []string{list, create}},
+		{name: "the last nightly's release goes first", listed: "nightly\nv0.13.2", want: []string{list, del, create}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			sh := &fakeShell{replies: map[string]string{list: c.listed, create: "https://example/releases/nightly"}}
+
+			url, err := release.GitHubReleases{Shell: sh}.Replace("nightly", "abc", "Nightly 1", "notes")
+
+			require.NoError(t, err)
+			require.Equal(t, "https://example/releases/nightly", url)
+			require.Equal(t, c.want, sh.ran)
+		})
 	}
 }
