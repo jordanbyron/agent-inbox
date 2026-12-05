@@ -74,5 +74,11 @@
   "adopted": {
     "block:review": "a1"
   },
-  "last_dir": "/src"
+  "last_dir": "/src",
+  "last_choices": {
+    "harness": "codex",
+    "model": "gpt-6-luna",
+    "effort": "high",
+    "permissions": "read-only"
+  }
 }

@@ -2,6 +2,8 @@ package cli_test
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -82,4 +84,20 @@ func TestWatcherInboxDoesNotStartWatcher(t *testing.T) {
 	inbox, err := cli.NewInbox(t.TempDir())
 	require.NoError(t, err)
 	require.NotNil(t, inbox)
+}
+
+func TestABadConfigIsReportedBeforeRex(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(dir, "agent-inbox"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "agent-inbox", "config.toml"), []byte("sort =\n"), 0o600))
+	t.Setenv("XDG_CONFIG_HOME", dir)
+	t.Setenv("REX_BIN_DIR", "")
+	t.Setenv("PATH", "")
+	var out bytes.Buffer
+	cmd := cli.New()
+	cmd.SetOut(&out)
+	cmd.SetErr(&out)
+	cmd.SetArgs([]string{"new", "--prompt", "hi"})
+
+	require.ErrorContains(t, cmd.Execute(), "config.toml")
 }

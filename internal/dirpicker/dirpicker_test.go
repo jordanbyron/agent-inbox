@@ -172,13 +172,30 @@ func TestRows(t *testing.T) {
 			want: []string{"nothing in ~/code matches zz"},
 		},
 		{
-			name: "recents come first under a heading, skipping missing ones", start: "/home/code",
+			name: "recents follow . under a heading, skipping missing ones", start: "/home/code",
 			recents: []string{"/home/notes", "/gone", "/home/code/app"},
-			want:    []string{"recent", "~/notes", "~/code/app git", "▶ . this directory", "app/ git", "Apricot/", "bap/", "zapp/"},
+			want: []string{
+				"▶ . this directory", "recent", "~/notes", "~/code/app git", "in ~/code", "app/ git", "Apricot/", "bap/", "zapp/",
+			},
+		},
+		{
+			name: "recents leave out the directory itself, which is .", start: "/home/code/app",
+			recents: []string{"/home/code/app", "/home/notes"},
+			want:    []string{"▶ . this directory git", "recent", "~/notes", "in ~/code/app", "src/"},
 		},
 		{
 			name: "recents stop at five", start: "/home/notes", recents: many,
-			want: []string{"recent", "~/code/zapp", "~/code/bap", "~/code/Apricot", "~/code/app git", "~/notes", "▶ . this directory"},
+			want: []string{"▶ . this directory", "recent", "~/code/zapp", "~/code/bap", "~/code/Apricot", "~/code/app git", "~/code/app/src"},
+		},
+		{
+			name: "a name typed matches the recents too, ahead of the directory's own", start: "/home/code/app",
+			recents: []string{"/home/notes", "/home/code/zapp"}, typed: "s",
+			want: []string{"recent", "▶ ~/notes", "in ~/code/app", "src/"},
+		},
+		{
+			name: "a name typed finds a recent where nothing in the directory matches", start: "/home/code",
+			recents: []string{"/home/notes"}, typed: "no",
+			want: []string{"recent", "▶ ~/notes"},
 		},
 		{
 			name: "recents go once the text changes", start: "/home/code", recents: []string{"/home/notes"}, typed: "a",
@@ -221,6 +238,7 @@ func TestOpening(t *testing.T) {
 	})
 
 	cases := []string{"up", "down", "left", "right", "tab", "shift+tab", "esc", "ctrl+s"}
+	// With no recent directory, Left and Right have nothing to step to.
 	for _, key := range cases {
 		t.Run(key+" is the form's", func(t *testing.T) {
 			d := field(t, "/home/code")
@@ -251,14 +269,21 @@ func TestChoosing(t *testing.T) {
 		require.Equal(t, "/home/code/Apricot", d.p.Dir())
 	})
 
-	t.Run("Enter takes a recent", func(t *testing.T) {
-		d := open(t, "/home/code", "/home/notes")
-		d.press("up", "enter")
+	t.Run("Down, Enter takes the last other directory", func(t *testing.T) {
+		d := open(t, "/home/code", "/home/code", "/home/notes")
+		d.press("down", "enter")
 		require.Equal(t, "/home/notes", d.p.Dir())
 	})
 
-	t.Run("Enter with nothing matching stays open", func(t *testing.T) {
+	t.Run("a typed name and Enter takes a recent", func(t *testing.T) {
+		d := open(t, "/home/code", "/home/notes").typing("not")
+		d.press("enter")
+		require.Equal(t, "/home/notes", d.p.Dir())
+	})
+
+	t.Run("Enter with nothing matching stays open, and isn't offered", func(t *testing.T) {
 		d := open(t, "/home/code").typing("zzz")
+		require.NotContains(t, d.p.Hints(), "use")
 		d.press("enter")
 		require.True(t, d.p.IsOpen())
 		require.Equal(t, "/home/code", d.p.Dir())
@@ -392,4 +417,32 @@ func TestAStaleReadIsIgnored(t *testing.T) {
 	require.Equal(t, "~/code/", d.text())
 	d.run(stale)
 	require.Equal(t, []string{"▶ . this directory", "app/ git", "Apricot/", "bap/", "zapp/"}, d.rows())
+}
+
+func TestADeepRecentKeepsItsName(t *testing.T) {
+	deep := "/home/code/app/src"
+	d := open(t, "/home/code", deep)
+	var lines []string
+	for _, line := range d.p.Lines(18, 20) {
+		lines = append(lines, strings.TrimSpace(ansi.Strip(line)))
+	}
+	require.Contains(t, lines, "…/app/src")
+}
+
+func TestLeftAndRightStepThroughRecents(t *testing.T) {
+	d := field(t, "/home/code", "/home/notes", "/gone", "/home/code/app")
+	require.True(t, d.press("right"))
+	require.False(t, d.p.IsOpen())
+	require.Equal(t, "/home/notes", d.p.Dir())
+	d.press("right")
+	require.Equal(t, "/home/code/app", d.p.Dir(), "/gone is passed over")
+	d.press("right")
+	require.Equal(t, "/home/code", d.p.Dir(), "it wraps around to where it started")
+	d.press("left")
+	require.Equal(t, "/home/code/app", d.p.Dir())
+}
+
+func TestADeepDirectoryKeepsItsNameOnTheField(t *testing.T) {
+	d := field(t, "/home/code/app/src")
+	require.Equal(t, "…/app/src", ansi.Strip(d.p.Row(9, false)))
 }

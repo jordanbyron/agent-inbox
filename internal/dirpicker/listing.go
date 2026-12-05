@@ -107,7 +107,8 @@ func checkRecents(dirs FS, recents []string, home string) tea.Cmd {
 		seen := map[string]bool{}
 		for _, dir := range recents {
 			dir = filepath.Clean(dir)
-			if len(out) == maxRecents || seen[dir] {
+			// One more than is shown, for the one the picker opened on.
+			if len(out) == maxRecents+1 || seen[dir] {
 				continue
 			}
 			if _, err := dirs.Subdirs(dir); err != nil {

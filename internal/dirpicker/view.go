@@ -8,6 +8,8 @@ import (
 
 	"charm.land/lipgloss/v2"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/jordanbyron/agent-inbox/internal/editor"
 	"github.com/jordanbyron/agent-inbox/internal/theme"
 )
@@ -25,11 +27,20 @@ var cursor = editor.Paint{Cursor: func(cell string) string { return lipgloss.New
 // Row draws the chosen directory as the field's value in at most width
 // columns.
 func (p Picker) Row(width int, focused bool) string {
-	text := theme.Truncate(theme.ShortenHome(p.chosen, p.home), width)
+	text := keepEnd(theme.ShortenHome(p.chosen, p.home), width)
 	if focused {
 		return pickStyle.Render(text)
 	}
 	return text
+}
+
+// keepEnd cuts path to width from the left, since its end names the
+// repository.
+func keepEnd(path string, width int) string {
+	if theme.Width(path) <= width {
+		return path
+	}
+	return "…" + ansi.TruncateLeft(path, theme.Width(path)-width+1, "")
 }
 
 // Lines draw the open picker in height rows of width columns: a title, the
@@ -65,15 +76,26 @@ func (p Picker) list(width, height int) []string {
 	for _, r := range rows {
 		nameWidth = max(nameWidth, theme.Width(label(r)))
 	}
-	nameWidth = min(nameWidth, maxNameWidth, max(width-6, 1))
+	// A recent path may take the width but for its git note; a name in
+	// the directory stops sooner, so one long name doesn't push the notes
+	// of the rest away.
+	nameWidth = max(min(nameWidth, width-2-len("  git")), 1)
 	for i, r := range rows {
-		if i == 0 && r.recent {
+		recentBefore := i > 0 && rows[i-1].recent
+		switch {
+		case r.recent && !recentBefore:
 			lines = append(lines, "  "+theme.Dim("recent"))
+		case !r.recent && recentBefore:
+			lines = append(lines, "  "+theme.Dim("in "+theme.ShortenHome(p.listing.dir, p.home)))
 		}
 		if i == at {
 			atLine = len(lines)
 		}
-		lines = append(lines, line(r, i == at, nameWidth))
+		w := nameWidth
+		if !r.recent {
+			w = min(nameWidth, maxNameWidth)
+		}
+		lines = append(lines, line(r, i == at, w))
 	}
 	first := max(atLine-height+1, 0)
 	shown := lines[first:min(first+height, len(lines))]
@@ -97,6 +119,9 @@ func label(r row) string {
 
 func line(r row, on bool, nameWidth int) string {
 	name := theme.Pad(label(r), nameWidth)
+	if r.recent {
+		name = theme.Pad(keepEnd(label(r), nameWidth), nameWidth)
+	}
 	marker := "  "
 	if on {
 		marker, name = markerStyle.Render("▶")+" ", focusedPick.Render(name)
@@ -123,7 +148,12 @@ func (p Picker) unreadable() string {
 }
 
 // Hints are the keys the footer offers while the picker is open, as pairs
-// of a key and what it does.
+// of a key and what it does. Enter is left out while it has nothing to
+// take.
 func (p Picker) Hints() []string {
-	return []string{"⏎", "use", "↑↓", "move", "→", "open", "←", "parent", "esc", "back"}
+	hints := []string{"↑↓", "move", "→", "open", "←", "parent", "esc", "back"}
+	if p.highlight() >= 0 {
+		hints = append([]string{"⏎", "use"}, hints...)
+	}
+	return hints
 }

@@ -45,6 +45,11 @@ func verbCommands(open inboxOpener) []*cobra.Command {
 // openInbox is where every verb gets its Inbox, and makes sure the watcher
 // is running, since a verb's change reaches the list only through it.
 func openInbox(ctx context.Context) (*verbs.Inbox, error) {
+	// The watcher reads the config too, so a bad one is reported here, at
+	// once, rather than seconds later as a watcher that did not start.
+	if _, err := loadConfig(); err != nil {
+		return nil, err
+	}
 	srv, err := findServer(ctx)
 	if err != nil {
 		return nil, err
@@ -55,12 +60,16 @@ func openInbox(ctx context.Context) (*verbs.Inbox, error) {
 	return newInbox(srv)
 }
 
-func newInbox(srv server) (*verbs.Inbox, error) {
+func loadConfig() (config.Config, error) {
 	path, err := config.Path()
 	if err != nil {
-		return nil, err
+		return config.Config{}, err
 	}
-	cfg, err := config.Load(path)
+	return config.Load(path)
+}
+
+func newInbox(srv server) (*verbs.Inbox, error) {
+	cfg, err := loadConfig()
 	if err != nil {
 		return nil, err
 	}
@@ -122,9 +131,17 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 			if req.Prompt == "" && !onTerminal {
 				return errors.New("new needs --prompt when it is not on a terminal")
 			}
+			// The form may be in a Rex layer, which would close on an error
+			// before it could be read, a bad config.toml's among them.
+			hold := func(err error) error {
+				if req.Prompt == "" {
+					holdOnError(cmd, in, err)
+				}
+				return err
+			}
 			inbox, err := open(cmd.Context())
 			if err != nil {
-				return err
+				return hold(err)
 			}
 			if !cmd.Flags().Changed("worktree") {
 				req.Worktree = inbox.Config.Worktree.Default
@@ -132,37 +149,40 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 			if !cmd.Flags().Changed("session") {
 				pane, ok, err := rex.FindPane(cmd.Context(), inbox.Rex, inbox.Getenv)
 				if err != nil {
-					return err
+					return hold(err)
 				}
 				if ok {
 					req.Session = pane.SessionID
 				}
 			}
 			if req.Prompt != "" {
-				return start(cmd, inbox, req)
+				_, err := start(cmd, inbox, req)
+				return err
 			}
 			if !cmd.Flags().Changed("cwd") {
 				req.Dir = ""
 			}
 			opts, err := formOptions(cmd.Context(), inbox, req, cmd.OutOrStdout())
 			if err != nil {
-				return err
+				return hold(err)
 			}
-			result, ok, err := newagent.Run(cmd.Context(), opts)
-			if err != nil || !ok {
-				return err
+			for {
+				result, ok, err := newagent.Run(cmd.Context(), opts)
+				if err != nil || !ok {
+					return err
+				}
+				a, err := startFromForm(cmd, inbox, result, req)
+				switch {
+				case err == nil:
+					return nil
+				case a.Key != "":
+					holdOnError(cmd, in, err)
+					return err
+				}
+				// Nothing started, so the form comes back as it was, to fix
+				// what failed and try again.
+				opts.Again, opts.Problem = &result, err.Error()
 			}
-			err = rememberDir(inbox, result.Dir)
-			if err == nil {
-				// A root left untrusted only means the harness asks again, so the
-				// agent starts anyway.
-				err = errors.Join(trustRoot(inbox, result), start(cmd, inbox, fromForm(result, req)))
-			}
-			if err != nil {
-				holdOnError(cmd, in, err)
-				return err
-			}
-			return nil
 		},
 	}
 	flags := cmd.Flags()
@@ -179,12 +199,29 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 	return cmd
 }
 
-func start(cmd *cobra.Command, inbox *verbs.Inbox, req verbs.StartRequest) error {
+func start(cmd *cobra.Command, inbox *verbs.Inbox, req verbs.StartRequest) (verbs.Agent, error) {
 	a, err := inbox.Start(cmd.Context(), req)
 	if a.Key != "" {
 		say(cmd, "started %s (%s)", a.Name, a.Key)
 	}
-	return err
+	return a, err
+}
+
+// startFromForm starts what the form chose. Its Agent has no Key when
+// nothing started.
+func startFromForm(cmd *cobra.Command, inbox *verbs.Inbox, result newagent.Result, flags verbs.StartRequest) (verbs.Agent, error) {
+	if err := remember(inbox, result); err != nil {
+		return verbs.Agent{}, err
+	}
+	// A root left untrusted only means the harness asks again, so the
+	// agent starts anyway.
+	trustErr := trustRoot(inbox, result)
+	req := fromForm(result, flags)
+	// The form's Rex layer is blank until the agent starts, which a fetch
+	// can make seconds.
+	say(cmd, "%s", inbox.Starting(cmd.Context(), req))
+	a, err := start(cmd, inbox, req)
+	return a, errors.Join(trustErr, err)
 }
 
 func newOpenCommand(open inboxOpener) *cobra.Command {

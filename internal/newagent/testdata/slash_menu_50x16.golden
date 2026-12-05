@@ -1,16 +1,16 @@
  New agent                                        
  ┌▶ Prompt ─────────────────────────────────────┐ 
  │ /un                                          │ 
- │                                              │ 
- │                                              │ 
  └──────────────────────────────────────────────┘ 
    ▶ /unslop   unslop does things                 
      /unsplit  unsplit does things                
+   Directory    ~/code/app                        
    Harness      [claude]  codex   agy   cursor    
    Name         /un                               
-   Directory    ~/code/app                        
    Rex session  [work]  side projects  …          
    Model        [default]  fable   opus  …        
    Effort       [default]  low   medium   high  … 
    Permissions  [default]  acceptEdits   auto  …  
+   Worktree      no  [yes]                        
+   [ Start ]                                      
  ↑↓ choose  ⇥ ⏎ pick  esc close                   

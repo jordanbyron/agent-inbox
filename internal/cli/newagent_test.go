@@ -101,7 +101,7 @@ func TestTheFormStartsInTheLastDirectoryChosen(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t)
 			if tc.remember != "" {
-				require.NoError(t, cli.RememberDir(f.inbox, tc.remember))
+				require.NoError(t, cli.Remember(f.inbox, newagent.Result{Dir: tc.remember}))
 			}
 
 			opts, err := cli.FormOptions(t.Context(), f.inbox, verbs.StartRequest{Dir: tc.dir}, io.Discard)
@@ -172,4 +172,48 @@ func TestTheFormOffersToTrustTheRepositoryRootInAgy(t *testing.T) {
 	require.NoError(t, cli.TrustRoot(f.inbox, newagent.Result{Harness: "agy", TrustRoot: repo}))
 
 	require.Empty(t, opts.UntrustedRoot(agy, sub), "a trusted root is not asked about again")
+}
+
+func TestTheFormStartsOnTheLastHarnessAndPicks(t *testing.T) {
+	cases := []struct {
+		name            string
+		last            newagent.Result
+		flags           verbs.StartRequest
+		wantHarness     string
+		wantModel       string
+		wantPermissions string
+	}{
+		{
+			name:        "the harness and its picks",
+			last:        newagent.Result{Harness: "codex", Model: "gpt-6-luna", Effort: "high", Permissions: "read-only"},
+			wantHarness: "codex", wantModel: "gpt-6-luna", wantPermissions: "read-only",
+		},
+		{
+			name:        "but never a permission mode that bypasses asking",
+			last:        newagent.Result{Harness: "claude", Model: "opus", Permissions: "bypassPermissions"},
+			wantHarness: "claude", wantModel: "opus", wantPermissions: "default",
+		},
+		{
+			name:        "and none of it for another harness named on the command line",
+			last:        newagent.Result{Harness: "claude", Model: "opus", Permissions: "plan"},
+			flags:       verbs.StartRequest{Harness: "codex"},
+			wantHarness: "codex", wantModel: "default", wantPermissions: "default",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t)
+			f.inbox.Config.Harnesses = harness.Builtins()
+			tc.last.Dir = t.TempDir()
+			require.NoError(t, cli.Remember(f.inbox, tc.last))
+
+			opts, err := cli.FormOptions(t.Context(), f.inbox, tc.flags, io.Discard)
+
+			require.NoError(t, err)
+			chosen := opts.Harnesses[0]
+			require.Equal(t, tc.wantHarness, chosen.Name)
+			require.Equal(t, tc.wantModel, chosen.Choices.Model[0])
+			require.Equal(t, tc.wantPermissions, chosen.Choices.Permissions[0])
+		})
+	}
 }

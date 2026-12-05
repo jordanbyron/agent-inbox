@@ -341,3 +341,27 @@ func TestStartWorktreeTrust(t *testing.T) {
 		require.Len(t, w.rex.Shown(), 1)
 	})
 }
+
+func TestStartingSaysWhatWillTakeTime(t *testing.T) {
+	cases := []struct {
+		name string
+		req  func(t *testing.T) verbs.StartRequest
+		want string
+	}{
+		{name: "a worktree fetches origin first", want: "starting Fix the login: fetching origin…", req: func(t *testing.T) verbs.StartRequest {
+			return verbs.StartRequest{Prompt: "Fix the login", Dir: newRepo(t), Worktree: true}
+		}},
+		{name: "a named agent with no worktree just starts", want: "starting fixer…", req: func(t *testing.T) verbs.StartRequest {
+			return verbs.StartRequest{Prompt: "Fix the login", Name: "fixer", Dir: newRepo(t)}
+		}},
+		{name: "outside a repository there is nothing to fetch", want: "starting Hi…", req: func(t *testing.T) verbs.StartRequest {
+			return verbs.StartRequest{Prompt: "hi", Dir: t.TempDir(), Worktree: true}
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			w := newWorld(t)
+			require.Equal(t, tc.want, w.inbox.Starting(t.Context(), tc.req(t)))
+		})
+	}
+}

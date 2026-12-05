@@ -29,7 +29,7 @@ func recents(s *screen) {
 	}
 }
 
-func toDirectory(s *screen) { s.typing("fix it").press("tab", "tab", "tab") }
+func toDirectory(s *screen) { s.typing("fix it").to("Directory") }
 
 func untrustedRoot(s *screen) {
 	s.opts.UntrustedRoot = func(r harness.Harness, dir string) string {
@@ -54,7 +54,7 @@ var frames = []struct {
 		s.clip.image = true
 		s.typing("fix the login redirect loop that sends people back to the sign-in page after their session expires, see ")
 		s.press("ctrl+v")
-		s.press("tab", "tab", "tab", "tab", "l", "tab", "l", "l", "tab", "l", "l", "l", "l", "tab", "l")
+		s.to("Rex").press("l", "tab", "l", "l", "tab", "l", "l", "l", "l", "tab", "l")
 	}},
 	{name: "start_button", drive: func(s *screen) { s.typing("fix it").press("shift+tab") }},
 	{name: "slash_menu", configure: skills, drive: func(s *screen) { s.typing("/un") }},
@@ -66,11 +66,11 @@ var frames = []struct {
 		s.typing("done")
 	}},
 	{name: "not_a_repo", configure: notInRepo},
-	{name: "harness_claude", drive: func(s *screen) { s.press("tab") }},
-	{name: "harness_codex", drive: func(s *screen) { s.press("tab", "l") }},
-	{name: "harness_agy", drive: func(s *screen) { s.press("tab", "l", "l") }},
+	{name: "harness_claude", drive: func(s *screen) { s.to("Harness") }},
+	{name: "harness_codex", drive: func(s *screen) { s.to("Harness").press("l") }},
+	{name: "harness_agy", drive: func(s *screen) { s.to("Harness").press("l", "l") }},
 	{name: "trust_root", configure: untrustedRoot, drive: func(s *screen) {
-		s.typing("fix it").press("tab", "l", "l", "ctrl+s")
+		s.typing("fix it").to("Harness").press("l", "l", "ctrl+s")
 	}},
 	{name: "dir_browse", configure: projects, drive: func(s *screen) {
 		toDirectory(s)

@@ -4,9 +4,9 @@
  │                                              │ 
  │                                              │ 
  └──────────────────────────────────────────────┘ 
+   Directory    ~/code/app                        
  ▶ Harness       claude   codex  [agy]  cursor    
    Name         Agent                             
-   Directory    ~/code/app                        
    Rex session  [work]  side projects  …          
    Model        [default]                         
    Effort       [default]  low   medium   high  … 
