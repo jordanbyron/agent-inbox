@@ -48,7 +48,7 @@ func newWatchCommand() *cobra.Command {
 				Log:      logger,
 				Deleter:  inbox,
 				Reopener: inbox,
-				Releases: upgrade.GitHub{},
+				Releases: upgrade.For(version()),
 			})
 		},
 	}
