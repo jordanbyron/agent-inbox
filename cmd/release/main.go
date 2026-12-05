@@ -52,6 +52,17 @@ func (c ci) Check() (string, error) {
 	return failed, nil
 }
 
+// mainCI runs bin/ci with signoff in the current checkout, printing its
+// progress, for a stable release of a main nobody has signed off yet.
+type mainCI struct{}
+
+func (mainCI) SignOff() error {
+	_, _ = fmt.Fprintln(os.Stderr, "main is not signed off; running bin/ci")
+	cmd := exec.Command(filepath.Join("bin", "ci"))
+	cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
+	return cmd.Run()
+}
+
 func keepLog(out []byte) string {
 	log, err := os.CreateTemp("", "agent-inbox-ci-*.log")
 	if err != nil {
@@ -90,7 +101,7 @@ func main() {
 		os.Exit(2)
 	}
 	channels := map[string]release.Channel{
-		"stable":  func(out io.Writer) error { return release.Cut(shell{}, out, opts) },
+		"stable":  func(out io.Writer) error { return release.Cut(shell{}, mainCI{}, out, opts) },
 		"nightly": func(out io.Writer) error { return nightly(out, opts.DryRun) },
 	}
 	if err := release.RunChannels(os.Stdout, opts.Channels, channels); err != nil {

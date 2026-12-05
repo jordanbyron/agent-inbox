@@ -13,8 +13,13 @@ type Shell interface {
 	Run(name string, args ...string) (string, error)
 }
 
+// CI runs bin/ci on the checkout, which signs off its HEAD if every step passes.
+type CI interface {
+	SignOff() error
+}
+
 // Cut releases main's HEAD as the next tag, or with DryRun says what it would do.
-func Cut(sh Shell, out io.Writer, opts Options) error {
+func Cut(sh Shell, ci CI, out io.Writer, opts Options) error {
 	if opts.FormulaTag != "" {
 		return UpdateTap(sh, out, opts.FormulaTag)
 	}
@@ -22,7 +27,7 @@ func Cut(sh Shell, out io.Writer, opts Options) error {
 		return err
 	}
 	if !opts.DryRun {
-		if err := checkReleasable(sh); err != nil {
+		if err := checkReleasable(sh, ci); err != nil {
 			return err
 		}
 	}
@@ -71,7 +76,7 @@ func Cut(sh Shell, out io.Writer, opts Options) error {
 	return nil
 }
 
-func checkReleasable(sh Shell) error {
+func checkReleasable(sh Shell, ci CI) error {
 	branch, err := sh.Run("git", "branch", "--show-current")
 	if err != nil {
 		return err
@@ -91,15 +96,22 @@ func checkReleasable(sh Shell) error {
 	}
 	// A squash merge makes a new commit, so the PR's signoff doesn't carry
 	// over: main's own HEAD needs one, as each nightly PR's head does.
-	state, err := sh.Run("gh", "api", "repos/{owner}/{repo}/commits/"+head+"/status",
-		"--jq", `[.statuses[] | select(.context == "`+SignoffContext+`")][0].state // ""`)
-	if err != nil {
+	if signed, err := headSignedOff(sh, head); err != nil || signed {
 		return err
 	}
-	if state != "success" {
-		return fmt.Errorf("run bin/ci first: %.7s has no green %s status", head, SignoffContext)
+	if err := ci.SignOff(); err != nil {
+		return fmt.Errorf("fix main before releasing: bin/ci failed on %.7s: %w", head, err)
 	}
-	return nil
+	if signed, err := headSignedOff(sh, head); err != nil || signed {
+		return err
+	}
+	return fmt.Errorf("bin/ci passed on %.7s but left no green %s status", head, SignoffContext)
+}
+
+func headSignedOff(sh Shell, head string) (bool, error) {
+	state, err := sh.Run("gh", "api", "repos/{owner}/{repo}/commits/"+head+"/status",
+		"--jq", `[.statuses[] | select(.context == "`+SignoffContext+`")][0].state // ""`)
+	return state == "success", err
 }
 
 func labelPullRequests(sh Shell, out io.Writer, messages []string, dryRun bool) error {

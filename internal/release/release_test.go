@@ -64,7 +64,7 @@ func TestCutReleasesTheNextTag(t *testing.T) {
 	sh := releasable(t, "v0.1.0", featLog)
 	var out bytes.Buffer
 
-	require.NoError(t, release.Cut(sh, &out, release.Options{}))
+	require.NoError(t, release.Cut(sh, &fakeCI{}, &out, release.Options{}))
 
 	require.Contains(t, sh.ran, "gh pr edit 7 --add-label enhancement")
 	require.Contains(t, sh.ran, "git tag --annotate v0.2.0 --message v0.2.0")
@@ -77,7 +77,7 @@ func TestCutDryRunChangesNothing(t *testing.T) {
 	sh.replies["git branch --show-current"] = "some-branch"
 	var out bytes.Buffer
 
-	require.NoError(t, release.Cut(sh, &out, release.Options{DryRun: true}))
+	require.NoError(t, release.Cut(sh, &fakeCI{}, &out, release.Options{DryRun: true}))
 
 	require.Equal(t, "would label #7 enhancement\nwould release v0.2.0: minor bump over v0.1.0, and move jordanbyron/homebrew-tap to it\n", out.String())
 	for _, line := range sh.ran {
@@ -87,7 +87,7 @@ func TestCutDryRunChangesNothing(t *testing.T) {
 
 func TestCutFirstRelease(t *testing.T) {
 	var out bytes.Buffer
-	require.NoError(t, release.Cut(releasable(t, "", "docs: a\x00"), &out, release.Options{DryRun: true}))
+	require.NoError(t, release.Cut(releasable(t, "", "docs: a\x00"), &fakeCI{}, &out, release.Options{DryRun: true}))
 	require.Equal(t, "would release v0.1.0: the first release, and move jordanbyron/homebrew-tap to it\n", out.String())
 }
 
@@ -95,7 +95,7 @@ func TestCutWithNothingToRelease(t *testing.T) {
 	sh := releasable(t, "v0.1.0", "docs: a\x00\nrefactor: b\x00")
 	var out bytes.Buffer
 
-	require.NoError(t, release.Cut(sh, &out, release.Options{}))
+	require.NoError(t, release.Cut(sh, &fakeCI{}, &out, release.Options{}))
 
 	require.Equal(t, "nothing to release since v0.1.0\n", out.String())
 	require.NotContains(t, sh.ran, "git tag --annotate v0.1.1 --message v0.1.1")
@@ -110,14 +110,72 @@ func TestCutRefuses(t *testing.T) {
 		{name: "off main", reply: map[string]string{"git branch --show-current": "topic"}, want: "release from main, not topic"},
 		{name: "dirty", reply: map[string]string{"git status --porcelain": " M go.mod"}, want: "working tree is dirty"},
 		{name: "behind", reply: map[string]string{"git rev-parse origin/main": "def"}, want: "HEAD is not origin/main"},
-		{name: "not signed off", reply: map[string]string{signoffQuery: ""}, want: "run bin/ci first: abc has no green signoff status"},
-		{name: "signoff failed", reply: map[string]string{signoffQuery: "failure"}, want: "run bin/ci first"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			sh := releasable(t, "v0.1.0", featLog)
 			maps.Copy(sh.replies, c.reply)
-			require.ErrorContains(t, release.Cut(sh, &bytes.Buffer{}, release.Options{}), c.want)
+			require.ErrorContains(t, release.Cut(sh, &fakeCI{}, &bytes.Buffer{}, release.Options{}), c.want)
+			require.NotContains(t, sh.ran, "git tag --annotate v0.2.0 --message v0.2.0")
+		})
+	}
+}
+
+// fakeCI stands in for bin/ci: unless it fails, it signs off main the way
+// gh signoff would.
+type fakeCI struct {
+	sh     *fakeShell
+	fail   bool
+	noSign bool
+	runs   int
+}
+
+func (c *fakeCI) SignOff() error {
+	c.runs++
+	if c.fail {
+		return errors.New("exit status 1")
+	}
+	if !c.noSign {
+		c.sh.replies[signoffQuery] = "success"
+	}
+	return nil
+}
+
+func TestCutLeavesASignedOffMainAlone(t *testing.T) {
+	sh := releasable(t, "v0.1.0", featLog)
+	ci := &fakeCI{sh: sh}
+
+	require.NoError(t, release.Cut(sh, ci, &bytes.Buffer{}, release.Options{}))
+
+	require.Zero(t, ci.runs)
+}
+
+func TestCutRunsCIOnAnUnsignedMain(t *testing.T) {
+	cases := []struct {
+		name string
+		ci   fakeCI
+		want string
+	}{
+		{name: "passes", ci: fakeCI{}},
+		{name: "fails", ci: fakeCI{fail: true}, want: "fix main before releasing: bin/ci failed on abc"},
+		{name: "passes without signing off", ci: fakeCI{noSign: true}, want: "left no green signoff status"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			sh := releasable(t, "v0.1.0", featLog)
+			sh.replies[signoffQuery] = ""
+			ci := c.ci
+			ci.sh = sh
+
+			err := release.Cut(sh, &ci, &bytes.Buffer{}, release.Options{})
+
+			require.Equal(t, 1, ci.runs)
+			if c.want == "" {
+				require.NoError(t, err)
+				require.Contains(t, sh.ran, "git push --quiet origin v0.2.0")
+				return
+			}
+			require.ErrorContains(t, err, c.want)
 			require.NotContains(t, sh.ran, "git tag --annotate v0.2.0 --message v0.2.0")
 		})
 	}
@@ -127,7 +185,7 @@ func TestCutDeletesTheTagWhenThePushFails(t *testing.T) {
 	sh := releasable(t, "v0.1.0", featLog)
 	sh.fails["git push --quiet origin v0.2.0"] = true
 
-	require.Error(t, release.Cut(sh, &bytes.Buffer{}, release.Options{}))
+	require.Error(t, release.Cut(sh, &fakeCI{}, &bytes.Buffer{}, release.Options{}))
 
 	require.Contains(t, sh.ran, "git tag --delete v0.2.0")
 	require.NotContains(t, sh.ran, "gh release create v0.2.0 --generate-notes --verify-tag")
