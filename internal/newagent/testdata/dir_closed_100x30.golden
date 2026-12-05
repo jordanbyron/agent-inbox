@@ -1,21 +1,14 @@
- ▌ New agent                                                                                        
                                                                                                     
- ╭─ Prompt ───────────────────────────────────────────────────────────────────────────────────────╮ 
- │ fix it                                                                                         │ 
- │                                                                                                │ 
- │                                                                                                │ 
- ╰────────────────────────────────────────────────────────────────────────────────────────────────╯ 
+      ▌ New agent                                                                                   
                                                                                                     
- ▶ Directory    ~/code/app                                                                          
-   Harness      claude                                                                              
-   Name         Fix it                                                                              
-   Rex session  work                                                                                
-   Model        default                                                                             
-   Effort       default                                                                             
-   Permissions  default                                                                             
-   Worktree     yes  on branch fix                                                                  
+      │  fix it                                                                                     
+      │                                                                                             
+      │                                                                                             
                                                                                                     
-   [ Start ]  ^S                                                                                    
+      In ~/code/app, start ✳ claude default model · default effort as “Fix it”                      
+      in this session, with default permissions, on a new worktree fix.           [ Start ] ^S      
+                                                                                                    
+      ▸ Directory   ~/code/app  ⏎ browse                                                            
                                                                                                     
                                                                                                     
                                                                                                     
@@ -27,4 +20,11 @@
                                                                                                     
                                                                                                     
                                                                                                     
- ^S start  ⏎ browse  ^O start & show  esc cancel  ⇥ next                                            
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+      ^S start  type find  ⏎ browse  ^O start & show  esc cancel  ⇥ next                            

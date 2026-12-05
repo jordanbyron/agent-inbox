@@ -1,21 +1,12 @@
- ▌ New agent                                                                                        
                                                                                                     
- ╭▶ Prompt ───────────────────────────────────────────────────────────────────────────────────────╮ 
- │  What should this agent do?                                                                    │ 
- │                                                                                                │ 
- │                                                                                                │ 
- ╰────────────────────────────────────────────────────────────────────────────────────────────────╯ 
+      ▌ New agent                                                                                   
                                                                                                     
-   Directory    ~/code/app                                                                          
-   Harness      claude                                                                              
-   Name         Agent                                                                               
-   Rex session  work                                                                                
-   Model        default                                                                             
-   Effort       default                                                                             
-   Permissions  default                                                                             
-   Worktree     yes  on branch agent                                                                
+      ┃   What should this agent do?                                                                
+      ┃                                                                                             
+      ┃  / for commands · paste or drop a file to attach it                                         
                                                                                                     
-   [ Start ]  ^S                                                                                    
+      In ~/code/app, start ✳ claude default model · default effort as “Agent” in this session,      
+      with default permissions, on a new worktree agent.                          [ Start ] ^S      
                                                                                                     
                                                                                                     
                                                                                                     
@@ -27,4 +18,13 @@
                                                                                                     
                                                                                                     
                                                                                                     
- ^S start  ⏎ newline  ^V image  ^O start & show  esc cancel  ⇥ next                                 
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+      ^S start  ⏎ newline  ^V image  ^O start & show  esc cancel  ⇥ next                            

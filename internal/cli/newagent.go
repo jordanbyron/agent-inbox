@@ -16,6 +16,7 @@ import (
 	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
 
+	"github.com/jordanbyron/agent-inbox/internal/fuzzy"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/images"
 	"github.com/jordanbyron/agent-inbox/internal/newagent"
@@ -36,6 +37,7 @@ func newFormCommand(open inboxOpener) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			fitForm(cmd.Context(), inbox)
 			req := verbs.StartRequest{Worktree: inbox.Config.Worktree.Default}
 			pane, ok, err := rex.FindPane(cmd.Context(), inbox.Rex, inbox.Getenv)
 			if err != nil {
@@ -63,6 +65,12 @@ func newFormCommand(open inboxOpener) *cobra.Command {
 	}
 }
 
+// fitForm sizes the form's layer to it before it first draws. A layer left
+// as it opened still works, so a failure here doesn't stop the form.
+func fitForm(ctx context.Context, inbox *verbs.Inbox) {
+	_ = inbox.FitForm(ctx, newagent.LayerColumns, newagent.LayerRows)
+}
+
 // formOptions starts the form from what the request already says, so flags
 // given to new pre-fill it. With no Dir it starts in the directory last
 // chosen in the form, or the current one when that is gone.
@@ -85,8 +93,19 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 	if err != nil {
 		return newagent.Options{}, fmt.Errorf("reading the directory: %w", err)
 	}
+	installed := offered(inbox, req)
+	dirs, dirUses := recentDirs(ctx, inbox.Git, st)
+	where := func(dir string) harness.Where {
+		return harness.Where{Files: inbox.Files, Getenv: inbox.Getenv, Home: inbox.Home, Dir: dir}
+	}
+	ids := modelIDs(installed, where(""), st)
 	return newagent.Options{
-		Harnesses:       preferred(offered(inbox, req), req),
+		ModelIDs: ids,
+		Defaults: func(r harness.Harness, dir string) harness.Default {
+			return r.DefaultIn(where(dir), ids[r.Name])
+		},
+		Harnesses:       preferred(installed, req),
+		Runners:         runners(st, installed),
 		Sessions:        sessions,
 		CurrentSession:  current,
 		Dir:             dir,
@@ -107,7 +126,9 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 		Clipboard:  images.Pasteboard{},
 		ImageDir:   filepath.Join(inbox.Store.Dir(), "images"),
 		Output:     output,
-		RecentDirs: recentDirs(ctx, inbox.Git, st),
+		RecentDirs: dirs,
+		DirUses:    dirUses,
+		RunnerUses: runnerUses(st),
 	}, nil
 }
 
@@ -149,6 +170,8 @@ func remember(inbox *verbs.Inbox, result newagent.Result) error {
 	}
 	err := inbox.Store.Update(func(st *state.State) error {
 		st.LastDir, st.LastChoices = result.Dir, choices
+		st.Ran(state.Runner{Harness: result.Harness, Model: result.Model, Effort: result.Effort}, inbox.Now())
+		st.UsedDir(result.Dir, inbox.Now())
 		return nil
 	})
 	if err != nil {
@@ -157,15 +180,79 @@ func remember(inbox *verbs.Inbox, result newagent.Result) error {
 	return nil
 }
 
-// recentDirs lists where agents were started, most recent first. An agent
-// in a worktree counts as its repository, since that is what was chosen.
-func recentDirs(ctx context.Context, git worktree.Git, st *state.State) []string {
+// modelIDs maps, for each harness, the aliases its agents were started on to
+// the ids they ran as, from the newest agents first.
+func modelIDs(harnesses harness.Set, where harness.Where, st *state.State) map[string]map[string]string {
 	if st == nil {
 		return nil
 	}
 	records := slices.Collect(maps.Values(st.Records))
 	slices.SortFunc(records, func(a, b state.Record) int { return b.Began.Compare(a.Began.Time) })
+	out := map[string]map[string]string{}
+	for _, r := range harnesses {
+		var started []harness.Started
+		for _, rec := range records {
+			if rec.Harness == r.Name {
+				started = append(started, harness.Started{Model: rec.Model, SessionID: rec.SessionID})
+			}
+		}
+		if ids := r.ModelIDs(where, started); len(ids) > 0 {
+			out[r.Name] = ids
+		}
+	}
+	return out
+}
+
+// runners are the combinations started before, then each harness's
+// default, so the first form has them to step through too.
+func runners(st *state.State, harnesses harness.Set) []newagent.Runner {
+	var out []newagent.Runner
+	add := func(r newagent.Runner) {
+		if !slices.Contains(out, r) {
+			out = append(out, r)
+		}
+	}
+	if st != nil {
+		for _, r := range st.Runners {
+			add(newagent.Runner{Harness: r.Harness, Model: r.Model, Effort: r.Effort})
+		}
+	}
+	for _, h := range harnesses {
+		add(newagent.Runner{Harness: h.Name, Model: firstOf(h.Choices.Model), Effort: firstOf(h.Choices.Effort)})
+	}
+	return out
+}
+
+func runnerUses(st *state.State) map[newagent.Runner]fuzzy.Use {
+	if st == nil {
+		return nil
+	}
+	out := map[newagent.Runner]fuzzy.Use{}
+	for _, r := range st.Runners {
+		out[newagent.Runner{Harness: r.Harness, Model: r.Model, Effort: r.Effort}] = fuzzy.Use{Uses: max(r.Uses, 1), Last: r.Last.Time}
+	}
+	return out
+}
+
+func firstOf(values []string) string {
+	if len(values) == 0 {
+		return ""
+	}
+	return values[0]
+}
+
+// recentDirs lists where agents were started, most recent first, and how
+// often and lately each. An agent in a worktree counts as its repository,
+// since that is what was chosen. Records are forgotten as families are
+// reaped, so the counts state keeps are taken where they are higher.
+func recentDirs(ctx context.Context, git worktree.Git, st *state.State) ([]string, map[string]fuzzy.Use) {
+	if st == nil {
+		return nil, nil
+	}
+	records := slices.Collect(maps.Values(st.Records))
+	slices.SortFunc(records, func(a, b state.Record) int { return b.Began.Compare(a.Began.Time) })
 	var dirs []string
+	uses := map[string]fuzzy.Use{}
 	for _, r := range records {
 		dir := r.Dir
 		if r.Worktree != "" {
@@ -175,11 +262,28 @@ func recentDirs(ctx context.Context, git worktree.Git, st *state.State) []string
 			}
 			dir = root
 		}
-		if dir != "" && !slices.Contains(dirs, dir) {
+		if dir == "" {
+			continue
+		}
+		if !slices.Contains(dirs, dir) {
 			dirs = append(dirs, dir)
 		}
+		u := uses[dir]
+		u.Uses++
+		if r.Began.After(u.Last) {
+			u.Last = r.Began.Time
+		}
+		uses[dir] = u
 	}
-	return dirs
+	for _, d := range st.Dirs {
+		u := uses[d.Dir]
+		u.Uses = max(u.Uses, d.Uses, 1)
+		if d.Last.After(u.Last) {
+			u.Last = d.Last.Time
+		}
+		uses[d.Dir] = u
+	}
+	return dirs, uses
 }
 
 // offered is the harnesses installed here, so one the user can't run stays

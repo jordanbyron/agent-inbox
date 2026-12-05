@@ -90,3 +90,55 @@ func (in *Inbox) ownBlock(ctx context.Context) (rex.TabBlock, bool, error) {
 	}
 	return rex.TabBlock{SessionID: session, BlockID: pane.BlockID}, true, nil
 }
+
+// LayerFitter is what fitting the form's layer needs from Rex.
+type LayerFitter interface {
+	FloatingLayer(ctx context.Context, sessionID, blockID string) (rex.Floating, bool, error)
+	TerminalSize(ctx context.Context, sessionID, blockID string) (columns, rows int, err error)
+	ResizeLayer(ctx context.Context, sessionID, layerID string, bounds [4]float64) error
+}
+
+// FitForm shrinks the floating layer the form runs in to columns by rows,
+// centered, as a dialog, where its window has room to spare. It leaves
+// alone a form in a pane, in a layer it shares, or outside Rex. Rex gives a
+// layer's bounds only as fractions of its window, so the window's size in
+// cells comes from the layer's own size and bounds.
+func (in *Inbox) FitForm(ctx context.Context, columns, rows int) error {
+	pane, ok := rex.PaneFromEnv(in.Getenv)
+	if !ok || in.Layers == nil {
+		return nil
+	}
+	rx := in.Layers
+	session := cmp.Or(pane.SessionID, pane.BlockID)
+	layer, floating, err := rx.FloatingLayer(ctx, session, pane.BlockID)
+	if err != nil || !floating || len(layer.BlockIDs) != 1 {
+		return err
+	}
+	haveColumns, haveRows, err := rx.TerminalSize(ctx, session, pane.BlockID)
+	if err != nil {
+		return err
+	}
+	bounds, ok := fitted(layer.Bounds, haveColumns, haveRows, columns, rows)
+	if !ok {
+		return nil
+	}
+	if err := rx.ResizeLayer(ctx, session, layer.ID, bounds); err != nil {
+		return fmt.Errorf("fitting the form's layer: %w", err)
+	}
+	return nil
+}
+
+// fitted is bounds for a layer of columns by rows, centered, given one at
+// bounds that measures haveColumns by haveRows. A layer already no bigger
+// than that, within a cell, stays as it is.
+func fitted(bounds [4]float64, haveColumns, haveRows, columns, rows int) ([4]float64, bool) {
+	if bounds[2] <= 0 || bounds[3] <= 0 || haveColumns <= 0 || haveRows <= 0 {
+		return bounds, false
+	}
+	if haveColumns <= columns+1 && haveRows <= rows+1 {
+		return bounds, false
+	}
+	w := min(bounds[2]*float64(columns)/float64(haveColumns), bounds[2])
+	h := min(bounds[3]*float64(rows)/float64(haveRows), bounds[3])
+	return [4]float64{(1 - w) / 2, (1 - h) / 2, w, h}, true
+}

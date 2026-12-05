@@ -46,6 +46,16 @@ type Harness struct {
 	// Trust lists the folders the harness starts in without asking. It is
 	// nil for a harness with no trust prompt and for one from the config file.
 	Trust FolderTrust `toml:"-"`
+	// DefaultModel and DefaultEffort name what the harness starts on with no
+	// model or effort given, where its own settings can't be read for it.
+	DefaultModel  string `toml:"default_model"`
+	DefaultEffort string `toml:"default_effort"`
+	// Defaults reads the harness's own settings for what it starts on. It
+	// is nil for a harness from the config file.
+	Defaults DefaultFinder `toml:"-"`
+	// Models learns the full id each model alias ran as. It is nil for a
+	// harness from the config file.
+	Models ModelFinder `toml:"-"`
 }
 
 // bypassing are the permission modes that let an agent act unasked.

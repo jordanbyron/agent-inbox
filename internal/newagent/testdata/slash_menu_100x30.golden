@@ -1,23 +1,14 @@
- ▌ New agent                                                                                        
                                                                                                     
- ╭▶ Prompt ───────────────────────────────────────────────────────────────────────────────────────╮ 
- │ /un                                                                                            │ 
- │                                                                                                │ 
- │                                                                                                │ 
- ╰────────────────────────────────────────────────────────────────────────────────────────────────╯ 
-   ▶ /unslop   unslop does things                                                                   
-     /unsplit  unsplit does things                                                                  
+      ▌ New agent                                                                                   
                                                                                                     
-   Directory    ~/code/app                                                                          
-   Harness      claude                                                                              
-   Name         /un                                                                                 
-   Rex session  work                                                                                
-   Model        default                                                                             
-   Effort       default                                                                             
-   Permissions  default                                                                             
-   Worktree     yes  on branch un                                                                   
+      ┃  /un                                                                                        
+      ┃                                                                                             
+      ┃                                                                                             
+      │ ▶ /unslop   unslop does things                                                              
+      │   /unsplit  unsplit does things                                                             
                                                                                                     
-   [ Start ]  ^S                                                                                    
+      In ~/code/app, start ✳ claude default model · default effort as “/un” in this session,        
+      with default permissions, on a new worktree un.                             [ Start ] ^S      
                                                                                                     
                                                                                                     
                                                                                                     
@@ -27,4 +18,13 @@
                                                                                                     
                                                                                                     
                                                                                                     
- ↑↓ choose  ⇥ ⏎ pick  esc close                                                                     
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+      ↑↓ choose  ⇥ ⏎ pick  esc close                                                                

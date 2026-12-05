@@ -49,8 +49,19 @@ conflicts, `✓` ready to merge.
 
 ## The new-agent form
 
-`n` in the list, or `agent-inbox new`. The fields go prompt, Directory, then
-Harness, Name, Rex session, Model, Effort, Permissions, Worktree and Start.
+`n` in the list, or `agent-inbox new`. Under the prompt, one sentence says
+what Start will do, each pick in it a field you can land on:
+
+> In ~/code/app, start ✳ claude opus 5.5 · high effort as “Fix it” in this
+> session, with default permissions, on a new worktree fix.
+
+The fields go prompt, Directory, the runner (harness, model and effort),
+Name, Rex session, Permissions, Worktree and Start, the ones changed most
+first. A pick is dim at its default and bright once changed; the focused one
+is drawn reversed, which shows without color too. The row under the sentence
+holds the focused field's choices. On a narrow terminal the sentence says
+less: "here" for this session, no branch, and default permissions left out
+until you land on them.
 
 | Key | Action |
 |---|---|
@@ -58,8 +69,8 @@ Harness, Name, Rex session, Model, Effort, Permissions, Worktree and Start.
 | `Ctrl-O` | start it and show its tab |
 | `Tab` `Shift+Tab` | next / previous field |
 | `↓` `↑` | next / previous field; in the prompt, move between its rows (`↑` on the first row stays put) |
-| `←` `→` `h` `l` `Space` | change a choice |
-| `Enter` | a newline in the prompt; open the picker on Directory; next field elsewhere |
+| `←` `→` `h` `l` `Space` | change a choice; on Directory and the runner, step through recent ones |
+| `Enter` | a newline in the prompt; open the picker on Directory or the drawer on the runner; next field elsewhere |
 | `Esc` `Ctrl-C` | close the form, asking first when there is a prompt to lose |
 | `Ctrl-V` | paste an image from the clipboard into the prompt |
 
@@ -71,14 +82,44 @@ Option keys need Rex's Option key setting to send Alt; where it types special
 characters instead, use the Ctrl forms.
 
 On Directory, `←` `→` step through the directories agents started in lately.
-`Enter` opens the picker, which lists `.` (keep this directory), then the
+Typing a name finds one: a list under the sentence narrows as you type, the
+directories picked most often and lately first, then the git repositories
+beside them, matched letters underlined. The last part of the path counts
+most, so `bil` finds `~/code/billing`. `↑` `↓` move, `Enter` takes the pick,
+`Tab` takes it and moves on, `Ctrl-S` takes it and starts, and `Esc` leaves
+the directory as it was. Typing `/`, `~` or `.` instead opens the picker on
+that path. `Enter` opens the picker, which lists `.` (keep this directory), then the
 recent ones, then the directory's own; `↓` `Enter` takes the last other
 directory. Typing a name matches the recent directories as well as the ones
 here, recent first. `→` or `Tab` goes into a directory, `←` or `Backspace`
 after a `/` goes up, and `Esc` closes the picker as it was.
 
+The runner is a harness with its model and effort, chosen as one since a
+model belongs to a harness. At their default the model and effort are named
+by what the harness will really start on, dim, and the drawer reads
+`default (opus 5.5)`. For Claude Code that comes from `ANTHROPIC_MODEL`, the
+`model` and `modelSettings` in its managed, project and user settings, and
+`CLAUDE_CODE_EFFORT_LEVEL`; for Codex from `model` and `model_reasoning_effort`
+in `~/.codex/config.toml`. An alias such as `opus` shows the version the
+newest agent started on it ran as, read from its Claude Code transcript, and
+stays bare until there is one. What can't be told reads "default model" or
+"default effort". `←` `→` on it step through the combinations
+started before, most recent first, then each harness's default. Typing finds
+any combination the harnesses allow, the ones started before first: each word
+may match the harness, model or effort in any order, so `op hi` and `hi op`
+both find opus at high effort and `cod` finds Codex at its defaults. The keys
+are Directory's. `Enter` with nothing typed opens a drawer with a column each, on the model: `←` `→` move between the
+columns, `↑` `↓` change the one you are on, and changing harness keeps the
+model and effort only where the new harness offers them. `Enter` or `Esc`
+closes it, `Tab` closes it and moves on, and `Ctrl-S` starts from it. So the
+usual start is: type the prompt, `Tab` `→` to a recent directory, `Tab` `→` to
+a recent runner, `Ctrl-S`; or `Tab`, a few letters of the repository, `Tab`, a
+few of the runner, `Ctrl-S`.
+
 The Worktree row names the branch a worktree will be made on. The form
 starts on the directory, harness and picks last started from it, except a
 permission mode that skips asking (`bypassPermissions`, `danger-full-access`,
 `force`), which goes back to the default each time. If the agent fails to
-start, the form comes back as you left it with the error at the bottom.
+start, the form comes back as you left it with the error under the sentence.
+When Start refuses a field, the ✗ and the reason sit under that field's
+token.

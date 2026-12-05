@@ -1,0 +1,16 @@
+  ▌ New agent                                     
+  │  fix it                                       
+  │                                               
+                                                  
+  In ~/code/app,                                  
+  start ✳ fable 5.2 · medium effort as “Fix it”   
+  here, on a new worktree.          [ Start ] ^S  
+                                                  
+  ▸  harness    model       effort                
+     ✳ claude   default     default               
+     ◎ codex    fable 5.2   low                   
+     ▲ agy      opus 5.5    medium                
+     ◆ cursor   sonnet      high                  
+                haiku       xhigh                 
+                            max                   
+  ↑↓ choose  ← → harness, model, effort  ⏎ done   

@@ -90,6 +90,8 @@ start = ["aider", "--model", "{model}"]
 resume = ["aider", "--restore-chat-history"]
 mention = "/add {path}"
 commands = ["~/.aider/commands"]
+default_model = "sonnet"
+default_effort = "high"
 
 [harnesses.aider.choices]
 model = ["default", "sonnet"]
@@ -107,6 +109,7 @@ yolo = ["--yes-always", "--no-git"]
 	require.True(t, ok)
 	require.Equal(t, []string{"codex", "{prompt}"}, codex.Start)
 	require.Nil(t, codex.Sessions)
+	require.Nil(t, codex.Defaults, "a replaced built-in no longer reads Codex's settings")
 	require.Nil(t, codex.ResumeLatest)
 	require.Nil(t, codex.PermissionArgs, "a replaced built-in keeps none of its own")
 	aider, ok := cfg.Harnesses.Named("aider")
@@ -118,6 +121,8 @@ yolo = ["--yes-always", "--no-git"]
 		Resume:         []string{"aider", "--restore-chat-history"},
 		Mention:        "/add {path}",
 		Commands:       []string{"~/.aider/commands"},
+		DefaultModel:   "sonnet",
+		DefaultEffort:  "high",
 		Choices:        harness.Choices{Model: []string{"default", "sonnet"}, Permissions: []string{"default", "yolo"}},
 		PermissionArgs: map[string][]string{"yolo": {"--yes-always", "--no-git"}},
 	}, aider)

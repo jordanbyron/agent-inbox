@@ -22,7 +22,9 @@ func Builtins() Set {
 				Effort:      efforts,
 				Permissions: []string{"default", "acceptEdits", "auto", "plan", "bypassPermissions"},
 			},
-			Titles: ClaudeTitles{},
+			Titles:   ClaudeTitles{},
+			Defaults: ClaudeDefaults{},
+			Models:   ClaudeModels{},
 		},
 		{
 			Name: "codex",
@@ -49,6 +51,7 @@ func Builtins() Set {
 				Permissions: []string{"default", "read-only", "workspace-write", "danger-full-access"},
 			},
 			Sessions: CodexSessions{},
+			Defaults: CodexDefaults{},
 		},
 		{
 			Name: "agy",

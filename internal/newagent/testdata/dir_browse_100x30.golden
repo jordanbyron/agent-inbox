@@ -1,25 +1,23 @@
- ▌ Choose a directory                                                                               
                                                                                                     
-   ~/code/                                                                                          
+      ▌ New agent · choose a directory                                                              
                                                                                                     
-   .             this directory                                                                     
-   agent-inbox/  git                                                                                
- ▶ app/          git                                                                                
-   Notebook/                                                                                        
-   site/         git                                                                                
-   tria/                                                                                            
-                                                                                                    
-                                                                                                    
-                                                                                                    
+      ┃  ~/code/                                                                                    
+      ┃                                                                                             
+      ┃    .             this directory                                                             
+      ┃    agent-inbox/  git                                                                        
+      ┃  ▶ app/          git                                                                        
+      ┃    Notebook/                                                                                
+      ┃    site/         git                                                                        
+      ┃    tria/                                                                                    
                                                                                                     
                                                                                                     
                                                                                                     
                                                                                                     
                                                                                                     
+      In ~/code/app, start ✳ claude default model · default effort as “Fix it”                      
+      in this session, with default permissions, on a new worktree fix.           [ Start ] ^S      
                                                                                                     
-                                                                                                    
-                                                                                                    
-                                                                                                    
+      ▸ Directory   ~/code/app  ⏎ browse                                                            
                                                                                                     
                                                                                                     
                                                                                                     
@@ -27,4 +25,6 @@
                                                                                                     
                                                                                                     
                                                                                                     
- ⏎ use  ↑↓ move  → open  ← parent  esc back                                                         
+                                                                                                    
+                                                                                                    
+      ⏎ use  ↑↓ move  → open  ← parent  esc back                                                    

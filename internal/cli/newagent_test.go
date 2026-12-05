@@ -2,16 +2,20 @@ package cli_test
 
 import (
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/cli"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/newagent"
+	"github.com/jordanbyron/agent-inbox/internal/state"
+	"github.com/jordanbyron/agent-inbox/internal/unixtime"
 	"github.com/jordanbyron/agent-inbox/internal/verbs"
 	"github.com/jordanbyron/agent-inbox/internal/worktree"
 )
@@ -216,4 +220,106 @@ func TestTheFormStartsOnTheLastHarnessAndPicks(t *testing.T) {
 			require.Equal(t, tc.wantPermissions, chosen.Choices.Permissions[0])
 		})
 	}
+}
+
+func TestTheFormOffersTheRunnersStartedBefore(t *testing.T) {
+	f := newFixture(t)
+	f.inbox.Config.Harnesses = harness.Builtins()
+	f.path.programs = []string{"claude", "codex", "cursor-agent"}
+
+	opts, err := cli.FormOptions(t.Context(), f.inbox, verbs.StartRequest{Dir: "."}, io.Discard)
+	require.NoError(t, err)
+	seeds := []newagent.Runner{
+		{Harness: "claude", Model: "default", Effort: "default"},
+		{Harness: "codex", Model: "default", Effort: "default"},
+		{Harness: "cursor", Model: "default"},
+	}
+	require.Equal(t, seeds, opts.Runners, "each harness installed starts at its default")
+
+	for _, r := range []newagent.Result{
+		{Harness: "codex", Model: "gpt-6-luna", Effort: "high", Permissions: "danger-full-access"},
+		{Harness: "claude", Model: "opus", Effort: "max", Permissions: "bypassPermissions"},
+		{Harness: "codex", Model: "gpt-6-luna", Effort: "high"},
+	} {
+		r.Dir = t.TempDir()
+		require.NoError(t, cli.Remember(f.inbox, r))
+	}
+
+	opts, err = cli.FormOptions(t.Context(), f.inbox, verbs.StartRequest{Dir: "."}, io.Discard)
+	require.NoError(t, err)
+	require.Equal(t, append([]newagent.Runner{
+		{Harness: "codex", Model: "gpt-6-luna", Effort: "high"},
+		{Harness: "claude", Model: "opus", Effort: "max"},
+	}, seeds...), opts.Runners, "most recent first, each once, then the defaults")
+	require.Equal(t, "default", opts.Harnesses[0].Choices.Permissions[0], "a mode that bypasses asking is never kept")
+}
+
+type fakeFiles map[string]string
+
+func (f fakeFiles) ReadFile(path string, limit int64) ([]byte, error) {
+	body, ok := f[path]
+	if !ok {
+		return nil, fs.ErrNotExist
+	}
+	return []byte(body[:min(int64(len(body)), limit)]), nil
+}
+
+func (f fakeFiles) Glob(pattern string) ([]string, error) {
+	var out []string
+	for path := range f {
+		if ok, _ := filepath.Match(pattern, path); ok {
+			out = append(out, path)
+		}
+	}
+	return out, nil
+}
+
+func TestTheFormNamesWhatTheHarnessStartsOn(t *testing.T) {
+	f := newFixture(t)
+	f.inbox.Config.Harnesses = harness.Builtins()
+	f.inbox.Home = "/home"
+	f.inbox.Files = fakeFiles{
+		"/home/.claude/settings.json":            `{"model":"opus","modelSettings":{"claude-opus-5-5":{"effortLevel":"medium"}}}`,
+		"/home/.claude/projects/-src/new.jsonl":  `{"type":"assistant","message":{"model":"claude-opus-5-5"}}` + "\n",
+		"/home/.claude/projects/-src/old.jsonl":  `{"type":"assistant","message":{"model":"claude-opus-5"}}` + "\n",
+		"/home/.claude/projects/-src/dflt.jsonl": `{"type":"assistant","message":{"model":"claude-haiku-5-5"}}` + "\n",
+		"/home/.codex/config.toml":               `model = "gpt-6-luna"`,
+	}
+	require.NoError(t, f.store.Update(func(st *state.State) error {
+		st.Records["a1"] = state.Record{Harness: "claude", Model: "opus", SessionID: "old", Began: unixtime.At(now.Add(-time.Hour))}
+		st.Records["a2"] = state.Record{Harness: "claude", Model: "opus", SessionID: "new", Began: unixtime.At(now)}
+		st.Records["a3"] = state.Record{Harness: "claude", Model: "default", SessionID: "dflt", Began: unixtime.At(now)}
+		return nil
+	}))
+
+	opts, err := cli.FormOptions(t.Context(), f.inbox, verbs.StartRequest{Dir: "."}, io.Discard)
+
+	require.NoError(t, err)
+	require.Equal(t, map[string]map[string]string{"claude": {"opus": "claude-opus-5-5"}}, opts.ModelIDs, "the newest agent started on the alias")
+	claude, _ := opts.Harnesses.Named("claude")
+	require.Equal(t, harness.Default{Model: "opus", Effort: "medium"}, opts.Defaults(claude, "/src"))
+	codex, _ := opts.Harnesses.Named("codex")
+	require.Equal(t, harness.Default{Model: "gpt-6-luna"}, opts.Defaults(codex, "/src"))
+}
+
+func TestTheFormRanksByHowOftenAndLatelyEachWasPicked(t *testing.T) {
+	f := newFixture(t)
+	f.inbox.Config.Harnesses = harness.Builtins()
+	app, web := t.TempDir(), t.TempDir()
+	for _, r := range []newagent.Result{
+		{Dir: app, Harness: "claude", Model: "opus", Effort: "high"},
+		{Dir: web, Harness: "claude", Model: "opus", Effort: "high"},
+		{Dir: app, Harness: "codex", Model: "default", Effort: "default"},
+	} {
+		require.NoError(t, cli.Remember(f.inbox, r))
+	}
+
+	opts, err := cli.FormOptions(t.Context(), f.inbox, verbs.StartRequest{Dir: "."}, io.Discard)
+
+	require.NoError(t, err)
+	require.Equal(t, 2, opts.DirUses[app].Uses)
+	require.Equal(t, 1, opts.DirUses[web].Uses)
+	require.Equal(t, now, opts.DirUses[app].Last)
+	require.Equal(t, 2, opts.RunnerUses[newagent.Runner{Harness: "claude", Model: "opus", Effort: "high"}].Uses)
+	require.Equal(t, 1, opts.RunnerUses[newagent.Runner{Harness: "codex", Model: "default", Effort: "default"}].Uses)
 }

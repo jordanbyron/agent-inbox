@@ -187,19 +187,64 @@ func (s *screen) lineWith(text string) string {
 	return ""
 }
 
+// sentence is the sentence under the prompt as one line, from "In" to
+// Start.
+func (s *screen) sentence() string {
+	var words []string
+	in := false
+	for _, l := range s.lines() {
+		in = in || strings.HasPrefix(strings.TrimSpace(l), "In ")
+		if in {
+			words = append(words, strings.Fields(l)...)
+		}
+		if in && strings.Contains(l, "[ Start ]") {
+			break
+		}
+	}
+	return strings.Join(words, " ")
+}
+
+// lineIndex is the row of the first line holding text, failing the test
+// when there is none.
+func (s *screen) lineIndex(text string) int {
+	s.t.Helper()
+	for i, l := range s.lines() {
+		if strings.Contains(l, text) {
+			return i
+		}
+	}
+	require.Fail(s.t, "no line with "+text, s.frame())
+	return -1
+}
+
+// column is the screen column text starts at in line.
+func column(line, text string) int {
+	before, _, found := strings.Cut(line, text)
+	if !found {
+		return -1
+	}
+	return ansi.StringWidth(before)
+}
+
 func (s *screen) footer() string {
 	lines := s.lines()
 	return lines[len(lines)-1]
 }
 
+// focusedLabel reads the field in focus off the screen: the drawer under
+// the sentence names it, Start's offers to start, and the prompt's bar is
+// heavy.
 func (s *screen) focusedLabel() string {
-	// A field Start refused is marked ✗ in place of ▶.
 	for _, l := range s.lines() {
-		for _, marker := range []string{"▶", "✗"} {
-			if _, rest, ok := strings.Cut(l, marker); ok {
-				return strings.Fields(strings.TrimLeft(rest, " ["))[0]
-			}
+		if _, rest, ok := strings.Cut(l, "▸ "); ok {
+			return strings.Fields(rest)[0]
 		}
+	}
+	switch {
+	case s.lineWith("⏎ start it") != "":
+		return "Start"
+	case s.lineWith("┃") != "":
+		return "Prompt"
 	}
 	return ""
 }
@@ -209,7 +254,7 @@ func (s *screen) focusedLabel() string {
 func (s *screen) to(label string) *screen {
 	s.t.Helper()
 	for range 12 {
-		if s.focusedLabel() == label {
+		if strings.HasPrefix(s.focusedLabel(), label) {
 			return s
 		}
 		s.press("tab")

@@ -3,6 +3,7 @@ package newagent
 import (
 	"cmp"
 	"fmt"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -11,35 +12,33 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/jordanbyron/agent-inbox/internal/editor"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/theme"
 	"github.com/jordanbyron/agent-inbox/internal/worktree"
 )
 
 const (
-	labelWidth    = 12
-	valueColumn   = 3 + labelWidth + 1
+	// A wide layer keeps a column a sentence can be read across, centered,
+	// rather than stretch the prompt into a billboard.
+	maxColumn     = 88
 	minPromptRows = 3
+	maxPromptRows = 16
+	// The picker holds still at this height while its list changes, rather
+	// than push the sentence to the bottom of a tall layer.
+	maxPickerRows = 12
 	menuRows      = 6
 	maxNameWidth  = 36
-	placeholder   = "What should this agent do?"
+	gutterWidth   = 3
+	labelWidth    = 12
+	// Past this many rows the sentence takes a shorter phrasing, so a
+	// narrow layer keeps rows for the prompt.
+	maxSentenceRows = 3
+	// A failed start's error is often git's, a sentence or two, and its
+	// end says what went wrong.
+	problemRows    = 4
+	placeholder    = "What should this agent do?"
+	placeholderAid = "/ for commands · paste or drop a file to attach it"
 )
-
-var (
-	// The cursor inverts the cell it sits on: a bar between cells would
-	// push everything after it a column to the right.
-	cursor   = editor.Paint{Cursor: painter(lipgloss.NewStyle().Reverse(true)), Chip: painter(chipStyle)}
-	noCursor = editor.Paint{Chip: painter(chipStyle)}
-
-	chipStyle   = theme.Cyan.Bold(true)
-	markerStyle = theme.Yellow.Bold(true)
-	pickStyle   = theme.Cyan.Bold(true)
-	focusedPick = theme.Cyan.Bold(true).Reverse(true)
-	startStyle  = theme.Green.Bold(true)
-)
-
-func painter(style lipgloss.Style) func(string) string {
-	return func(text string) string { return style.Render(text) }
-}
 
 // View draws the form across the whole of its layer.
 func (m Model) View() tea.View {
@@ -48,33 +47,59 @@ func (m Model) View() tea.View {
 	return v
 }
 
+func (m Model) palette() palette {
+	return paletteFor(identityOf(m.harness().App), m.dark)
+}
+
+func (m Model) accent() lipgloss.Style {
+	return lipgloss.NewStyle().Foreground(m.palette().accent)
+}
+
+func (m Model) quiet() lipgloss.Style {
+	return lipgloss.NewStyle().Foreground(m.palette().quiet)
+}
+
+func (m Model) column() (int, int) {
+	width := max(min(m.width-4, maxColumn), 1)
+	return max((m.width-width)/2, 1), width
+}
+
 func (m Model) render() string {
 	if m.width <= 0 || m.height <= 0 {
 		return ""
 	}
-	if m.dir.IsOpen() {
-		return m.screen(m.dir.Lines(m.width, m.height-len(m.footer())))
-	}
-	rows, gaps := m.promptLayout()
-	lines := []string{m.title()}
-	if gaps > 1 {
-		lines = append(lines, "")
-	}
-	lines = append(lines, m.promptBox(rows)...)
-	lines = append(lines, m.menuLines(min(menuRows, m.height-len(m.footer())-len(lines)))...)
-	if gaps > 0 {
-		lines = append(lines, "")
-	}
-	fields := m.fields()[1:]
-	for _, key := range fields {
-		// Start stands apart from the fields when there is a row to spare.
-		if key == fieldStart && len(lines)+2 <= m.height-len(m.footer()) {
-			lines = append(lines, "")
-		}
-		lines = append(lines, m.fieldLine(key))
+	left, width := m.column()
+	body := m.height - len(m.footer())
+	margin := topMargin(m.height)
+	launch := m.launch(width, body-margin-3)
+	top := m.composer(width, max(body-margin-len(launch)-1, 2))
+	lines := append(make([]string, margin), top...)
+	lines = append(lines, "")
+	lines = append(lines, launch...)
+	indent := strings.Repeat(" ", left)
+	for i, line := range lines {
+		lines[i] = indent + line
 	}
 	return m.screen(lines)
 }
+
+// topMargin depends on the layer's height alone, so the form holds still
+// as the prompt grows. The layer is sized to the form, so a row is enough.
+func topMargin(height int) int {
+	if height >= 26 {
+		return 1
+	}
+	return 0
+}
+
+// LayerColumns and LayerRows are the size the form asks its floating layer
+// to be: its column with a margin, and room for the prompt, the sentence,
+// the tallest thing that opens under it and the footer, so the layer needn't
+// change as they open.
+const (
+	LayerColumns = maxColumn + 4
+	LayerRows    = 26
+)
 
 // screen fits lines to the layer above the footer.
 func (m Model) screen(lines []string) string {
@@ -90,81 +115,134 @@ func (m Model) screen(lines []string) string {
 	return strings.Join(append(lines, footer...), "\n")
 }
 
-// promptLayout shares out the rows the fields leave: first a gap under the
-// prompt, then one under the title, then the rest to the prompt as it grows,
-// short of the rows an open slash menu needs.
-func (m Model) promptLayout() (rows, gaps int) {
-	spare := m.height - 3 - len(m.footer()) - (len(m.fields()) - 1) - minPromptRows
-	gaps = min(max(spare, 0), 2)
-	limit := max(minPromptRows+spare-gaps-min(len(m.menu()), menuRows), 1)
-	return min(max(m.prompt.Rows(m.promptWidth()), minPromptRows), limit), gaps
+func (m Model) composer(width, rows int) []string {
+	lines := []string{m.title(width)}
+	if m.dir.IsOpen() {
+		if rows >= 6 {
+			lines = append(lines, "")
+		}
+		return append(lines, m.picker(width, min(rows-len(lines), maxPickerRows))...)
+	}
+	menu := min(len(m.menu()), menuRows)
+	refused := m.promptProblem(width)
+	if rows-1-menu-len(refused)-minPromptRows >= 2 {
+		lines = append(lines, "")
+	}
+	inner := max(width-gutterWidth, 1)
+	want := min(max(m.prompt.Rows(inner), minPromptRows), maxPromptRows)
+	promptRows := max(min(want, rows-len(lines)-menu-len(refused)), 1)
+	lines = append(lines, m.promptLines(width, promptRows)...)
+	lines = append(lines, refused...)
+	return append(lines, m.menuLines(width, min(menu, rows-len(lines)))...)
+}
+
+// picker takes the prompt's place and its bar, as the field being typed in.
+func (m Model) picker(width, rows int) []string {
+	lines := m.dir.Lines(max(width-gutterWidth, 1), rows, m.accent())
+	bar := m.accent().Render("┃") + "  "
+	for i, line := range lines {
+		lines[i] = bar + line
+	}
+	for len(lines) < rows {
+		lines = append(lines, "")
+	}
+	return lines
 }
 
 func (m Model) promptWidth() int {
-	return max(m.width-6, 1)
+	_, width := m.column()
+	return max(width-gutterWidth, 1)
 }
 
-func (m Model) title() string {
+func (m Model) title(width int) string {
 	if m.confirmDiscard {
-		return " " + theme.Red.Bold(true).Render("Discard this prompt? (y/n)")
+		return theme.Red.Bold(true).Render("Discard this prompt? (y/n)")
 	}
 	if m.confirmTrust != "" {
 		question := fmt.Sprintf("%s doesn't trust %s. Trust it? (y/n)", m.result.Harness, theme.ShortenHome(m.confirmTrust, m.opts.Home))
-		return " " + theme.Yellow.Bold(true).Render(theme.Truncate(question, max(m.width-1, 1)))
+		return theme.Yellow.Bold(true).Render(theme.Truncate(question, width))
 	}
-	return " " + theme.Cyan.Bold(true).Render("▌ New agent")
+	title := m.accent().Bold(true).Render("▌ New agent")
+	if m.dir.IsOpen() {
+		title += theme.Dim(" · choose a directory")
+	}
+	return title
 }
 
-func (m Model) promptBox(rows int) []string {
+func (m Model) cursor() editor.Paint {
+	pal := m.palette()
+	return editor.Paint{
+		Cursor: painter(lipgloss.NewStyle().Foreground(pal.accent).Reverse(true)),
+		Chip:   m.chip,
+	}
+}
+
+// chip draws an attachment as a pill the width of its label, so the
+// editor's wrapping still holds: the brackets become its ends.
+func (m Model) chip(label string) string {
+	pal := m.palette()
+	inner := strings.TrimSuffix(strings.TrimPrefix(label, "["), "]")
+	style := lipgloss.NewStyle().Background(pal.chipBg).Foreground(pal.accent)
+	if inner == label {
+		return style.Render(label)
+	}
+	return style.Render(" " + inner + " ")
+}
+
+func painter(style lipgloss.Style) func(string) string {
+	return func(text string) string { return style.Render(text) }
+}
+
+func (m Model) promptLines(width, rows int) []string {
 	focused := m.focus == fieldPrompt
-	// The box is the form's one frame, so it lights only while it has focus.
-	edge := theme.Faint
+	bar := theme.Faint.Render("│")
 	switch {
 	case focused && m.invalid:
-		edge = theme.Red
+		bar = theme.Red.Bold(true).Render("┃")
 	case focused:
-		edge = theme.Cyan
+		bar = m.accent().Render("┃")
 	}
-	inner := m.promptWidth()
-	paint := noCursor
+	inner := max(width-gutterWidth, 1)
+	paint := editor.Paint{Chip: m.chip}
 	if focused {
-		paint = cursor
+		paint = m.cursor()
 	}
 	text, hidden := m.prompt.View(inner, rows, paint)
 	if m.prompt.Empty() {
-		text = []string{theme.Dim(placeholder)}
+		hint := lipgloss.NewStyle().Italic(true).Faint(true)
+		text = []string{hint.Render(placeholder), "", theme.Dim(theme.Truncate(placeholderAid, inner))}
 		if focused {
-			text[0] = cursor.Cursor(" ") + text[0]
+			text[0] = paint.Cursor(" ") + text[0]
+		}
+		if rows < 3 {
+			text = text[:1]
 		}
 	}
-	marker, label := edge.Render("─"), theme.Dim(" Prompt ")
-	switch {
-	case focused && m.invalid:
-		marker, label = theme.Red.Bold(true).Render("✗"), theme.Red.Bold(true).Render(" Prompt ")
-	case focused:
-		marker, label = markerStyle.Render("▶"), theme.Plain.Bold(true).Render(" Prompt ")
-	}
-	more := ""
-	if hidden > 0 {
-		more = theme.Dim(" ↑ " + strconv.Itoa(hidden) + " more ")
-	}
-	fill := max(m.width-4-1-theme.Width(label)-theme.Width(more), 0)
-	out := []string{" " + edge.Render("╭") + marker + label + edge.Render(strings.Repeat("─", fill)) + more + edge.Render("╮")}
+	out := make([]string, rows)
 	for i := range rows {
 		line := ""
 		if i < len(text) {
 			line = text[i]
 		}
-		// A wrapped row keeps its trailing space, which may run one column
-		// past the text into the margin.
-		out = append(out, " "+edge.Render("│")+" "+theme.Pad(line, inner+1)+edge.Render("│"))
+		if i == 0 && hidden > 0 {
+			more := theme.Dim("↑ " + strconv.Itoa(hidden) + " more")
+			line = theme.Pad(line, inner-theme.Width(more)) + more
+		}
+		out[i] = bar + "  " + line
 	}
-	return append(out, " "+edge.Render("╰"+strings.Repeat("─", max(m.width-4, 0))+"╯"))
+	return out
+}
+
+func (m Model) promptProblem(width int) []string {
+	if !m.invalid || m.focus != fieldPrompt || m.problem == "" {
+		return nil
+	}
+	return m.problemAt(width, gutterWidth)
 }
 
 // menuLines keep the pick in view, and count what is cut on the last row
 // rather than spend a row of their own on it.
-func (m Model) menuLines(room int) []string {
+func (m Model) menuLines(width, room int) []string {
 	items := m.menu()
 	if len(items) == 0 || room <= 0 {
 		return nil
@@ -181,113 +259,573 @@ func (m Model) menuLines(room int) []string {
 		nameWidth = max(nameWidth, theme.Width(c.String()))
 	}
 	nameWidth = min(nameWidth, maxNameWidth)
+	accent := m.accent()
 	var out []string
 	for i, c := range shown {
 		on := first+i == pick
 		last := i == len(shown)-1
-		marker, name, desc := "  ", pickStyle.Render(theme.Pad(c.String(), nameWidth)), theme.Faint
+		marker, name, desc := "  ", accent.Render(theme.Pad(c.String(), nameWidth)), theme.Faint
 		if on {
-			marker, name, desc = markerStyle.Render("▶")+" ", focusedPick.Render(theme.Pad(c.String(), nameWidth)), theme.Plain
+			marker, name, desc = theme.Yellow.Bold(true).Render("▶")+" ", accent.Bold(true).Reverse(true).Render(theme.Pad(c.String(), nameWidth)), theme.Plain
 		}
-		room := m.width - 4 - nameWidth - 3
+		room := width - gutterWidth - 2 - nameWidth - 2
 		if last {
 			room -= theme.Width(more)
 		}
-		line := "   " + marker + name + "  " + desc.Render(theme.Truncate(c.Description, room))
+		line := theme.Faint.Render("│") + " " + marker + name + "  " + desc.Render(theme.Truncate(c.Description, room))
 		if last && more != "" {
-			line = theme.Pad(line, m.width-1-theme.Width(more)) + theme.Dim(more)
+			line = theme.Pad(line, width-theme.Width(more)) + theme.Dim(more)
 		}
 		out = append(out, line)
 	}
 	return out
 }
 
-func (m Model) fieldLine(key fieldKey) string {
-	if key == fieldStart {
-		return m.startButton()
+func (m Model) launch(width, rows int) []string {
+	lines := m.sentence(width)
+	lines = append(lines, m.startProblem(width)...)
+	if drawer := m.drawer(width, rows-len(lines)-1); len(drawer) > 0 {
+		lines = append(append(lines, ""), drawer...)
 	}
+	return lines
+}
+
+type atom struct {
+	text  string
+	width int
+	// glued keeps a comma on the line of the word before it, and the word
+	// before a token on the token's line, so no "in" ends a line.
+	glued bool
+	field fieldKey
+	token bool
+}
+
+type place struct{ line, col int }
+
+// spaced is the space before the kth atom of a group: none before the
+// first, which the line spaces, nor before a comma.
+func spaced(k int, a atom) int {
+	if k == 0 || a.glued {
+		return 0
+	}
+	return 1
+}
+
+func leadsInto(word, next atom) bool {
+	return !word.token && word.width > 1 && next.token
+}
+
+const (
+	phrasingFull = iota
+	phrasingShort
+	phrasingGlyph
+)
+
+func (m Model) sentence(width int) []string {
+	lines, at := m.layout(m.atoms(width, phrasingFull), width)
+	for phrasing := phrasingShort; phrasing <= phrasingGlyph && len(lines) > maxSentenceRows; phrasing++ {
+		if shorter, shorterAt := m.layout(m.atoms(width, phrasing), width); len(shorter) < len(lines) {
+			lines, at = shorter, shorterAt
+		}
+	}
+	if spot, ok := at[m.focus]; ok && m.invalid {
+		refused := m.problemAt(width, spot.col)
+		lines = append(lines[:spot.line+1], append(refused, lines[spot.line+1:]...)...)
+	}
+	return lines
+}
+
+func (m Model) layout(atoms []atom, width int) ([]string, map[fieldKey]place) {
+	at := map[fieldKey]place{}
+	var lines []string
+	line, used := "", 0
+	for i := 0; i < len(atoms); {
+		j := i + 1
+		for j < len(atoms) && (atoms[j].glued || leadsInto(atoms[j-1], atoms[j])) {
+			j++
+		}
+		group := atoms[i:j]
+		w := 0
+		for k, a := range group {
+			w += a.width + spaced(k, a)
+		}
+		gap := 1
+		if used == 0 {
+			gap = 0
+		}
+		if used > 0 && used+gap+w > width {
+			lines = append(lines, line)
+			line, used, gap = "", 0, 0
+		}
+		line += strings.Repeat(" ", gap)
+		used += gap
+		for k, a := range group {
+			line += strings.Repeat(" ", spaced(k, a))
+			used += spaced(k, a)
+			if a.token {
+				at[a.field] = place{line: len(lines), col: used}
+			}
+			line += a.text
+			used += a.width
+		}
+		i = j
+	}
+	button := m.startButton()
+	if bw := theme.Width(button); used+3+bw <= width {
+		line = theme.Pad(line, width-bw) + button
+	} else {
+		lines = append(lines, line)
+		line = strings.Repeat(" ", max(width-bw, 0)) + button
+	}
+	return append(lines, line), at
+}
+
+func (m Model) atoms(width, phrasing int) []atom {
+	var atoms []atom
+	words := func(text string) {
+		for w := range strings.FieldsSeq(text) {
+			atoms = append(atoms, atom{text: theme.Faint.Render(w), width: theme.Width(w), glued: w == "," || w == "."})
+		}
+	}
+	token := func(key fieldKey, text string, changed bool) {
+		atoms = append(atoms, atom{text: m.tokenStyle(key, changed).Render(text), width: theme.Width(text), field: key, token: true})
+	}
+	short := phrasing > phrasingFull
+
+	words("In")
+	token(fieldDir, m.dir.Row(m.pathWidth(width, short), false), m.dir.Dir() != m.opts.Dir)
+	words(", start")
+	atoms = append(atoms, m.runnerToken(phrasing))
+	words("as")
+	nameWidth := min(40, width/2)
+	if short {
+		nameWidth = min(24, width/2)
+	}
+	if name := m.nameShown(); name == "" {
+		token(fieldName, "a name from the prompt", false)
+	} else {
+		token(fieldName, "“"+cutWords(name, nameWidth-2, " ")+"”", !m.name.Empty())
+	}
+	m.sessionWords(short, words, token)
+	if m.fieldShown(fieldPermissions) {
+		switch value := m.choices[fieldPermissions].value(); {
+		case value == "default" && short && m.focus != fieldPermissions:
+		case value == "default":
+			words(", with")
+			token(fieldPermissions, "default permissions", false)
+		default:
+			words(", in")
+			token(fieldPermissions, value+" mode", true)
+		}
+	}
+	if m.fieldShown(fieldWorktree) {
+		words(",")
+		yes := m.choices[fieldWorktree].value() == "yes"
+		changed := yes != m.opts.WorktreeDefault
+		switch {
+		case !yes:
+			token(fieldWorktree, "without a worktree", changed)
+		case short:
+			token(fieldWorktree, "on a new worktree", changed)
+		default:
+			token(fieldWorktree, "on a new worktree", changed)
+			branch := cutWords(m.branch(), min(40, width/2), "-/")
+			atoms = append(atoms, atom{text: theme.Faint.Render(branch), width: theme.Width(branch)})
+		}
+	}
+	words(".")
+	return atoms
+}
+
+// pathWidth leaves the directory room for its last segment, the repository,
+// whenever the line has it.
+func (m Model) pathWidth(width int, short bool) int {
+	w := min(max(width/2, 16), 48)
+	if short {
+		w = max(width/3, 16)
+	}
+	repo := theme.Width("…/" + filepath.Base(m.dir.Dir()))
+	return max(w, min(repo, width-4))
+}
+
+func (m Model) nameShown() string {
+	if name := strings.TrimSpace(m.name.String()); name != "" {
+		return name
+	}
+	return worktree.NameFromPrompt(m.prompt.Expand(m.mention))
+}
+
+func (m Model) sessionWords(short bool, words func(string), token func(fieldKey, string, bool)) {
+	c := m.choices[fieldSession]
+	switch {
+	case c.value() == "":
+		words("in")
+		token(fieldSession, "a new session", c.value() != m.opts.CurrentSession)
+	case c.value() == m.opts.CurrentSession && short:
+		token(fieldSession, "here", false)
+	case c.value() == m.opts.CurrentSession:
+		words("in")
+		token(fieldSession, "this session", false)
+	case short:
+		words("in")
+		token(fieldSession, c.label(c.pick), true)
+	default:
+		words("in")
+		token(fieldSession, "session "+c.label(c.pick), true)
+	}
+}
+
+// runnerWord is a model or an effort as the runner names it: by what it
+// stands for, so "opus 5.5" at the default too, and as "default model" only
+// when that can't be told.
+type runnerWord struct {
+	text    string
+	brief   string
+	changed bool
+}
+
+// maxModelWidth cuts a model id written out in full, which can run long.
+const maxModelWidth = 28
+
+func (m Model) runnerWords(h harness.Harness, r Runner) []runnerWord {
+	var out []runnerWord
+	if offersChoice(h.Choices.Model, m.defaults[h.Name].Model) {
+		name, text := m.modelName(h, r.Model), "default model"
+		if name != "" {
+			name = cutWords(name, maxModelWidth, "-")
+			text = name
+		}
+		out = append(out, runnerWord{text: text, brief: cmp.Or(name, "default"), changed: r.Model != "default"})
+	}
+	if offersChoice(h.Choices.Effort, m.defaults[h.Name].Effort) {
+		name := cmp.Or(m.effortName(h, r.Effort), "default")
+		out = append(out, runnerWord{text: name + " effort", brief: name, changed: r.Effort != "default"})
+	}
+	return out
+}
+
+// offersChoice says a part is worth naming: there is a choice in it, or it
+// has one value whose default is known.
+func offersChoice(values []string, known string) bool {
+	return len(values) > 1 || (len(values) == 1 && known != "")
+}
+
+// modelName is a model as the form names it, the default by what it
+// stands for; "" for a default that can't be told.
+func (m Model) modelName(h harness.Harness, model string) string {
+	if model == "default" {
+		if model = m.defaults[h.Name].Model; model == "" {
+			return ""
+		}
+	}
+	return harness.ModelName(model, m.opts.ModelIDs[h.Name])
+}
+
+func (m Model) effortName(h harness.Harness, effort string) string {
+	if effort == "default" {
+		return m.defaults[h.Name].Effort
+	}
+	return effort
+}
+
+// pickName is a choice in the drawer: a default with what it stands for,
+// "default (opus 5.5)".
+func pickName(value, name string) string {
+	switch {
+	case value != "default":
+		return name
+	case name == "":
+		return value
+	}
+	return value + " (" + name + ")"
+}
+
+// runnerBrief names a runner by its values alone, ✳ opus 5.5 · high, so a
+// row of them shows several at once.
+func (m Model) runnerBrief(r Runner) string {
+	h, _ := m.opts.Harnesses.Named(r.Harness)
+	var values []string
+	for _, w := range m.runnerWords(h, r) {
+		values = append(values, w.brief)
+	}
+	if len(values) == 0 {
+		return identityOf(h.App).glyph + " " + h.Name
+	}
+	return identityOf(h.App).glyph + " " + strings.Join(values, " · ")
+}
+
+func (m Model) runnerLabel(r Runner, withName bool) string {
+	h, _ := m.opts.Harnesses.Named(r.Harness)
+	label := identityOf(h.App).glyph
+	if withName {
+		label += " " + h.Name
+	}
+	var texts []string
+	for _, w := range m.runnerWords(h, r) {
+		texts = append(texts, w.text)
+	}
+	if len(texts) == 0 {
+		return label
+	}
+	return label + " " + strings.Join(texts, " · ")
+}
+
+func (m Model) runnerToken(phrasing int) atom {
+	r := m.runnerNow()
+	plain := m.runnerLabel(r, phrasing < phrasingGlyph)
+	a := atom{width: theme.Width(plain), field: fieldRunner, token: true}
+	if m.focus == fieldRunner {
+		a.text = m.accent().Bold(true).Reverse(true).Render(plain)
+		return a
+	}
+	id := identityOf(m.harness().App)
+	head := id.glyph
+	if phrasing < phrasingGlyph {
+		head += " " + r.Harness
+	}
+	a.text = lipgloss.NewStyle().Foreground(id.color(m.dark)).Render(head)
+	for i, w := range m.runnerWords(m.harness(), r) {
+		sep := " "
+		if i > 0 {
+			sep = theme.Faint.Render(" · ")
+		}
+		style := m.quiet()
+		if w.changed {
+			style = m.accent().Bold(true)
+		}
+		a.text += sep + style.Render(w.text)
+	}
+	return a
+}
+
+func (m Model) tokenStyle(key fieldKey, changed bool) lipgloss.Style {
 	focused := m.focus == key
-	marker, label := " ", theme.Dim(theme.Pad(fieldLabels[key], labelWidth))
-	value := m.fieldValue(key, max(m.width-valueColumn-1, 1))
 	switch {
 	case focused && m.invalid:
-		marker, label = theme.Red.Bold(true).Render("✗"), theme.Red.Bold(true).Render(theme.Pad(fieldLabels[key], labelWidth))
-		value = theme.Red.Render(ansi.Strip(value))
+		return theme.Red.Bold(true).Reverse(true)
 	case focused:
-		marker, label = markerStyle.Render("▶"), theme.Plain.Bold(true).Render(theme.Pad(fieldLabels[key], labelWidth))
+		return m.accent().Bold(true).Reverse(true)
+	case changed:
+		return m.accent().Bold(true)
+	case key == fieldName:
+		return lipgloss.NewStyle().Italic(true)
+	case key == fieldDir:
+		return theme.Plain
 	}
-	return " " + marker + " " + label + " " + value
+	return m.quiet()
 }
 
 // startButton keeps its brackets in both states, so it reads as a button
-// on a terminal without color. Away from it, it names the key that
-// presses it from anywhere.
+// on a terminal without color.
 func (m Model) startButton() string {
+	green := lipgloss.NewStyle().Foreground(m.palette().start).Bold(true)
 	if m.focus == fieldStart {
-		return " " + markerStyle.Render("▶") + " " + startStyle.Reverse(true).Render("[ Start ]")
+		return green.Reverse(true).Render("[ Start ]")
 	}
-	return "   " + startStyle.Render("[ Start ]") + theme.Dim("  ^S")
+	return green.Render("[ Start ]") + theme.Dim(" ^S")
 }
 
-func (m Model) fieldValue(key fieldKey, width int) string {
-	focused := m.focus == key
-	paint := noCursor
-	if focused {
-		paint = cursor
+// problemAt puts the ✗ under what was refused, at column col, so the two
+// read together.
+func (m Model) problemAt(width, col int) []string {
+	text := "✗ " + strings.Join(strings.Fields(m.problem), " ")
+	if w := theme.Width(text); w <= width {
+		return []string{strings.Repeat(" ", min(col, width-w)) + theme.Red.Bold(true).Render(text)}
 	}
+	return m.problemLines(width)
+}
+
+func (m Model) startProblem(width int) []string {
+	if m.problem == "" || m.invalid || m.confirmDiscard || m.confirmTrust != "" {
+		return nil
+	}
+	return m.problemLines(width)
+}
+
+func (m Model) problemLines(width int) []string {
+	text := strings.Join(strings.Fields(m.problem), " ")
+	wrapped := strings.Split(ansi.Wrap(text, max(width-2, 1), ""), "\n")
+	if len(wrapped) > problemRows {
+		wrapped = wrapped[:problemRows]
+		wrapped[problemRows-1] = theme.Truncate(wrapped[problemRows-1]+" …", width-2)
+	}
+	lines := make([]string, len(wrapped))
+	for i, line := range wrapped {
+		lead := "  "
+		if i == 0 {
+			lead = theme.Red.Bold(true).Render("✗ ")
+		}
+		lines[i] = lead + theme.Red.Render(line)
+	}
+	return lines
+}
+
+func (m Model) drawer(width, rows int) []string {
+	switch {
+	case m.focus == fieldPrompt:
+		return nil
+	case m.focus == fieldStart:
+		indent := labelWidth + 2
+		if width < 60 {
+			indent = 2
+		}
+		return []string{theme.Pad("", indent) + theme.Hint("⏎", "start it") + "   " + theme.Hint("^O", "start it and show its tab")}
+	case m.runner.open:
+		return m.runnerDrawer(width, rows)
+	case m.find.field != fieldPrompt:
+		return m.finderLines(width, rows)
+	}
+	label := m.drawerLabel(width)
+	return []string{label + m.drawerValue(m.focus, max(width-theme.Width(label), 1))}
+}
+
+// drawerLabel lines the values up in a column, but for a narrow layer,
+// where the choices need the room more.
+func (m Model) drawerLabel(width int) string {
+	style := m.accent().Bold(true)
+	if m.invalid {
+		style = theme.Red.Bold(true)
+	}
+	label := fieldLabels[m.focus]
+	if width >= 60 {
+		label = theme.Pad(label, labelWidth)
+	} else {
+		label += "  "
+	}
+	return style.Render("▸ " + label)
+}
+
+func (m Model) drawerValue(key fieldKey, width int) string {
 	switch key {
 	case fieldName:
 		if m.name.Empty() {
 			hint := theme.Dim(theme.Truncate(worktree.NameFromPrompt(m.prompt.Expand(m.mention)), width-1))
-			if focused {
-				return paint.Cursor(" ") + hint
-			}
-			return hint
+			return m.cursor().Cursor(" ") + hint
 		}
-		return m.name.Row(width, paint)
+		return m.name.Row(width, m.cursor())
 	case fieldDir:
-		return m.dir.Row(width, focused)
+		path, hint := m.dir.Row(width, false), "  "+theme.Hint("⏎", "browse")
+		if theme.Width(path)+theme.Width(hint) > width {
+			hint = ""
+		}
+		return m.accent().Render(path) + hint
+	case fieldRunner:
+		list, at := m.stepRunners()
+		c := &choice{pick: at}
+		for _, r := range list {
+			c.values = append(c.values, m.runnerBrief(r))
+		}
+		hint := "  " + theme.Hint("⏎", "change")
+		return m.choiceRow(c, max(width-theme.Width(hint), 1)) + hint
 	}
 	c := m.choices[key]
+	row := m.choiceRow(c, width)
 	if key == fieldWorktree && c.value() == "yes" {
-		row := choiceRow(c, width)
-		if !focused {
-			row = c.label(c.pick)
-		}
-		return theme.Truncate(row+theme.Dim("  on branch "+m.branch()), width)
+		row = theme.Truncate(row+theme.Dim("  on branch "+m.branch()), width)
 	}
-	if !focused {
-		// A row away from focus shows only its pick, so the focused row is
-		// the one with choices on it, and a pick left on the harness's
-		// default dims, so what was changed stands out.
-		pick := theme.Truncate(c.label(c.pick), width)
-		if c.value() == "default" {
-			return theme.Dim(pick)
-		}
-		return pick
+	return row
+}
+
+func (m Model) runnerDrawer(width, rows int) []string {
+	cols, total := m.drawerColumns(true)
+	indent := labelWidth + 2
+	if indent+total > width {
+		indent = 2
 	}
-	return choiceRow(c, width)
+	if indent+total > width {
+		cols, _ = m.drawerColumns(false)
+	}
+	columns := m.columns()
+	longest := 0
+	for _, col := range cols {
+		longest = max(longest, len(col.items))
+	}
+	var header strings.Builder
+	label := m.drawerLabel(width)
+	if indent == 2 {
+		label = m.accent().Bold(true).Render("▸")
+	}
+	header.WriteString(theme.Pad(label, indent))
+	for i, p := range columns {
+		style := theme.Faint
+		if p == m.runner.column {
+			style = m.accent().Bold(true)
+		}
+		header.WriteString(style.Render(theme.Pad(" "+partNames[p], cols[i].width)))
+	}
+	shown := max(min(longest, rows-1), 1)
+	lines := []string{header.String()}
+	for row := range shown {
+		var line strings.Builder
+		line.WriteString(strings.Repeat(" ", indent))
+		for i, p := range columns {
+			col := cols[i]
+			j := row + max(col.pick-shown+1, 0)
+			cell := ""
+			if j < len(col.items) {
+				cell = " " + col.items[j] + " "
+			}
+			style := theme.Faint
+			switch {
+			case j == col.pick && p == m.runner.column:
+				style = m.accent().Bold(true).Reverse(true)
+			case j == col.pick:
+				style = m.accent().Bold(true)
+			case p == partHarness && j < len(col.items):
+				style = lipgloss.NewStyle().Foreground(identityOf(m.opts.Harnesses[j].App).color(m.dark))
+			}
+			line.WriteString(style.Render(cell) + strings.Repeat(" ", max(col.width-theme.Width(cell), 0)))
+		}
+		lines = append(lines, theme.Truncate(line.String(), width))
+	}
+	return lines
+}
+
+type drawerColumn struct {
+	items []string
+	pick  int
+	width int
+}
+
+// drawerColumns are the runner's parts as columns, a default named with
+// what it stands for when there is room for it.
+func (m Model) drawerColumns(named bool) ([]drawerColumn, int) {
+	var cols []drawerColumn
+	total := 0
+	for _, p := range m.columns() {
+		c := m.runner.parts[p]
+		col := drawerColumn{pick: c.pick, width: len(partNames[p])}
+		for j := range c.values {
+			item := c.label(j)
+			switch {
+			case p == partHarness:
+				item = identityOf(m.opts.Harnesses[j].App).glyph + " " + item
+			case p == partModel && (named || item != "default"):
+				item = pickName(item, m.modelName(m.harness(), item))
+			case p == partEffort && named:
+				item = pickName(item, m.effortName(m.harness(), item))
+			}
+			col.items = append(col.items, item)
+			col.width = max(col.width, theme.Width(item))
+		}
+		col.width += 3
+		cols = append(cols, col)
+		total += col.width
+	}
+	return cols, total
 }
 
 // branch is the branch a worktree would be made on, as worktree.Create
 // names it, short of the -2 it adds when the name is taken.
 func (m Model) branch() string {
-	name := strings.TrimSpace(m.name.String())
-	if name == "" {
-		name = worktree.NameFromPrompt(m.prompt.Expand(m.mention))
-	}
-	return strings.ReplaceAll(cmp.Or(m.opts.WorktreeBranch, "{name}"), "{name}", worktree.Slug(name))
+	return strings.ReplaceAll(cmp.Or(m.opts.WorktreeBranch, "{name}"), "{name}", worktree.Slug(m.nameShown()))
 }
 
-// choiceRow marks the pick with brackets as well as color, so it reads on
-// a terminal without color. A row too long for width scrolls to the pick.
-func choiceRow(c *choice, width int) string {
+// choiceRow scrolls a row too long for width to the pick.
+func (m Model) choiceRow(c *choice, width int) string {
 	items := make([]string, len(c.values))
 	for i := range c.values {
 		items[i] = " " + c.label(i) + " "
-		if i == c.pick {
-			items[i] = "[" + c.label(i) + "]"
-		}
 	}
 	first, last := 0, len(items)
 	for first < c.pick && spanWidth(items[first:c.pick+1], first > 0, false) > width {
@@ -296,13 +834,14 @@ func choiceRow(c *choice, width int) string {
 	for last > c.pick+1 && spanWidth(items[first:last], first > 0, last < len(items)) > width {
 		last--
 	}
+	pick := m.accent().Bold(true).Reverse(true)
 	var parts []string
 	if first > 0 {
 		parts = append(parts, theme.Dim("…"))
 	}
 	for i := first; i < last; i++ {
 		if i == c.pick {
-			parts = append(parts, focusedPick.Render(items[i]))
+			parts = append(parts, pick.Render(items[i]))
 		} else {
 			parts = append(parts, theme.Dim(items[i]))
 		}
@@ -324,53 +863,39 @@ func spanWidth(items []string, before, after bool) int {
 	return w
 }
 
-// problemRows is the most rows a problem wraps to: a failed start's error
-// is often git's, a sentence or two, and its end says what went wrong.
-const problemRows = 4
-
-// footer is one row of hints, or the rows a problem wraps to.
 func (m Model) footer() []string {
-	if m.problem != "" && !m.confirmDiscard && m.confirmTrust == "" {
-		text := strings.Join(strings.Fields(m.problem), " ")
-		wrapped := strings.Split(ansi.Wrap(text, max(m.width-3, 1), ""), "\n")
-		if len(wrapped) > problemRows {
-			wrapped = wrapped[:problemRows]
-			wrapped[problemRows-1] = theme.Truncate(wrapped[problemRows-1]+" …", m.width-3)
-		}
-		lines := make([]string, len(wrapped))
-		for i, line := range wrapped {
-			lead := "  "
-			if i == 0 {
-				lead = theme.Red.Bold(true).Render("✗ ")
-			}
-			lines[i] = theme.Pad(" "+lead+theme.Red.Render(line), m.width)
-		}
-		return lines
-	}
+	left, width := m.column()
+	indent := strings.Repeat(" ", left)
 	var text string
 	switch {
 	case m.confirmDiscard:
-		text = m.hints("y", "discard", "esc", "keep editing")
+		text = m.hints(width, "y", "discard", "esc", "keep editing")
 	case m.confirmTrust != "":
-		text = m.hints("y", "trust & start", "n", "start without", "esc", "keep editing")
+		text = m.hints(width, "y", "trust & start", "n", "start without", "esc", "keep editing")
 	case m.dir.IsOpen():
-		text = m.hints(m.dir.Hints()...)
+		text = m.hints(width, m.dir.Hints()...)
+	case m.runner.open:
+		text = m.hints(width, "↑↓", "choose", "← →", "harness, model, effort", "⏎", "done", "^S", "start")
+	case m.find.field != fieldPrompt:
+		text = m.hints(width, "↑↓", "choose", "⏎", "take", "⇥", "take & next", "^S", "take & start", "esc", "back")
 	case len(m.menu()) > 0:
-		text = m.hints("↑↓", "choose", "⇥ ⏎", "pick", "esc", "close")
+		text = m.hints(width, "↑↓", "choose", "⇥ ⏎", "pick", "esc", "close")
 	default:
-		text = m.keyHints()
+		text = m.keyHints(width)
 	}
-	return []string{theme.Pad(" "+text, m.width)}
+	return []string{theme.Pad(indent+text, m.width)}
 }
 
-func (m Model) keyHints() string {
+func (m Model) keyHints(width int) string {
 	// Start leads, where a narrow layer won't cut it off.
 	pairs := []string{"^S", "start"}
 	switch {
 	case m.focus == fieldDir && m.dir.HasRecent():
-		pairs = append(pairs, "⏎", "browse", "← →", "recent")
+		pairs = append(pairs, "← →", "recent", "type", "find", "⏎", "browse")
 	case m.focus == fieldDir:
-		pairs = append(pairs, "⏎", "browse")
+		pairs = append(pairs, "type", "find", "⏎", "browse")
+	case m.focus == fieldRunner:
+		pairs = append(pairs, "← →", "recent", "type", "find", "⏎", "change")
 	case m.focus == fieldStart:
 		pairs = []string{"⏎", "start"}
 	case m.focus == fieldPrompt:
@@ -379,22 +904,33 @@ func (m Model) keyHints() string {
 		pairs = append(pairs, "← →", "change")
 	}
 	pairs = append(pairs, "^O", "start & show", "esc", "cancel", "⇥", "next")
-	return m.hints(pairs...)
+	return m.hints(width, pairs...)
 }
 
 // hints leaves out whole hints from the end that the footer has no room
 // for, rather than cut one off partway.
-func (m Model) hints(pairs ...string) string {
+func (m Model) hints(width int, pairs ...string) string {
 	out := ""
 	for i := 0; i+1 < len(pairs); i += 2 {
 		next := theme.Hint(pairs[i], pairs[i+1])
 		if out != "" {
 			next = "  " + next
 		}
-		if theme.Width(out+next) > m.width-2 {
+		if theme.Width(out+next) > width {
 			break
 		}
 		out += next
 	}
 	return out
+}
+
+func cutWords(text string, width int, seps string) string {
+	if theme.Width(text) <= width {
+		return text
+	}
+	cut := ansi.Truncate(text, max(width-1, 0), "")
+	if i := strings.LastIndexAny(cut, seps); i > len(cut)/2 {
+		cut = strings.TrimRight(cut[:i], seps)
+	}
+	return cut + "…"
 }

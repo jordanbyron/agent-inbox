@@ -40,7 +40,10 @@ snoozing closes an agent's tab, and waking or restoring brings it back.
 ## Keys
 
 `j` `k` move, `Enter` shows the agent, `n` starts a new one, `/` filters and
-`q` quits. In the new-agent form, type the prompt and press `Ctrl-S`.
+`q` quits. In the new-agent form, type the prompt and press `Ctrl-S`. Before
+that, `Tab` and `←` `→` pick a recent directory, and `Tab` and `←` `→` again a
+recent harness, model and effort; or type a few letters on either to find one,
+past picks first.
 [docs/keybindings.md](docs/keybindings.md) lists them all, the form's too, and
 says what the list's colors mean.
 
@@ -64,6 +67,8 @@ app     = "my-agent"        # the app its OSC 7501 status names
 start   = ["my-agent", "--", "{prompt}"]
 resume  = ["my-agent", "--resume", "{session_id}"]
 mention = "@{path}"
+default_model  = "big"      # what it starts on with no --model, for the form
+default_effort = "high"     # to name; claude and codex are read from their settings
 ```
 
 The new-agent form only lists harnesses whose `start` program is on `PATH`.

@@ -1,16 +1,16 @@
- ▌ New agent                                      
- ╭▶ Prompt ────────────────────────── ↑ 26 more ╮ 
- │ step 14: and then some more words and then   │ 
- │ some more words                              │ 
- │ done                                         │ 
- ╰──────────────────────────────────────────────╯ 
-   Directory    ~/code/app                        
-   Harness      claude                            
-   Name         Step 1: and then some more word…  
-   Rex session  work                              
-   Model        default                           
-   Effort       default                           
-   Permissions  default                           
-   Worktree     yes  on branch step-1-then-some-… 
-   [ Start ]  ^S                                  
- ^S start  ⏎ newline  ^V image  ^O start & show   
+  ▌ New agent                                     
+                                                  
+  ┃  some more words                   ↑ 21 more  
+  ┃  step 12: and then some more words and then   
+  ┃  some more words                              
+  ┃  step 13: and then some more words and then   
+  ┃  some more words                              
+  ┃  step 14: and then some more words and then   
+  ┃  some more words                              
+  ┃  done                                         
+                                                  
+  In ~/code/app,                                  
+  start ✳ claude default model · default effort   
+  as “Step 1: and then…” here,                    
+  on a new worktree.                [ Start ] ^S  
+  ^S start  ⏎ newline  ^V image  ^O start & show  
