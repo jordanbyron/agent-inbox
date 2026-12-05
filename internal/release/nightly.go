@@ -10,6 +10,9 @@ import (
 // NightlyLabel marks the open pull requests the nightly channel builds.
 const NightlyLabel = "nightly"
 
+// SignoffContext is the commit status bin/ci sets on a pushed head it passed.
+const SignoffContext = "signoff"
+
 // NightlyBranch is rebuilt from main and the labeled pull requests on every run, and force-pushed.
 const NightlyBranch = "next"
 
@@ -18,6 +21,21 @@ type Candidate struct {
 	Number int
 	Title  string
 	Branch string
+	Author string
+	// Head is the commit the pull request pointed at when it was listed,
+	// and the only one the nightly merges.
+	Head string
+	// SignedOff is whether Head has the green signoff status, which takes
+	// write access to set. The label alone says nothing about a commit
+	// pushed after it.
+	SignedOff bool
+}
+
+func (c Candidate) shortHead() string {
+	if len(c.Head) > 7 {
+		return c.Head[:7]
+	}
+	return c.Head
 }
 
 // Candidates lists the open pull requests labeled for nightly, lowest number first.
@@ -30,7 +48,7 @@ type Workspace interface {
 	// LatestTag is the newest stable vX.Y.Z tag, or "" before the first release.
 	LatestTag() (string, error)
 	Head() (string, error)
-	// Merge merges the candidate's head with a merge commit. On a conflict it aborts
+	// Merge merges the candidate's Head with a merge commit. On a conflict it aborts
 	// the merge and returns the conflicting files.
 	Merge(c Candidate) (conflicts []string, err error)
 	Reset(commit string) error
@@ -73,10 +91,11 @@ type build struct {
 
 // Nightly rebuilds the nightly branch and moves the nightly formula to it, or with dryRun says what it would do.
 func Nightly(env NightlyEnv, out io.Writer, dryRun bool) error {
-	candidates, err := env.Candidates.Labeled()
+	labeled, err := env.Candidates.Labeled()
 	if err != nil {
 		return err
 	}
+	candidates, unsigned := signedOff(labeled)
 	base, err := env.Workspace.Head()
 	if err != nil {
 		return err
@@ -115,6 +134,7 @@ func Nightly(env NightlyEnv, out io.Writer, dryRun bool) error {
 			}
 		}
 	}
+	b.skipped = append(unsigned, b.skipped...)
 	if unchanged {
 		w := &reportWriter{w: out}
 		w.build(b)
@@ -132,6 +152,19 @@ func Nightly(env NightlyEnv, out io.Writer, dryRun bool) error {
 	}
 	version := NightlyVersion(tag, env.Now(), commit)
 	return publishNightly(env, out, b, commit, version, dryRun)
+}
+
+// signedOff splits the labeled pull requests into the ones whose head is
+// signed off and the rest, which no nightly merges or runs.
+func signedOff(labeled []Candidate) (signed []Candidate, unsigned []Skipped) {
+	for _, c := range labeled {
+		if c.SignedOff {
+			signed = append(signed, c)
+			continue
+		}
+		unsigned = append(unsigned, Skipped{c, "no signoff on " + c.shortHead()})
+	}
+	return signed, unsigned
 }
 
 func treeOf(ws Workspace, commit string) (string, error) {
@@ -274,7 +307,7 @@ func (r *reportWriter) build(b build) {
 		if i > 0 {
 			label = "         "
 		}
-		r.printf("%s#%d %s (%s)\n", label, c.Number, c.Title, c.Branch)
+		r.printf("%s#%d %s (%s) by %s at %s\n", label, c.Number, c.Title, c.Branch, c.Author, c.shortHead())
 	}
 	for _, s := range b.skipped {
 		r.printf("skipped: #%d %s (%s): %s\n", s.Number, s.Title, s.Branch, s.Reason)
