@@ -82,6 +82,20 @@ func keg(t *testing.T, name, version string) (prefix, link string) {
 	return prefix, link
 }
 
+func TestName(t *testing.T) {
+	cases := []struct{ version, name string }{
+		{"v0.14.0-nightly.20261206.0331.0a1b2c3", "nightly Dec 6 03:31"},
+		{"v0.14.0-nightly.20261231.2359.0a1b2c3", "nightly Dec 31 23:59"},
+		{"v0.14.0-nightly.20261399.9999.0a1b2c3", "v0.14.0-nightly.20261399.9999.0a1b2c3"},
+		{"v0.14.0", "v0.14.0"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.version, func(t *testing.T) {
+			require.Equal(t, tc.name, upgrade.Name(tc.version))
+		})
+	}
+}
+
 func TestTapLatest(t *testing.T) {
 	formula := func(body string) string {
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
