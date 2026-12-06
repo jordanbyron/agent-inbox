@@ -149,7 +149,6 @@ func TestStatus(t *testing.T) {
 
 	records, err := client.Status(t.Context(), testSession, testBlock)
 	require.NoError(t, err)
-	forty := 40
 	require.Equal(t, []rex.StatusRecord{
 		{
 			State:        "blocked",
@@ -157,27 +156,17 @@ func TestStatus(t *testing.T) {
 			App:          "claude-code",
 			EffectiveApp: "claude-code",
 			Msg:          "approve Bash: ls",
-			UpdatedAt:    parseTime(t, "2026-11-23T20:49:23.446887-05:00"),
 		},
 		{
 			ID:           "task1",
 			State:        "working",
 			EffectiveApp: "claude-code",
 			Title:        "Run tests",
-			Progress:     &forty,
-			UpdatedAt:    parseTime(t, "2026-11-23T20:49:23.4469-05:00"),
 		},
 	}, records)
 	require.Equal(t, []string{
 		"api call -s " + testSession + ` block.method {"block_id":"` + testBlock + `","method":"program_status"}`,
 	}, calls())
-}
-
-func parseTime(t *testing.T, value string) time.Time {
-	t.Helper()
-	parsed, err := time.Parse(time.RFC3339Nano, value)
-	require.NoError(t, err)
-	return parsed
 }
 
 func TestDir(t *testing.T) {
