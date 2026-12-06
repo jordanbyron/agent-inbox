@@ -39,6 +39,23 @@ func TestCreateFromOriginsDefaultBranch(t *testing.T) {
 	}
 }
 
+func TestBranchName(t *testing.T) {
+	cases := []struct {
+		name     string
+		template string
+		want     string
+	}{
+		{name: "the name alone", template: "{name}", want: "fix-login"},
+		{name: "a prefix", template: "agents/{name}", want: "agents/fix-login"},
+		{name: "no placeholder", template: "main-work", want: "main-work"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			require.Equal(t, c.want, worktree.BranchName(c.template, "fix-login"))
+		})
+	}
+}
+
 func TestCreateFromHead(t *testing.T) {
 	repo := cloneWithUnpushedCommit(t)
 	cfg := defaults()

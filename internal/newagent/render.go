@@ -823,7 +823,7 @@ func (m Model) drawerColumns(named bool) ([]drawerColumn, int) {
 // branch is the branch a worktree would be made on, as worktree.Create
 // names it, short of the -2 it adds when the name is taken.
 func (m Model) branch() string {
-	return strings.ReplaceAll(cmp.Or(m.opts.WorktreeBranch, "{name}"), "{name}", worktree.Slug(m.nameShown()))
+	return worktree.BranchName(cmp.Or(m.opts.WorktreeBranch, "{name}"), worktree.Slug(m.nameShown()))
 }
 
 // choiceRow scrolls a row too long for width to the pick.
