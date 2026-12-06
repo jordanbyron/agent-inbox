@@ -433,7 +433,7 @@ func (m Model) nameShown() string {
 	if name := strings.TrimSpace(m.name.String()); name != "" {
 		return name
 	}
-	return worktree.NameFromPrompt(m.prompt.Expand(m.mention))
+	return worktree.NameFromPrompt(m.prompt.Expand(m.harness().MentionFile))
 }
 
 func (m Model) sessionWords(short bool, words func(string), token func(fieldKey, string, bool)) {
@@ -682,7 +682,7 @@ func (m Model) drawerValue(key fieldKey, width int) string {
 	switch key {
 	case fieldName:
 		if m.name.Empty() {
-			hint := theme.Dim(theme.Truncate(worktree.NameFromPrompt(m.prompt.Expand(m.mention)), width-1))
+			hint := theme.Dim(theme.Truncate(worktree.NameFromPrompt(m.prompt.Expand(m.harness().MentionFile)), width-1))
 			return m.cursor().Cursor(" ") + hint
 		}
 		return m.name.Row(width, m.cursor())
