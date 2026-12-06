@@ -135,12 +135,8 @@ func TestGitWorkspace(t *testing.T) {
 	}
 	require.Equal(t, "3", git(t, ws.Dir(), "rev-list", "--count", "--merges", "origin/main..HEAD"))
 
-	tree, err := ws.Tree(head)
-	require.NoError(t, err)
-	require.Equal(t, git(t, ws.Dir(), "rev-parse", "HEAD^{tree}"), tree)
-	unknown, err := ws.Tree(strings.Repeat("0", 40))
-	require.NoError(t, err)
-	require.Empty(t, unknown)
+	require.Equal(t, git(t, ws.Dir(), "rev-parse", "HEAD^{tree}"), ws.Tree(head))
+	require.Empty(t, ws.Tree(strings.Repeat("0", 40)))
 
 	require.NoError(t, ws.Push(head))
 	require.Equal(t, head, git(t, origin, "rev-parse", "refs/heads/next"))

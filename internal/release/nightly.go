@@ -53,7 +53,7 @@ type Workspace interface {
 	Merge(c Candidate) (conflicts []string, err error)
 	Reset(commit string) error
 	// Tree is the commit's tree, or "" when the commit isn't known here.
-	Tree(commit string) (string, error)
+	Tree(commit string) string
 	Push(commit string) error
 }
 
@@ -105,10 +105,7 @@ func Nightly(env NightlyEnv, out io.Writer, dryRun bool) error {
 	if err != nil {
 		return err
 	}
-	publishedTree, err := treeOf(env.Workspace, PublishedCommit(published))
-	if err != nil {
-		return err
-	}
+	publishedTree := treeOf(env.Workspace, PublishedCommit(published))
 
 	b, err := mergeAll(env.Workspace, base, candidates, nil)
 	if err != nil {
@@ -168,9 +165,9 @@ func signedOff(labeled []Candidate) (signed []Candidate, unsigned []Skipped) {
 	return signed, unsigned
 }
 
-func treeOf(ws Workspace, commit string) (string, error) {
+func treeOf(ws Workspace, commit string) string {
 	if commit == "" {
-		return "", nil
+		return ""
 	}
 	return ws.Tree(commit)
 }
@@ -183,8 +180,7 @@ func sameTree(ws Workspace, publishedTree string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	tree, err := ws.Tree(head)
-	return tree == publishedTree, err
+	return ws.Tree(head) == publishedTree, nil
 }
 
 func mergeAll(ws Workspace, base string, candidates []Candidate, checkEach Checker) (build, error) {

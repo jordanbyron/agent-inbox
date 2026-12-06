@@ -60,12 +60,12 @@ func (w *fakeWorkspace) Reset(commit string) error {
 	return nil
 }
 
-func (w *fakeWorkspace) Tree(commit string) (string, error) {
+func (w *fakeWorkspace) Tree(commit string) string {
 	prs, ok := w.commits[commit]
 	if !ok {
-		return "", nil
+		return ""
 	}
-	return "tree of " + mainPlus(prs), nil
+	return "tree of " + mainPlus(prs)
 }
 
 func (w *fakeWorkspace) Push(commit string) error {
