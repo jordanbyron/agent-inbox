@@ -99,9 +99,9 @@ func (w *GitWorkspace) Reset(commit string) error {
 }
 
 // Tree is the commit's tree, or "" when the commit isn't known here.
-func (w *GitWorkspace) Tree(commit string) (string, error) {
+func (w *GitWorkspace) Tree(commit string) string {
 	tree, _ := w.git("rev-parse", "--verify", "--quiet", commit+"^{tree}")
-	return tree, nil
+	return tree
 }
 
 // Push force-pushes commit as origin's nightly branch.
