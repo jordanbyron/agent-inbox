@@ -84,3 +84,19 @@ func TestFindPane(t *testing.T) {
 		})
 	}
 }
+
+func TestPaneSession(t *testing.T) {
+	cases := []struct {
+		name string
+		pane rex.Pane
+		want string
+	}{
+		{name: "with a session", pane: rex.Pane{SessionID: "s1", BlockID: "b1"}, want: "s1"},
+		{name: "a block without a session", pane: rex.Pane{BlockID: "b1"}, want: "b1"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, tc.pane.Session())
+		})
+	}
+}
