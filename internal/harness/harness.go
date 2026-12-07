@@ -115,6 +115,20 @@ func (r Harness) ResumeArgs(v Values) []string {
 	return render(r.Resume, v)
 }
 
+// MentionFile writes path the way a prompt to this harness mentions a
+// file. Claude Code reads an @ mention up to a space unless the space is
+// escaped.
+func (r Harness) MentionFile(path string) string {
+	format := r.Mention
+	if format == "" {
+		format = "{path}"
+	}
+	if strings.HasPrefix(format, "@") {
+		path = strings.ReplaceAll(path, " ", `\ `)
+	}
+	return strings.ReplaceAll(format, "{path}", path)
+}
+
 // TakesSessionID reports whether Start passes a session id, which the
 // caller then makes with NewSessionID.
 func (r Harness) TakesSessionID() bool {

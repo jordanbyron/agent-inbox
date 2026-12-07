@@ -400,22 +400,9 @@ func isDir(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// mention writes a file the way the chosen harness mentions one. Claude
-// Code reads an @ mention up to a space unless the space is escaped.
-func (m Model) mention(path string) string {
-	format := m.harness().Mention
-	if format == "" {
-		format = "{path}"
-	}
-	if strings.HasPrefix(format, "@") {
-		path = strings.ReplaceAll(path, " ", `\ `)
-	}
-	return strings.ReplaceAll(format, "{path}", path)
-}
-
 func (m *Model) submit(showTab bool) tea.Cmd {
 	r := Result{
-		Prompt:      strings.TrimSpace(m.prompt.Expand(m.mention)),
+		Prompt:      strings.TrimSpace(m.prompt.Expand(m.harness().MentionFile)),
 		Harness:     m.harness().Name,
 		Name:        strings.TrimSpace(m.name.String()),
 		Dir:         m.dir.Dir(),

@@ -320,3 +320,22 @@ func TestNewSessionID(t *testing.T) {
 	require.Regexp(t, uuid, a)
 	require.NotEqual(t, a, b)
 }
+
+func TestMentionFile(t *testing.T) {
+	cases := []struct {
+		name    string
+		mention string
+		path    string
+		want    string
+	}{
+		{name: "writes the bare path when the harness has no format", mention: "", path: "/a b/c.go", want: "/a b/c.go"},
+		{name: "leaves a space in a plain path mention", mention: "{path}", path: "/a b/c.go", want: "/a b/c.go"},
+		{name: "escapes a space in an @ mention", mention: "@{path}", path: "/a b/c.go", want: `@/a\ b/c.go`},
+		{name: "writes an @ mention without spaces as is", mention: "@{path}", path: "/a/c.go", want: "@/a/c.go"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, harness.Harness{Mention: tc.mention}.MentionFile(tc.path))
+		})
+	}
+}
