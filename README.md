@@ -27,7 +27,7 @@ For the nightly build of main plus the pull requests being tried out,
 agent-inbox                 the list
 agent-inbox --modal         the list, closes on Esc or when you pick an agent
 agent-inbox new             the new-agent form, or flags for scripts
-agent-inbox open|snooze|wake|pin|settle|restore|alias|link|delete [AGENT]
+agent-inbox open|snooze|wake|pin|settle|restore|alias|link|pr|delete [AGENT]
 agent-inbox ls --json       the rows, for other tools
 agent-inbox reap [--dry-run]
 agent-inbox lua             Rex actions to paste into init.lua

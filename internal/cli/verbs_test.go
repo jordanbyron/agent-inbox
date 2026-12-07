@@ -204,6 +204,34 @@ func TestOpen(t *testing.T) {
 	require.ErrorContains(t, err, `no agent "nope"`)
 }
 
+func TestPullRequest(t *testing.T) {
+	f := newFixture(t)
+	f.must(t, "new", "--prompt", "hi", "--cwd", t.TempDir(), "--session", "work")
+	block := f.windows(t)[0].Blocks[0].ID
+	id := strings.TrimPrefix(f.windows(t)[0].Blocks[0].Label, rex.AgentLabelPrefix)
+
+	_, err := f.run(t, "pr", id)
+	require.ErrorContains(t, err, "Hi has no pull request")
+
+	require.NoError(t, f.store.Update(func(st *state.State) error {
+		st.PullRequests[id] = []state.PullRequest{
+			{URL: "https://github.com/o/r/pull/4", Number: 4, Title: "Fix login", Source: state.SourceBranch},
+		}
+		return nil
+	}))
+	require.Equal(t, "https://github.com/o/r/pull/4\tFix login", f.must(t, "pr", "--block", block, "--list"))
+	require.Equal(t, "opening https://github.com/o/r/pull/4", f.must(t, "pr", "--block", block))
+
+	require.NoError(t, f.store.Update(func(st *state.State) error {
+		st.PullRequests[id] = append(st.PullRequests[id], state.PullRequest{URL: "https://github.com/o/s/pull/5", Number: 5, Source: state.SourceCapture})
+		return nil
+	}))
+	require.Equal(t, "https://github.com/o/r/pull/4\tFix login\nhttps://github.com/o/s/pull/5", f.must(t, "pr", id, "--list"))
+	_, err = f.run(t, "pr", id)
+	require.ErrorContains(t, err, "Hi has 2 pull requests")
+	require.Equal(t, "opening https://github.com/o/s/pull/5", f.must(t, "pr", id, "--url", "https://github.com/o/s/pull/5"))
+}
+
 func TestNewStartsInThePanesSession(t *testing.T) {
 	f := newFixture(t)
 	f.env["REX_SESSION"], f.env["REX_BLOCK"] = f.session, "block:elsewhere"
