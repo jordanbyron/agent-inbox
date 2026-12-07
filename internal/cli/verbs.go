@@ -39,6 +39,7 @@ func verbCommands(open inboxOpener) []*cobra.Command {
 		newRestoreCommand(open),
 		newAliasCommand(open),
 		newLinkCommand(open),
+		newPullRequestCommand(open),
 		newDeleteCommand(open),
 	}
 }
@@ -361,6 +362,37 @@ func newLinkCommand(open inboxOpener) *cobra.Command {
 			return "linked " + a.Name + " to " + url, err
 		},
 	})
+}
+
+func newPullRequestCommand(open inboxOpener) *cobra.Command {
+	var list bool
+	var url string
+	cmd := verbCommand(open, verbSpec{
+		use:   "pr [AGENT]",
+		short: "Open an agent's pull request in the browser",
+		run: func(ctx context.Context, inbox *verbs.Inbox, t verbs.Target, _ string) (string, error) {
+			if list {
+				_, prs, err := inbox.PullRequests(ctx, t)
+				return pullRequestLines(prs), err
+			}
+			pr, err := inbox.OpenAgentPullRequest(ctx, t, url)
+			return "opening " + pr.URL, err
+		},
+	})
+	cmd.Flags().BoolVar(&list, "list", false, "print its pull requests, a link and a title to a line, instead of opening one")
+	cmd.Flags().StringVar(&url, "url", "", "which of its pull requests to open, needed when it has several")
+	cmd.MarkFlagsMutuallyExclusive("list", "url")
+	return cmd
+}
+
+// pullRequestLines is what the Lua snippet reads: a tab between link and
+// title, since a title can hold anything but a newline.
+func pullRequestLines(prs []state.PullRequest) string {
+	lines := make([]string, len(prs))
+	for i, pr := range prs {
+		lines[i] = pr.URL + "\t" + pr.Title
+	}
+	return strings.Join(lines, "\n")
 }
 
 func newDeleteCommand(open inboxOpener) *cobra.Command {
