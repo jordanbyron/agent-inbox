@@ -46,9 +46,7 @@ func backgroundFrom(msg tea.BackgroundColorMsg) background {
 }
 
 // The fade blends a hue into the terminal's own background, so it reads as
-// a tint on a light theme as on a dark one. Bubble Tea brings the blend
-// down to 256 colors, or drops it under NO_COLOR, where the gutter bar
-// alone marks the row.
+// a tint on a light theme as on a dark one.
 var (
 	fadeRed   = rgb{0xe0, 0x6c, 0x75}
 	fadeGreen = rgb{0x98, 0xc3, 0x79}
