@@ -342,13 +342,6 @@ func TestSectionWorkingFold(t *testing.T) {
 			want:        triage.SectionActive,
 		},
 		{
-			name:        "an agent whose tab closed mid-work is no longer Working",
-			agent:       triage.Agent{Status: triage.StatusWorking},
-			entry:       working,
-			foldWorking: true,
-			want:        triage.SectionActive,
-		},
-		{
 			name:        "a pinned working agent stays Pinned",
 			agent:       triage.Agent{Status: triage.StatusWorking, HasBlock: true},
 			entry:       triage.Entry{PinnedAt: unixtime.At(now)},

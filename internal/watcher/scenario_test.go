@@ -384,7 +384,8 @@ func TestFamilyWithBlockedChild(t *testing.T) {
 	require.NoError(t, tw.rex.ExitBlock(work, rootBlock))
 	tw.waitSnapshot(func(s snapshot.Snapshot) bool {
 		rows := section(s, active)
-		return len(rows) == 2 && rows[0].Key == "a1" && rows[0].Closed && rows[1].Closed
+		return len(rows) == 2 && rows[0].Key == "a1" && rows[0].Closed && rows[1].Closed &&
+			rows[0].Status == triage.StatusIdle
 	})
 	require.True(t, tw.state().Entries["a1"].SettledAt.IsZero())
 }

@@ -37,7 +37,7 @@ func (r Row) Section(now time.Time, foldWorking bool) Section {
 		return SectionSettled
 	case (r.Agent.NeedsYou() || r.PRNeedsYou()) && !r.Entry.Acknowledged():
 		return SectionNeedsYou
-	case foldWorking && r.Agent.HasBlock && r.Agent.Status == StatusWorking && !r.Agent.WaitingOnWork:
+	case foldWorking && r.Agent.Status == StatusWorking && !r.Agent.WaitingOnWork:
 		return SectionWorking
 	default:
 		return SectionActive
