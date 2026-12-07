@@ -40,8 +40,9 @@ type Harness struct {
 	// Sessions learns the session id of a harness that cannot be given one
 	// at start. It is nil for a harness from the config file.
 	Sessions SessionFinder `toml:"-"`
-	// Titles reads the title the harness gives a conversation. It is nil
-	// for a harness from the config file.
+	// Titles reads the title the harness gives a conversation. A harness
+	// from the config file gets the one of the built-in that reports the
+	// same app, and none when no built-in does.
 	Titles TitleFinder `toml:"-"`
 	// Trust lists the folders the harness starts in without asking. It is
 	// nil for a harness with no trust prompt and for one from the config file.
@@ -251,11 +252,17 @@ type Set []Harness
 // rest follow in name order.
 func WithBuiltins(configured map[string]Harness) (Set, error) {
 	set := Builtins()
+	builtins := Builtins()
 	for _, name := range slices.Sorted(maps.Keys(configured)) {
 		r := configured[name]
 		r.Name = name
 		if err := r.check(); err != nil {
 			return nil, err
+		}
+		// Reporting a built-in's app means running that program, perhaps
+		// behind a wrapper, so its transcripts hold the conversation's title.
+		if b, ok := builtins.ForApp(r.App); ok {
+			r.Titles = b.Titles
 		}
 		if i := set.index(name); i >= 0 {
 			set[i] = r

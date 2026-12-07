@@ -263,6 +263,31 @@ func TestForApp(t *testing.T) {
 	require.Equal(t, []string{"my-claude"}, claude.Start)
 }
 
+func TestWithBuiltinsGivesTitlesByApp(t *testing.T) {
+	set, err := harness.WithBuiltins(map[string]harness.Harness{
+		"guided": {App: "claude-code", Start: []string{"guided", "{session_id}"}, Resume: []string{"guided"}},
+		"claude": {App: "claude-code", Start: []string{"my-claude"}, Resume: []string{"my-claude"}},
+		"aider":  {App: "aider", Start: []string{"aider"}, Resume: []string{"aider"}},
+	})
+	require.NoError(t, err)
+	cases := []struct {
+		name string
+		want harness.TitleFinder
+	}{
+		{name: "guided", want: harness.ClaudeTitles{}},
+		{name: "claude", want: harness.ClaudeTitles{}},
+		{name: "aider", want: nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r, ok := set.Named(c.name)
+
+			require.True(t, ok)
+			require.Equal(t, c.want, r.Titles)
+		})
+	}
+}
+
 func TestWithBuiltinsChecksPlaceholders(t *testing.T) {
 	cases := []struct {
 		name    string
