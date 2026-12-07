@@ -279,7 +279,7 @@ func TestInstall(t *testing.T) {
 func TestInstallReplacesEverySnippetEverPrinted(t *testing.T) {
 	snippets, err := filepath.Glob(filepath.Join("testdata", "pasted", "*.lua"))
 	require.NoError(t, err)
-	require.Len(t, snippets, 8)
+	require.Len(t, snippets, 9)
 	for _, path := range snippets {
 		commit := strings.TrimSuffix(filepath.Base(path), ".lua")
 		t.Run(commit, func(t *testing.T) {
