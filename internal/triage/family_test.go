@@ -14,7 +14,7 @@ func TestFamilySection(t *testing.T) {
 	workingRow := triage.Row{Agent: triage.Agent{Status: triage.StatusWorking, HasBlock: true}}
 	activeRow := triage.Row{Agent: triage.Agent{Status: triage.StatusDone, HasBlock: true}}
 	needsYouRow := triage.Row{Agent: triage.Agent{Status: triage.StatusBlocked, HasBlock: true}}
-	settledRow := triage.Row{Agent: triage.Agent{Status: triage.StatusDone}}
+	settledRow := triage.Row{Agent: triage.Agent{Status: triage.StatusDone}, Entry: triage.Entry{SettledAt: unixtime.At(now)}}
 	snoozedRow := triage.Row{
 		Agent: triage.Agent{Status: triage.StatusWorking, HasBlock: true},
 		Entry: triage.Entry{Snooze: triage.SnoozeFor(now.Add(time.Hour))},
@@ -26,6 +26,7 @@ func TestFamilySection(t *testing.T) {
 	failing := []triage.PullRequest{{URL: "https://github.com/o/r/pull/7", Known: true, Health: triage.HealthFailing}}
 	failingChildRow := triage.Row{Agent: triage.Agent{Status: triage.StatusIdle, HasBlock: true, Began: began, PullRequests: failing}}
 	failingFoundRow := triage.Row{Agent: triage.Agent{Status: triage.StatusIdle, HasBlock: true, PullRequests: failing}}
+	closedRow := triage.Row{Agent: triage.Agent{Status: triage.StatusBlocked, Began: began, PullRequests: failing}}
 
 	cases := []struct {
 		name        string
@@ -90,6 +91,12 @@ func TestFamilySection(t *testing.T) {
 		{
 			name:        "a settled child counts for nothing",
 			family:      triage.Family{Root: workingRow, Children: []triage.Row{settledRow}},
+			foldWorking: true,
+			want:        triage.SectionWorking,
+		},
+		{
+			name:        "a closed child counts for nothing, whatever it last said",
+			family:      triage.Family{Root: workingRow, Children: []triage.Row{closedRow}},
 			foldWorking: true,
 			want:        triage.SectionWorking,
 		},

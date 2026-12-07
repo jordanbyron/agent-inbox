@@ -243,7 +243,7 @@ func TestAnAdoptedSubAgentOutlivesTheAgentOnItsOwn(t *testing.T) {
 
 	require.NoError(t, tw.rex.CloseBlock(t.Context(), work, block))
 
-	tw.waitSection("a1", settled)
+	tw.waitRow("a1", func(r snapshot.Row) bool { return r.Closed })
 	row := tw.waitSection(sub, needsYou)
 	require.Empty(t, row.Parent)
 	require.Equal(t, map[string]string{sub: ""}, tw.state().Adopted)
@@ -423,7 +423,7 @@ func restoredAgent(t *testing.T) (tw *testWatcher, app, work, editor, old string
 // can read the restore before it hears of the tab.
 func TestARestoreOutlivesTheCloseBeforeIt(t *testing.T) {
 	tw, app, work, editor, old := restoredAgent(t)
-	require.NoError(t, tw.rex.ExitBlock(work, old))
+	require.NoError(t, tw.rex.ExitBlock(work, old, 0))
 	tw.rex.GoAway()
 	_, restored := tw.tab(work, "agent-inbox:a1")
 	tw.waitLog("reconnecting")
@@ -440,13 +440,35 @@ func TestARestoreOutlivesTheCloseBeforeIt(t *testing.T) {
 	require.Empty(t, tw.rex.ClosedWindows(), "the restore holds until a new pull request resolves")
 }
 
-func TestARestoredAgentWhoseTabClosesSettles(t *testing.T) {
-	tw, _, work, _, old := restoredAgent(t)
-	require.NoError(t, tw.rex.ExitBlock(work, old))
-	tw.waitRow("a1", func(r snapshot.Row) bool { return r.RexBlock == "" })
-
+// Auto-settle settles every member, a child whose tab closed earlier too,
+// so the family can be reaped.
+func TestAutoSettleSettlesAChildWhoseTabClosedEarlier(t *testing.T) {
+	tw := newTestWatcher(t)
+	work := tw.rex.AddSession("work")
+	editor, _ := tw.tab(work, "")
+	tab, block := tw.tab(work, "agent-inbox:a1")
+	app := tw.rex.AddApp("Rex", work)
+	require.NoError(t, tw.rex.SetStatus(work, block, idle))
+	tw.gh.set(912, ghPR{state: "MERGED", closedAt: t0}, "")
+	tw.edit(func(st *state.State) {
+		st.Records["a1"] = launched(work, "/r/app")
+		st.PullRequests["a1"] = []state.PullRequest{{URL: prURL(912), Number: 912, Source: state.SourceCapture}}
+		child := launched(work, "/r/app")
+		child.Name, child.Parent = "review", "a1"
+		st.Records["a2"] = child
+		st.Entries["a2"] = triage.Entry{LastStatus: triage.StatusDone}
+	})
+	tw.start()
+	require.NoError(t, tw.rex.Display(app, work, editor))
+	tw.waitLog(heardApp)
 	tw.clock.Advance(time.Second)
-	require.Eventually(t, func() bool { return !tw.state().Entries["a1"].SettledAt.IsZero() }, waitFor, time.Millisecond)
+
+	tw.waitSection("a1", settled)
+	require.Equal(t, []string{tab}, tw.rex.ClosedWindows())
+	require.Eventually(t, func() bool {
+		st := tw.state()
+		return !st.Entries["a1"].SettledAt.IsZero() && !st.Entries["a2"].SettledAt.IsZero()
+	}, waitFor, time.Millisecond)
 }
 
 func TestAutoSettleHoldsForARestoredChild(t *testing.T) {

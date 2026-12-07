@@ -80,7 +80,10 @@ agent-inbox watch           the watcher; other commands start it for you
 ```
 
 A verb with no agent acts on the agent in the current Rex block. Settling or
-snoozing closes an agent's tab, and waking or restoring brings it back.
+snoozing closes an agent's tab, and waking or restoring brings it back. Only
+a settle moves an agent to Settled: one whose tab closes any other way, by
+hand or with its Rex session, stays where it was, marked closed, until you
+open it again or settle it.
 
 ## Keys
 

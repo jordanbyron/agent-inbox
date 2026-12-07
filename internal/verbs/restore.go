@@ -34,8 +34,8 @@ func (in *Inbox) Restore(ctx context.Context, t Target) (Agent, error) {
 	return in.restore(ctx, target)
 }
 
-// Open shows the target's own tab, restoring it first when it is a settled
-// launched agent. A Rex app's refusal comes back as Rex worded it.
+// Open shows the target's own tab, restoring it first when it is a launched
+// agent with no tab. A Rex app's refusal comes back as Rex worded it.
 func (in *Inbox) Open(ctx context.Context, t Target) (Agent, error) {
 	st, target, err := in.target(ctx, t)
 	if err != nil {

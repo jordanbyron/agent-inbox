@@ -9,14 +9,15 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/state"
 )
 
-// closing is a family whose tabs the watcher closes, to settle it or shelve
-// it: the blocks of its live members, and why.
+// closing is a family whose tabs the watcher closes, and why: the blocks of
+// its live members, and the launched members that meet fate once seen
+// closed.
 type closing struct {
 	root   string
 	blocks []string
-	// shelved are the agents to shelve rather than settle once closed.
-	shelved []string
-	reason  string
+	keys   []string
+	fate   fate
+	reason string
 }
 
 // toAutoSettle returns every family whose work has landed. Only a launched
@@ -35,10 +36,11 @@ func toAutoSettle(agents []sighting, st *state.State, now time.Time) []closing {
 		}
 		shown := false
 		var prs []state.PullRequest
-		var blocks []string
+		var blocks, keys []string
 		for _, a := range members {
 			if a.launched {
 				prs = append(prs, st.EffectivePullRequests(a.key)...)
+				keys = append(keys, a.key)
 			}
 			if a.live() {
 				blocks = append(blocks, a.block.id)
@@ -49,7 +51,7 @@ func toAutoSettle(agents []sighting, st *state.State, now time.Time) []closing {
 		if !tf.ShouldAutoSettle(now, shown) {
 			continue
 		}
-		out = append(out, closing{root: root.key, blocks: blocks, reason: "its pull requests resolved: " + resolved(prs)})
+		out = append(out, closing{root: root.key, blocks: blocks, keys: keys, fate: fateSettle, reason: "its pull requests resolved: " + resolved(prs)})
 	}
 	return out
 }

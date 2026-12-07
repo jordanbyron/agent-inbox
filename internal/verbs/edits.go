@@ -45,7 +45,7 @@ func (in *Inbox) Snooze(ctx context.Context, t Target, s triage.Snooze) (Agent, 
 
 // Wake ends the family's snooze, reopening its tab if the snooze closed
 // it. On a launched agent with no block that the snooze didn't close, a
-// settled row or a closed child, it restores that agent instead, as u does
+// settled row or a closed one, it restores that agent instead, as u does
 // in the list; restored says which happened.
 func (in *Inbox) Wake(ctx context.Context, t Target) (a Agent, restored bool, err error) {
 	st, target, err := in.target(ctx, t)

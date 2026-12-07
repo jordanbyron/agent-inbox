@@ -495,12 +495,13 @@ func (m *Model) perform(a action) tea.Cmd {
 	return nil
 }
 
-// wakeTarget is the row u means: the cursor's when it is snoozed or
-// settled, and otherwise the one settled or snoozed last, while it still is.
+// wakeTarget is the row u means: the cursor's when it is snoozed, settled
+// or closed, and otherwise the one settled or snoozed last, while it still
+// is.
 func (m *Model) wakeTarget(key string) string {
 	asleep := func(key string) bool {
-		section, ok := sectionOf(m.snap, rowStop(key))
-		return ok && (section == triage.SectionSnoozed || section == triage.SectionSettled)
+		row, section, ok := rowOf(m.snap, key)
+		return ok && (row.Closed || section == triage.SectionSnoozed || section == triage.SectionSettled)
 	}
 	if asleep(key) || m.lastLeft == "" || !asleep(m.lastLeft) {
 		return key

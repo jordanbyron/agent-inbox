@@ -49,10 +49,11 @@ func TestSnoozeShelvesTheFamilyUntilItWakes(t *testing.T) {
 	require.Equal(t, []string{"a1", "a2"}, asked)
 	tw.status(work, blocks["a1"], idle)
 	tw.status(work, blocks["a2"], idle)
-	tw.waitSection("a1", active)
-	st := tw.state()
-	require.False(t, st.Entries["a1"].Shelved())
-	require.True(t, st.Entries["a1"].Snooze.IsZero())
+	tw.waitRow("a1", func(r snapshot.Row) bool { return r.RexBlock == blocks["a1"] && !r.Closed })
+	require.Eventually(t, func() bool {
+		e := tw.state().Entries["a1"]
+		return !e.Shelved() && e.Snooze.IsZero()
+	}, waitFor, time.Millisecond)
 }
 
 // Closing a tab ends the agent in it, so the tab stays open while the agent
@@ -138,6 +139,25 @@ func TestSnoozeNeverShelvesFoundAgent(t *testing.T) {
 	tw.waitSection(block, snoozed)
 	tw.heartbeat()
 	require.Empty(t, tw.rex.ClosedWindows(), "nothing could reopen a found agent's tab")
+}
+
+func TestATabClosedByHandWhileSnoozedIsShelved(t *testing.T) {
+	tw := newTestWatcher(t)
+	work := tw.rex.AddSession("work")
+	tab, block := tw.tab(work, "agent-inbox:a1")
+	app := tw.rex.AddApp("Rex", work)
+	tw.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
+	tw.start()
+	require.NoError(t, tw.rex.Display(app, work, tab))
+	tw.waitLog(heardApp)
+	tw.status(work, block, idle)
+	tw.waitSection("a1", active)
+	tw.entry("a1", func(e *triage.Entry) { e.SetSnooze(triage.SnoozeForWoken()) })
+	tw.waitSection("a1", snoozed)
+
+	require.NoError(t, tw.rex.ExitBlock(work, block, 0))
+	require.Eventually(t, func() bool { return tw.state().Entries["a1"].Shelved() }, waitFor, time.Millisecond)
+	require.True(t, tw.state().Entries["a1"].SettledAt.IsZero())
 }
 
 // A wake that lands while the watcher closes the tab for the snooze it

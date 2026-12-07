@@ -23,7 +23,7 @@ func rows(agents []sighting, st *state.State, now time.Time, foldWorking bool) m
 			row := snapshotRow(a, triaged[i], st.Name(a.key), st.EffectivePullRequests(a.key))
 			row.CanSnoozePR = canSnoozePR
 			row.Parent = st.Parent(a.key)
-			row.Closed = i > 0 && !a.live() && fam.root.live()
+			row.Closed = !a.live() && section != triage.SectionSettled
 			out[section] = append(out[section], row)
 		}
 	}

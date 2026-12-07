@@ -308,24 +308,24 @@ func (w *watcher) reconcile(ctx context.Context) {
 // and deletes what the rules say to. It acts only after an observation was
 // written: one that wasn't pairs the state with an older picture of Rex.
 func (w *watcher) recordAndAct(ctx context.Context, now time.Time) {
-	if !w.record(ctx, now) {
+	if !w.record(now) {
 		return
 	}
 	w.typeNudges(ctx)
-	if w.closeTabs(ctx, now) && !w.record(ctx, now) {
+	if w.closeTabs(ctx, now) && !w.record(now) {
 		return
 	}
-	if w.reopenShelved(ctx, now) && !w.record(ctx, now) {
+	if w.reopenShelved(ctx, now) && !w.record(now) {
 		return
 	}
 	if w.reapDue(ctx, now) {
-		w.record(ctx, now)
+		w.record(now)
 	}
 }
 
 // record writes one observation of every agent in a single update, and
 // reports whether it could.
-func (w *watcher) record(ctx context.Context, now time.Time) bool {
+func (w *watcher) record(now time.Time) bool {
 	found := w.found
 	var agents []sighting
 	var obs observation
@@ -341,9 +341,6 @@ func (w *watcher) record(ctx context.Context, now time.Time) bool {
 	w.rec.commit(obs)
 	w.agents = agents
 	w.queueTurnEnds()
-	if len(obs.recheck) > 0 && w.rescanAll(ctx) {
-		w.rec.rechecked = obs.recheck
-	}
 	return true
 }
 
@@ -429,7 +426,7 @@ func (w *watcher) closeTabs(ctx context.Context, now time.Time) bool {
 			}
 			continue
 		}
-		w.rec.closedForSnooze(fam.shelved)
+		w.rec.closedFor(fam.fate, fam.keys)
 		w.log.Info("closed a tab", "agent", fam.root, "blocks", fam.blocks, "whole_tabs", wholeTabs, "reason", fam.reason)
 		closed = true
 	}

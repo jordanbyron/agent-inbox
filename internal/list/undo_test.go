@@ -70,6 +70,17 @@ func TestUBringsBackTheRowThatJustLeft(t *testing.T) {
 		require.Equal(t, "wake s1", s.actions.calls[len(s.actions.calls)-1])
 	})
 
+	t.Run("and on a closed row means that row", func(t *testing.T) {
+		closed := snapshot.Row{Key: "c1", Label: "closed agent", Status: triage.StatusDone, Launched: true, Closed: true}
+		s, rearrange := moving(t, map[triage.Section][]snapshot.Row{triage.SectionActive: {first, closed}})
+		s.press("x")
+		rearrange(map[triage.Section][]snapshot.Row{triage.SectionActive: {closed}, triage.SectionSettled: {first}})
+		require.Contains(t, s.selectedLine(), "closed agent")
+
+		s.press("u")
+		require.Equal(t, "wake c1", s.actions.calls[len(s.actions.calls)-1])
+	})
+
 	t.Run("not once the row is back where it was", func(t *testing.T) {
 		s, rearrange := moving(t, map[triage.Section][]snapshot.Row{triage.SectionActive: {first, second}})
 		s.press("x")
