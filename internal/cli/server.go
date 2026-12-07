@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"os"
 
@@ -20,10 +19,10 @@ type server struct {
 
 func findRexBinary() (string, error) {
 	bin, err := rex.FindBinary(os.Getenv)
-	if errors.Is(err, rex.ErrNoBinary) {
-		return "", errors.New("agent-inbox needs Rex: no rex binary in REX_BIN_DIR, PATH or " + rex.MacAppBinary)
+	if err != nil {
+		return "", fmt.Errorf("agent-inbox needs Rex: %w", err)
 	}
-	return bin, err
+	return bin, nil
 }
 
 func findServer(ctx context.Context) (server, error) {
