@@ -99,7 +99,7 @@ func (e *Entry) Observe(a Agent, now time.Time) {
 		e.LastStatus = a.Status
 		e.StateSince = at
 	}
-	if pr, ok := a.Headline(); ok && pr.Health != HealthUnknown && pr.Health != e.prHealthOrClean() {
+	if pr, ok := a.Headline(); ok && healthChanged(e.PRHealth, pr.Health) {
 		e.PRHealth = pr.Health
 		if pr.Health == HealthClean {
 			e.PRHealth = HealthUnknown
@@ -159,11 +159,7 @@ func (e *Entry) ObservePRs(prs []PullRequest, now time.Time) {
 // snooze, as a prompt for the agent, or returns "" if nothing should. It is
 // one line, since a newline would send it.
 func wakeNudge(base PRBaseline, pr PullRequest) string {
-	baseHealth := base.Health
-	if baseHealth == HealthUnknown {
-		baseHealth = HealthClean
-	}
-	newHealth := pr.Health != HealthUnknown && pr.Health != baseHealth
+	newHealth := healthChanged(base.Health, pr.Health)
 	switch {
 	case newHealth && pr.Health == HealthFailing:
 		return "Checks are failing on " + pr.URL + ". Find out why and fix them."
@@ -290,9 +286,11 @@ func (e Entry) unchangedSince(at unixtime.Time) bool {
 	return !at.IsZero() && !e.StateSince.After(at.Time)
 }
 
-func (e Entry) prHealthOrClean() Health {
-	if e.PRHealth == HealthUnknown {
-		return HealthClean
+// healthChanged says whether now is news against a stored health, which
+// is empty while nothing is wrong.
+func healthChanged(stored, now Health) bool {
+	if stored == HealthUnknown {
+		stored = HealthClean
 	}
-	return e.PRHealth
+	return now != HealthUnknown && now != stored
 }
