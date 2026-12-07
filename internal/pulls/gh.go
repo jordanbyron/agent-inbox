@@ -62,8 +62,7 @@ func branchQuery(branches int) string {
 		fmt.Fprintf(&vars, ", $b%d: String!", i)
 		fmt.Fprintf(&fields, "    b%d: pullRequests(headRefName: $b%d, %s) { nodes { ...pr } }\n", i, i, branchArgs)
 	}
-	return fmt.Sprintf("query($owner: String!, $name: String!%s) {\n  viewer { login }\n  repository(owner: $owner, name: $name) {\n%s  }\n}\n%s",
-		vars.String(), fields.String(), prFragment)
+	return repositoryQuery(vars.String(), fields.String())
 }
 
 func numberQuery(numbers []int) string {
@@ -71,8 +70,15 @@ func numberQuery(numbers []int) string {
 	for _, n := range numbers {
 		fmt.Fprintf(&fields, "    %s: pullRequest(number: %d) { ...pr }\n", numberAlias(n), n)
 	}
-	return fmt.Sprintf("query($owner: String!, $name: String!) {\n  viewer { login }\n  repository(owner: $owner, name: $name) {\n%s  }\n}\n%s",
-		fields.String(), prFragment)
+	return repositoryQuery("", fields.String())
+}
+
+// repositoryQuery wraps fields in the query runQuery reads: the viewer's
+// login, and fields of the repository $owner/$name. vars declares any
+// further variables the fields use.
+func repositoryQuery(vars, fields string) string {
+	return fmt.Sprintf("query($owner: String!, $name: String!%s) {\n  viewer { login }\n  repository(owner: $owner, name: $name) {\n%s  }\n}\n%s",
+		vars, fields, prFragment)
 }
 
 func numberAlias(n int) string {
