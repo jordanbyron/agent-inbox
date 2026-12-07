@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 )
 
-// MacAppBinary is where Rex.app keeps its CLI on macOS.
-const MacAppBinary = "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
-
 const (
+	// macAppBinary is where Rex.app keeps its CLI on macOS.
+	macAppBinary = "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex"
+
 	// macServerBinary is where the macOS app stages the running server's copy
 	// under HOME. Checking it before the app bundle matches the live server
 	// and survives app bundle renames (such as Rex Beta.app to Rex.app).
@@ -18,7 +18,7 @@ const (
 )
 
 // ErrNoBinary means no rex binary was found anywhere FindBinary looks.
-var ErrNoBinary = errors.New("rex: no rex binary in REX_BIN_DIR, PATH or " + MacAppBinary)
+var ErrNoBinary = errors.New("no rex binary in REX_BIN_DIR, PATH or " + macAppBinary)
 
 // FindBinary returns the rex binary to run. REX_BIN_DIR comes first because
 // inside a pane it holds the rex that matches the running server, which can
@@ -26,7 +26,7 @@ var ErrNoBinary = errors.New("rex: no rex binary in REX_BIN_DIR, PATH or " + Mac
 // init.lua actions) do not get REX_BIN_DIR or rex on PATH, so the staged
 // server copy under HOME comes next, before the macOS app bundles.
 func FindBinary(getenv func(string) string) (string, error) {
-	return findBinary(getenv, MacAppBinary, macBetaAppBinary)
+	return findBinary(getenv, macAppBinary, macBetaAppBinary)
 }
 
 func findBinary(getenv func(string) string, appBinaries ...string) (string, error) {
