@@ -143,23 +143,7 @@ func Merge(current, shell string) string {
 		return current
 	}
 
-	out := make([]string, 0, len(shellEntries)+len(currentEntries))
-	seen := make(map[string]bool, len(shellEntries)+len(currentEntries))
-	for _, dir := range shellEntries {
-		seen[filepath.Clean(dir)] = true
-		out = append(out, dir)
-	}
-	for _, dir := range currentEntries {
-		if dir == "" {
-			continue
-		}
-		clean := filepath.Clean(dir)
-		if !seen[clean] {
-			seen[clean] = true
-			out = append(out, dir)
-		}
-	}
-	return strings.Join(out, string(os.PathListSeparator))
+	return strings.Join(dedup(append(shellEntries, currentEntries...)), string(os.PathListSeparator))
 }
 
 func dedup(dirs []string) []string {
