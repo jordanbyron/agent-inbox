@@ -200,11 +200,23 @@ func claudeEffort(files []claudeSettings, model string) string {
 	return ""
 }
 
+// claudeConfigDir is where Claude Code keeps its settings and transcripts:
+// CLAUDE_CONFIG_DIR, or ~/.claude without it.
+func claudeConfigDir(w Where) string {
+	return cmp.Or(w.Getenv("CLAUDE_CONFIG_DIR"), filepath.Join(w.Home, ".claude"))
+}
+
+// claudeTranscripts globs for a session's transcript under a Claude Code
+// config dir, in whichever project directory it was written.
+func claudeTranscripts(config, sessionID string) string {
+	return filepath.Join(config, "projects", "*", sessionID+".jsonl")
+}
+
 // claudeFiles are the settings files lowest precedence first: user,
 // project, project local, managed. Managed drop-in files merge in an order
 // not worth guessing at, so with any of them there is no answer.
 func claudeFiles(w Where) ([]claudeSettings, bool) {
-	config := cmp.Or(w.Getenv("CLAUDE_CONFIG_DIR"), filepath.Join(w.Home, ".claude"))
+	config := claudeConfigDir(w)
 	paths := []string{
 		filepath.Join(config, "settings.json"),
 		filepath.Join(w.Dir, ".claude", "settings.json"),
@@ -244,7 +256,7 @@ const (
 // ModelIDs maps each alias in started to the id its newest agent ran as.
 func (ClaudeModels) ModelIDs(w Where, started []Started) map[string]string {
 	ids := map[string]string{}
-	config := cmp.Or(w.Getenv("CLAUDE_CONFIG_DIR"), filepath.Join(w.Home, ".claude"))
+	config := claudeConfigDir(w)
 	reads := 0
 	for _, s := range started {
 		if s.SessionID == "" || s.Model == "" || s.Model == "default" || ids[s.Model] != "" || claudeID.MatchString(s.Model) {
@@ -254,7 +266,7 @@ func (ClaudeModels) ModelIDs(w Where, started []Started) map[string]string {
 			break
 		}
 		reads++
-		paths, err := w.Files.Glob(filepath.Join(config, "projects", "*", s.SessionID+".jsonl"))
+		paths, err := w.Files.Glob(claudeTranscripts(config, s.SessionID))
 		if err != nil || len(paths) == 0 {
 			continue
 		}

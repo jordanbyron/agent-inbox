@@ -46,7 +46,7 @@ func (ClaudeTitles) FindTitle(_ context.Context, q TitleQuery) (string, bool, er
 	if q.SessionID == "" {
 		return "", false, nil
 	}
-	paths, err := filepath.Glob(filepath.Join(q.Home, ".claude", "projects", "*", q.SessionID+".jsonl"))
+	paths, err := filepath.Glob(claudeTranscripts(filepath.Join(q.Home, ".claude"), q.SessionID))
 	if err != nil || len(paths) == 0 {
 		return "", false, err
 	}
