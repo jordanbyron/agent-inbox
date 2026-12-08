@@ -194,10 +194,10 @@ func (p *Picker) pressOpen(key, text string) {
 	case "enter":
 		if at >= 0 {
 			p.chosen = rows[at].path
-			p.close()
+			p.Close()
 		}
 	case "esc":
-		p.close()
+		p.Close()
 	case "right", "tab":
 		if at >= 0 && !rows[at].here {
 			p.descend(rows[at].path, "")
@@ -224,10 +224,6 @@ func (p *Picker) show() {
 
 // Close closes the picker on the directory it had, as Esc does.
 func (p *Picker) Close() {
-	p.close()
-}
-
-func (p *Picker) close() {
 	p.open, p.requested, p.listing = false, "", listed{}
 }
 
