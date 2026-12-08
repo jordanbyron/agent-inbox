@@ -152,3 +152,33 @@ func TestGHMissingPill(t *testing.T) {
 	require.Contains(t, s.frame(), "! Can't find gh on PATH, so pull requests aren't updating")
 	require.NotContains(t, s.frame(), "available", "it outranks news of a release")
 }
+
+func TestUncheckablePill(t *testing.T) {
+	installed, gone := "v0.3.0", error(nil)
+	s := &screen{t: t, actions: &recorder{}, clock: now}
+	s.model = list.New(list.Config{
+		Load:      func() (snapshot.Snapshot, time.Time, error) { return fixture(t), now, nil },
+		Actions:   s.actions,
+		Now:       func() time.Time { return s.clock },
+		Version:   "v0.2.0",
+		Installed: func() (string, error) { return installed, gone },
+	})
+	s.send(tea.WindowSizeMsg{Width: 120, Height: 30})
+	s.check()
+	require.Contains(t, s.frame(), "R relaunch")
+
+	t.Run("a binary it can't check says so, and offers no relaunch", func(t *testing.T) {
+		gone = errors.New("stat /go/bin/agent-inbox: no such file or directory")
+		s.check()
+		require.Contains(t, s.frame(), "! Can't check for a newer agent-inbox: stat /go/bin/agent-inbox: no such file or directory")
+		s.press("R")
+		require.False(t, s.model.Relaunching())
+	})
+
+	t.Run("until it can check again", func(t *testing.T) {
+		gone = nil
+		s.check()
+		require.NotContains(t, s.frame(), "Can't check")
+		require.Contains(t, s.frame(), "R relaunch")
+	})
+}

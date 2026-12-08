@@ -476,6 +476,8 @@ func (m Model) pill() []string {
 	switch {
 	case m.snap.GHMissing:
 		return m.drawPill(theme.Red, "!", "Can't find gh on PATH, so pull requests aren't updating", "gh not found", "", "")
+	case m.uncheckable != nil:
+		return m.drawPill(theme.Red, "!", "Can't check for a newer agent-inbox: "+m.uncheckable.Error(), "can't check for newer", "", "")
 	case m.newer != "":
 		return m.drawPill(theme.Green, "✓", "agent-inbox "+m.newer+" installed", m.newer, "R", "relaunch")
 	case m.upgrading():

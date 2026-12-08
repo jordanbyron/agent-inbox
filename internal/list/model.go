@@ -120,10 +120,14 @@ type Model struct {
 	restartedAt time.Time
 	restartErr  error
 
-	version     string
-	installed   func() (string, error)
-	upgrade     func() error
-	newer       string
+	version   string
+	installed func() (string, error)
+	upgrade   func() error
+	newer     string
+	// uncheckable is why the installed binary could not be asked its
+	// version last time, such as its file being gone. No relaunch is
+	// offered meanwhile: it would run that same path.
+	uncheckable error
 	checking    bool
 	checkedAt   time.Time
 	relaunching bool
@@ -192,11 +196,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmd = tea.Batch(tick(), m.restartIfStale(), m.checkInstalled())
 	case installedMsg:
 		m.checking = false
-		if msg.err == nil {
-			m.newer = ""
-			if msg.version != m.version {
-				m.newer = msg.version
-			}
+		m.uncheckable, m.newer = msg.err, ""
+		if msg.err == nil && msg.version != m.version {
+			m.newer = msg.version
 		}
 	case restartMsg:
 		m.restarted(msg.err)

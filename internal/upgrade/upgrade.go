@@ -41,7 +41,8 @@ func New(path, running string, ask Asker) *Installed {
 func (i *Installed) Version() (string, error) {
 	now, err := os.Stat(i.path)
 	if err != nil {
-		return "", fmt.Errorf("checking %s: %w", i.path, err)
+		// Stat's error names the path already.
+		return "", err
 	}
 	if unchanged(i.seen, now) {
 		return i.version, nil
