@@ -374,7 +374,7 @@ func (m Model) atoms(width, phrasing int) []atom {
 	short := phrasing > phrasingFull
 
 	words("In")
-	token(fieldDir, m.dir.Row(m.pathWidth(width, short), false), m.dir.Dir() != m.opts.Dir)
+	token(fieldDir, m.dir.Row(m.pathWidth(width, short)), m.dir.Dir() != m.opts.Dir)
 	words(", start")
 	atoms = append(atoms, m.runnerToken(phrasing))
 	words("as")
@@ -690,7 +690,7 @@ func (m Model) drawerValue(key fieldKey, width int) string {
 		hint := "  " + theme.Hint("⏎", "browse")
 		room := max(width-theme.Width(hint), 1)
 		if !m.dir.HasRecent() {
-			path := m.dir.Row(width, false)
+			path := m.dir.Row(width)
 			if theme.Width(path) > room {
 				return m.accent().Render(path)
 			}

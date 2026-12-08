@@ -16,18 +16,12 @@ import (
 
 const maxNameWidth = 36
 
-var pickStyle = theme.Cyan.Bold(true)
-
 var cursor = editor.Paint{Cursor: func(cell string) string { return lipgloss.NewStyle().Reverse(true).Render(cell) }}
 
 // Row draws the chosen directory as the field's value in at most width
 // columns.
-func (p Picker) Row(width int, focused bool) string {
-	text := keepEnd(theme.ShortenHome(p.chosen, p.home), width)
-	if focused {
-		return pickStyle.Render(text)
-	}
-	return text
+func (p Picker) Row(width int) string {
+	return keepEnd(theme.ShortenHome(p.chosen, p.home), width)
 }
 
 // StopLabels name the stops as the field shows them, each cut to width.

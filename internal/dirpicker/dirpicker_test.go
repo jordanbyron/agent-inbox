@@ -445,7 +445,7 @@ func TestLeftAndRightStepThroughRecents(t *testing.T) {
 
 func TestADeepDirectoryKeepsItsNameOnTheField(t *testing.T) {
 	d := field(t, "/home/code/app/src")
-	require.Equal(t, "…/app/src", ansi.Strip(d.p.Row(9, false)))
+	require.Equal(t, "…/app/src", ansi.Strip(d.p.Row(9)))
 }
 
 func TestTheChosenPathIsCutAtASegment(t *testing.T) {
@@ -460,6 +460,6 @@ func TestTheChosenPathIsCutAtASegment(t *testing.T) {
 	}
 	for _, tc := range cases {
 		d := field(t, "/home/code/agent-inbox-for-billing/src")
-		require.Equal(t, tc.want, d.p.Row(tc.width, false), "width %d", tc.width)
+		require.Equal(t, tc.want, d.p.Row(tc.width), "width %d", tc.width)
 	}
 }
