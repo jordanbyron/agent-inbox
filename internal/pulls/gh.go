@@ -258,13 +258,12 @@ func (n prNode) reviewActivityAt(viewer string) time.Time {
 	return latest
 }
 
-func (n prNode) pullRequest(source state.Source, viewer string) state.PullRequest {
+func (n prNode) pullRequest(viewer string) state.PullRequest {
 	pr := state.PullRequest{
 		URL:    n.URL,
 		Number: n.Number,
 		Title:  n.Title,
 		State:  state.PRState(n.State),
-		Source: source,
 	}
 	switch pr.State {
 	case state.PRStateOpen:
