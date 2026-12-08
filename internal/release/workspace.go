@@ -48,9 +48,18 @@ func (w *GitWorkspace) git(args ...string) (string, error) {
 
 // LatestTag is the newest stable vX.Y.Z tag, or "" before the first release.
 func (w *GitWorkspace) LatestTag() (string, error) {
-	tags, err := w.git("tag", "--list", "v*", "--sort=-v:refname")
+	return latestTag(w.git)
+}
+
+// latestTag is the newest stable vX.Y.Z tag, or "" before the first release,
+// asking git as the caller runs it.
+func latestTag(git func(args ...string) (string, error)) (string, error) {
+	tags, err := git("tag", "--list", "v*", "--sort=-v:refname")
+	if err != nil {
+		return "", err
+	}
 	last, _, _ := strings.Cut(tags, "\n")
-	return last, err
+	return last, nil
 }
 
 // Head is the commit checked out.
