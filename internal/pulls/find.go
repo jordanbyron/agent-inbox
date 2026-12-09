@@ -51,7 +51,9 @@ func FindByBranch(ctx context.Context, gh Runner, dir string, branches []string)
 		for _, n := range conn.Nodes {
 			if !seen[n.URL] {
 				seen[n.URL] = true
-				found = append(found, n.pullRequest(state.SourceBranch, viewer))
+				pr := n.pullRequest(viewer)
+				pr.Source = state.SourceBranch
+				found = append(found, pr)
 			}
 		}
 	}

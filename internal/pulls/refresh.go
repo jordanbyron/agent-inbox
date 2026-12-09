@@ -102,7 +102,7 @@ func (r *Refresher) fetch(ctx context.Context, repo string, numbers []int, into 
 			missing = append(missing, fmt.Errorf("%s#%d: %w", repo, n, ErrNotFound))
 			continue
 		}
-		into[ref] = node.pullRequest("", viewer)
+		into[ref] = node.pullRequest(viewer)
 	}
 	if runErr != nil {
 		return runErr
