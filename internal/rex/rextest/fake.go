@@ -116,13 +116,13 @@ func (f *Fake) SetStatus(sessionID, blockID string, record rex.StatusRecord) err
 	} else {
 		b.records[i] = record
 	}
-	f.emit(rex.Event{Type: rex.EventStatusChanged, SessionID: sessionID, BlockID: blockID, Record: record, Reason: "report"})
+	f.emit(rex.Event{Type: rex.EventStatusChanged, SessionID: sessionID, BlockID: blockID, Record: record})
 	return nil
 }
 
 // RemoveStatus removes the block's records with the given ids, the root
-// being "", for a reason such as "child_exited".
-func (f *Fake) RemoveStatus(sessionID, blockID, reason string, ids ...string) error {
+// being "".
+func (f *Fake) RemoveStatus(sessionID, blockID string, ids ...string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	_, _, b, err := f.block(sessionID, blockID)
@@ -130,20 +130,20 @@ func (f *Fake) RemoveStatus(sessionID, blockID, reason string, ids ...string) er
 		return err
 	}
 	b.records = slices.DeleteFunc(b.records, func(r rex.StatusRecord) bool { return slices.Contains(ids, r.ID) })
-	f.emit(rex.Event{Type: rex.EventStatusRemoved, SessionID: sessionID, BlockID: blockID, RecordIDs: ids, Reason: reason})
+	f.emit(rex.Event{Type: rex.EventStatusRemoved, SessionID: sessionID, BlockID: blockID, RecordIDs: ids})
 	return nil
 }
 
 // ExitBlock ends a block's program, which closes the block as it would in
 // Rex, without counting as a CloseBlock request.
-func (f *Fake) ExitBlock(sessionID, blockID string, exitCode int) error {
+func (f *Fake) ExitBlock(sessionID, blockID string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	s, w, b, err := f.block(sessionID, blockID)
 	if err != nil {
 		return err
 	}
-	f.emit(rex.Event{Type: rex.EventProgramExited, SessionID: sessionID, BlockID: blockID, ExitCode: exitCode})
+	f.emit(rex.Event{Type: rex.EventProgramExited, SessionID: sessionID, BlockID: blockID})
 	f.removeBlock(s, w, b)
 	return nil
 }
@@ -706,7 +706,7 @@ func (f *Fake) addSession(label string) *session {
 		s.label = s.id
 	}
 	f.sessions = append(f.sessions, s)
-	f.emit(rex.Event{Type: rex.EventSessionCreated, SessionID: s.id, Label: s.label})
+	f.emit(rex.Event{Type: rex.EventSessionCreated, SessionID: s.id})
 	return s
 }
 
@@ -716,7 +716,7 @@ func (f *Fake) addWindow(s *session, label string) *window {
 		w.label = w.id
 	}
 	s.windows = append(s.windows, w)
-	f.emit(rex.Event{Type: rex.EventWindowCreated, SessionID: s.id, WindowID: w.id, Label: w.label})
+	f.emit(rex.Event{Type: rex.EventWindowCreated, SessionID: s.id, WindowID: w.id})
 	if s.active == "" {
 		f.activate(s, w.id)
 	}

@@ -423,7 +423,7 @@ func restoredAgent(t *testing.T) (tw *testWatcher, app, work, editor, old string
 // can read the restore before it hears of the tab.
 func TestARestoreOutlivesTheCloseBeforeIt(t *testing.T) {
 	tw, app, work, editor, old := restoredAgent(t)
-	require.NoError(t, tw.rex.ExitBlock(work, old, 0))
+	require.NoError(t, tw.rex.ExitBlock(work, old))
 	tw.rex.GoAway()
 	_, restored := tw.tab(work, "agent-inbox:a1")
 	tw.waitLog("reconnecting")
@@ -442,7 +442,7 @@ func TestARestoreOutlivesTheCloseBeforeIt(t *testing.T) {
 
 func TestARestoredAgentWhoseTabClosesSettles(t *testing.T) {
 	tw, _, work, _, old := restoredAgent(t)
-	require.NoError(t, tw.rex.ExitBlock(work, old, 0))
+	require.NoError(t, tw.rex.ExitBlock(work, old))
 	tw.waitRow("a1", func(r snapshot.Row) bool { return r.RexBlock == "" })
 
 	tw.clock.Advance(time.Second)

@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"os/exec"
 	"slices"
-	"time"
 )
 
 // Client talks to the Rex server by running the rex CLI, which ships with
@@ -25,21 +24,15 @@ func New(bin string) *Client {
 // Server identifies the running server.
 func (c *Client) Server(ctx context.Context) (Server, error) {
 	var out struct {
-		PID         int       `json:"pid"`
-		InstanceID  string    `json:"instance_id"`
-		HostID      string    `json:"host_id"`
-		StartedAt   time.Time `json:"started_at"`
-		APIRevision int       `json:"api_revision"`
+		InstanceID string `json:"instance_id"`
+		HostID     string `json:"host_id"`
 	}
 	if err := c.call(ctx, "", "server.status", nil, &out); err != nil {
 		return Server{}, err
 	}
 	return Server{
-		HostID:      out.HostID,
-		InstanceID:  out.InstanceID,
-		PID:         out.PID,
-		StartedAt:   out.StartedAt,
-		APIRevision: out.APIRevision,
+		HostID:     out.HostID,
+		InstanceID: out.InstanceID,
 	}, nil
 }
 
@@ -77,7 +70,6 @@ func (c *Client) View(ctx context.Context, sessionID string) (View, error) {
 				Blocks []struct {
 					ID    string `json:"block_id"`
 					Label string `json:"label"`
-					Owner string `json:"owner"`
 				} `json:"blocks"`
 			} `json:"layers"`
 		} `json:"windows"`
@@ -99,7 +91,6 @@ func (c *Client) View(ctx context.Context, sessionID string) (View, error) {
 				window.Blocks = append(window.Blocks, Block{
 					ID:        b.ID,
 					Label:     b.Label,
-					Owner:     b.Owner,
 					Minimized: minimized,
 				})
 			}
