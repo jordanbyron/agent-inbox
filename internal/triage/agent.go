@@ -20,6 +20,9 @@ const (
 // Finished reports whether the status means the agent stopped with nothing to ask.
 func (s Status) Finished() bool { return s == StatusDone || s == StatusIdle }
 
+// NeedsYou reports whether the status means the agent is blocked or in error.
+func (s Status) NeedsYou() bool { return s == StatusBlocked || s == StatusError }
+
 // Health is what gh last said is wrong with an open pull request.
 type Health string
 
@@ -86,7 +89,7 @@ type Agent struct {
 
 // NeedsYou reports whether the agent is blocked or in error.
 func (a Agent) NeedsYou() bool {
-	return a.Status == StatusBlocked || a.Status == StatusError
+	return a.Status.NeedsYou()
 }
 
 // Finished reports whether the agent has stopped with nothing to ask.

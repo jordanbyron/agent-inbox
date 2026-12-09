@@ -158,7 +158,7 @@ func waitsOnYou(row snapshot.Row, section triage.Section) bool {
 	switch {
 	case row.Closed || section == triage.SectionSnoozed || section == triage.SectionSettled:
 		return false
-	case row.PRWoke || row.Status == triage.StatusBlocked || row.Status == triage.StatusError:
+	case row.PRWoke || row.Status.NeedsYou():
 		return true
 	default:
 		return section == triage.SectionNeedsYou && row.Status == triage.StatusDone
