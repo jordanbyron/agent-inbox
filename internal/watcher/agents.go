@@ -66,16 +66,8 @@ func (a sighting) triage(entry triage.Entry, prs []state.PullRequest) triage.Age
 		HasBlock:      a.live(),
 		WaitingOnWork: a.live() && a.status.waitingOnWork,
 		Began:         a.record.Began.Time,
-		PullRequests:  triagePulls(prs),
+		PullRequests:  state.TriagePullRequests(prs),
 	}
-}
-
-func triagePulls(prs []state.PullRequest) []triage.PullRequest {
-	out := make([]triage.PullRequest, 0, len(prs))
-	for _, pr := range prs {
-		out = append(out, pr.Triage())
-	}
-	return out
 }
 
 // collectAgents lists every agent in the world and every launched agent in

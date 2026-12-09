@@ -72,9 +72,7 @@ func (s *State) FamilyPullRequests(key string) []triage.PullRequest {
 		if _, launched := s.Records[member]; !launched {
 			continue
 		}
-		for _, pr := range s.EffectivePullRequests(member) {
-			prs = append(prs, pr.Triage())
-		}
+		prs = append(prs, TriagePullRequests(s.EffectivePullRequests(member))...)
 	}
 	return prs
 }

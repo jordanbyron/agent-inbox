@@ -32,12 +32,8 @@ func (in *Inbox) Snooze(ctx context.Context, t Target, s triage.Snooze) (Agent, 
 			if len(open) == 0 {
 				return ErrNoOpenPR
 			}
-			openTriage := make([]triage.PullRequest, len(open))
-			for i, pr := range open {
-				openTriage[i] = pr.Triage()
-			}
 			watched = open
-			applied = triage.SnoozeForPRs(openTriage)
+			applied = triage.SnoozeForPRs(state.TriagePullRequests(open))
 		}
 		st.EditEntry(top.key, func(e *triage.Entry) {
 			e.SetSnooze(applied)

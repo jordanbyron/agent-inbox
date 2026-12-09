@@ -74,7 +74,7 @@ func (r *recorder) observe(st *state.State, agents []sighting, found []finding, 
 		if settled || root.Snooze.Kind != triage.SnoozeUntilPR {
 			continue
 		}
-		prs := triagePulls(st.WatchablePullRequests(fam.root.key))
+		prs := state.TriagePullRequests(st.WatchablePullRequests(fam.root.key))
 		st.EditEntry(fam.root.key, func(entry *triage.Entry) {
 			entry.ObservePRs(prs, now)
 		})
