@@ -40,22 +40,18 @@ const (
 )
 
 // Event is one thing that happened on the server. Each type fills the ids
-// it is about; Label goes with the created and label-changed types, Record
-// with EventStatusChanged, RecordIDs with EventStatusRemoved, Reason with
-// both status types, ExitCode with EventProgramExited, Revision with
-// EventViewChanged, and ClientID with the four client types and with
-// EventBlockSized, where it is the block's owner, the app that sized it. ClientKind
-// goes with EventClientJoined: "app" for a Rex app, "cli" for a rex command.
+// it is about; Record goes with EventStatusChanged, RecordIDs with
+// EventStatusRemoved, Revision with EventViewChanged, and ClientID with the
+// four client types and with EventBlockSized, where it is the block's owner,
+// the app that sized it. ClientKind goes with EventClientJoined: "app" for a
+// Rex app, "cli" for a rex command.
 type Event struct {
 	Type       EventType
 	SessionID  string
 	WindowID   string
 	BlockID    string
-	Label      string
 	Record     StatusRecord
 	RecordIDs  []string
-	Reason     string
-	ExitCode   int
 	Revision   int
 	ClientID   string
 	ClientKind string
@@ -137,8 +133,7 @@ type wireEvent struct {
 
 type wireFields struct {
 	Session struct {
-		ID    string `json:"session_id"`
-		Label string `json:"label"`
+		ID string `json:"session_id"`
 	} `json:"session"`
 	Client struct {
 		ID   string `json:"client_id"`
@@ -150,15 +145,12 @@ type wireFields struct {
 	SessionID string          `json:"session_id"`
 	WindowID  string          `json:"window_id"`
 	BlockID   string          `json:"block_id"`
-	Label     string          `json:"label"`
 	Revision  int             `json:"revision"`
 	Event     wireEvent       `json:"event"`
 	Name      EventType       `json:"name"`
 	Payload   json.RawMessage `json:"payload"`
 	Record    StatusRecord    `json:"record"`
 	IDs       []string        `json:"ids"`
-	Reason    string          `json:"reason"`
-	ExitCode  int             `json:"exit_code"`
 	Owner     string          `json:"owner"`
 }
 
@@ -176,7 +168,7 @@ func decodeEvent(line []byte) (Event, bool, error) {
 	}
 	switch outer.Type {
 	case EventSessionCreated:
-		return Event{Type: outer.Type, SessionID: fields.Session.ID, Label: fields.Session.Label}, true, nil
+		return Event{Type: outer.Type, SessionID: fields.Session.ID}, true, nil
 	case EventSessionDestroyed:
 		return Event{Type: outer.Type, SessionID: fields.SessionID}, true, nil
 	case EventClientJoined:
@@ -199,7 +191,6 @@ func decodeSessionEvent(sessionID string, inner wireEvent) (Event, bool, error) 
 		SessionID: sessionID,
 		WindowID:  fields.WindowID,
 		BlockID:   fields.BlockID,
-		Label:     fields.Label,
 		Revision:  fields.Revision,
 	}
 	switch inner.Type {
@@ -231,8 +222,6 @@ func decodeBlockEvent(sessionID string, block wireFields) (Event, bool, error) {
 		BlockID:   block.BlockID,
 		Record:    fields.Record,
 		RecordIDs: fields.IDs,
-		Reason:    fields.Reason,
-		ExitCode:  fields.ExitCode,
 		ClientID:  fields.Owner,
 	}, true, nil
 }

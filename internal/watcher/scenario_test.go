@@ -165,7 +165,7 @@ func TestFoundAgentComesAndGoes(t *testing.T) {
 	tw.entry(shell, func(e *triage.Entry) { e.Alias = "readme" })
 	tw.waitRow(shell, func(r snapshot.Row) bool { return r.Label == "readme" })
 
-	require.NoError(t, tw.rex.ExitBlock(work, shell, 0))
+	require.NoError(t, tw.rex.ExitBlock(work, shell))
 	tw.waitSnapshot(func(s snapshot.Snapshot) bool { return len(s.Rows()) == 0 })
 	require.NotContains(t, tw.state().Entries, shell, "a found agent's entry goes with its block")
 }
@@ -374,14 +374,14 @@ func TestFamilyWithBlockedChild(t *testing.T) {
 		return len(rows) == 2 && rows[0].Key == "a1" && rows[1].Key == "a2" && rows[0].Status == triage.StatusWorking
 	})
 
-	require.NoError(t, tw.rex.ExitBlock(work, childBlock, 0))
+	require.NoError(t, tw.rex.ExitBlock(work, childBlock))
 	child := tw.waitSection("a2", active)
 	require.True(t, child.Closed)
 	require.Equal(t, "a1", child.Parent)
 	require.Equal(t, "a1", section(tw.waitSnapshot(func(snapshot.Snapshot) bool { return true }), active)[0].Key)
 	require.False(t, tw.state().Entries["a2"].SettledAt.IsZero(), "a closed child settles")
 
-	require.NoError(t, tw.rex.ExitBlock(work, rootBlock, 0))
+	require.NoError(t, tw.rex.ExitBlock(work, rootBlock))
 	tw.waitSnapshot(func(s snapshot.Snapshot) bool {
 		rows := section(s, settled)
 		return len(rows) == 2 && rows[0].Key == "a1" && !rows[1].Closed

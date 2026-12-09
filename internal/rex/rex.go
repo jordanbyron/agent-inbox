@@ -3,15 +3,10 @@
 // they need and take a *Client, or a rextest.Fake in their tests.
 package rex
 
-import "time"
-
 // Server identifies the running Rex server.
 type Server struct {
-	HostID      string
-	InstanceID  string
-	PID         int
-	StartedAt   time.Time
-	APIRevision int
+	HostID     string
+	InstanceID string
 }
 
 // StateID names the server's state directory. The host id survives a
@@ -54,7 +49,6 @@ type Window struct {
 type Block struct {
 	ID        string
 	Label     string
-	Owner     string
 	Minimized bool
 }
 

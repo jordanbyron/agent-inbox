@@ -79,11 +79,8 @@ func TestServer(t *testing.T) {
 	server, err := client.Server(t.Context())
 	require.NoError(t, err)
 	require.Equal(t, rex.Server{
-		HostID:      "0e9d6c1f-4a3b-4a52-9c85-2f6d3f6f2f10",
-		InstanceID:  "9f140995-6b70-44d6-9cfc-e963ce9f9c32",
-		PID:         54626,
-		StartedAt:   time.Date(2026, 11, 3, 2, 21, 58, 162867000, time.UTC),
-		APIRevision: 10,
+		HostID:     "0e9d6c1f-4a3b-4a52-9c85-2f6d3f6f2f10",
+		InstanceID: "9f140995-6b70-44d6-9cfc-e963ce9f9c32",
 	}, server)
 	require.Equal(t, server.HostID, server.StateID())
 	require.Equal(t, []string{"api call server.status"}, calls())
@@ -125,7 +122,6 @@ func TestView(t *testing.T) {
 	require.Equal(t, testWindow, agent.ID)
 	require.Equal(t, testBlock, agent.FocusedBlockID)
 	require.Equal(t, []rex.Block{{ID: testBlock, Label: "agent-inbox:a1"}}, agent.Blocks)
-	require.Equal(t, "client:01a20b37-aed4-7a64-a47c-61f696de9aab", view.Windows[0].Blocks[0].Owner)
 	require.Equal(t, []string{"api call -s " + testSession + " session.view"}, calls())
 }
 
