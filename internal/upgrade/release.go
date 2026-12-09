@@ -73,10 +73,9 @@ func (g GitHub) Latest(ctx context.Context) (string, error) {
 	return release.Tag, nil
 }
 
-// Tap reads the newest nightly from the nightly formula. Nightlies have no
-// tag or release, so the formula is their only record. It is fetched rather
-// than read from brew's copy of the tap, which is as old as brew's last
-// update.
+// Tap reads the newest nightly from the nightly formula, the version brew
+// will install. It is fetched rather than read from brew's copy of the tap,
+// which is as old as brew's last update.
 type Tap struct {
 	// URL is the formula's raw contents; empty is agent-inbox-nightly's own.
 	URL    string

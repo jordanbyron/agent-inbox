@@ -126,7 +126,7 @@ func installerFor(r rexconfig.Rex) (rexconfig.Installer, error) {
 // puts a binary, as opposed to a build in a checkout, which should not
 // point a machine's Rex at itself unasked.
 func looksInstalled(exe string, getenv func(string) string, home string) bool {
-	if _, brewed := upgrade.Homebrew(exe); brewed {
+	if _, _, brewed := upgrade.Homebrew(exe); brewed {
 		return true
 	}
 	bins := []string{getenv("GOBIN")}
