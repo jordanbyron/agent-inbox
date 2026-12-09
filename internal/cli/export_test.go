@@ -39,3 +39,9 @@ func NewInbox(stateDir string) (*verbs.Inbox, error) {
 
 // FixtureList is the list list --fixture shows.
 var FixtureList = fixtureList
+
+// LooksInstalled is whether a binary may install the Rex actions unasked.
+var LooksInstalled = looksInstalled
+
+// RexActionsOffer is what the list says of a config the watcher left.
+var RexActionsOffer = offer

@@ -74,6 +74,12 @@ func showInbox(cmd *cobra.Command, modal bool) error {
 	if brew, ok := upgrade.Homebrew(exe); ok {
 		c.Upgrade = func() error { return upgrade.BrewUpgrade(brew) }
 	}
+	if installer, err := installerFor(srv.rex); err == nil && inbox.Config.RexActions {
+		actions := &rexActions{installer: installer}
+		c.RexActions = func() list.RexActions { return actions.state(cmd.Context()) }
+		c.InstallRexActions = func() error { return actions.install(cmd.Context()) }
+		c.DismissRexActions = installer.Dismiss
+	}
 	relaunch, err := runList(cmd, list.New(c), srv.dir)
 	if err != nil || !relaunch {
 		return err

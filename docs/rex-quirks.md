@@ -386,6 +386,41 @@ in a throwaway session.
 - Not checked: how Rex.app rounds fractions to cells, and whether it draws a
   border inside or outside a layer's bounds.
 
+## The config file
+
+Observed on 2026-12-03 with the 0.1.0-preview.25 CLI and server (API
+revision 24), against a throwaway server started with `rex server run
+--listen unix://… --state-dir … --restore=false` and `XDG_CONFIG_HOME` set,
+which the CLI then reaches with `REX_SERVER` set to the same address.
+
+- `rex config check --json` reports `path`, `exists`, the `actions` with the
+  file and line that defined each, and `diagnostics` (`severity`, `message`
+  and sometimes `source`, as `init.lua:3`). It needs no server. The path is
+  `REX_CONFIG`, else `rex/init.lua` under `XDG_CONFIG_HOME` or `~/.config`,
+  worked out by the CLI from its own environment. A server started with
+  `--config`, or with another environment, reads a file the CLI doesn't
+  name, and nothing in `server.status` says which: its `config` holds only
+  a `generation` and a `hash`.
+- `rex config check PATH` loads any file, and exits 1 when a diagnostic is
+  an error, with the same JSON on stdout. A file that isn't there is
+  `exists: false` with no diagnostics.
+- The server doesn't watch the file. An edit did nothing for a minute, until
+  `rex config reload`, which is the API's `server.config_reload` and returns
+  `generation` and `diagnostics`. Its help says it tells every connected
+  client that its keys may have changed; no app was connected to see it. A
+  reload with errors keeps the last config that loaded, and one error
+  anywhere in `init.lua` fails the whole file.
+- The Lua is 5.1, and `require("name")` finds `name.lua` in the directory
+  of the path Rex was given. With `init.lua` a symlink into another
+  directory, modules are still found beside the link, not beside its target.
+  Each load starts fresh: a module changed on disk is read again.
+- `pcall(require, "name")` catches a missing module and a syntax error in
+  one, which is how agent-inbox's block keeps the rest of `init.lua` loading.
+- `rex.bind` to an action nothing defines is not a load error. `rex keymap`
+  is where it shows.
+- `rex actions` lists the actions of the config the server last loaded, and
+  `rex keymap` the keys with the file and line that bound each.
+
 ## Not checked yet
 
 - `done`, and the `question` and `auth` kinds, for any harness.

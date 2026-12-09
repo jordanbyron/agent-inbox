@@ -38,6 +38,7 @@ const (
 	actionEscape
 	actionRelaunch
 	actionUpgrade
+	actionInstallRexActions
 	actionKeys
 	actionQuit
 )
@@ -80,6 +81,7 @@ var bindings = []binding{
 	{keys: []string{"esc"}, action: actionEscape},
 	{keys: []string{"R"}, action: actionRelaunch},
 	{keys: []string{"U"}, action: actionUpgrade},
+	{keys: []string{"I"}, action: actionInstallRexActions},
 	{keys: []string{"?"}, action: actionKeys},
 	{keys: []string{"q", "ctrl+c"}, action: actionQuit, footerKey: "q", footerHelp: "quit"},
 }
