@@ -34,7 +34,8 @@ type StartRequest struct {
 	Effort      string
 	Permissions string
 	// Worktree asks for a worktree, which is made only when Dir is in a git
-	// repository.
+	// repository. Asking one of a harness that makes its own is an error;
+	// WorktreeByDefault says what to ask when the user didn't say.
 	Worktree bool
 	Show     bool
 }
@@ -47,6 +48,9 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 	r, err := in.harness(req.Harness)
 	if err != nil {
 		return Agent{}, err
+	}
+	if req.Worktree && !r.TakesWorktree() {
+		return Agent{}, fmt.Errorf("starting an agent: %s makes its own checkout, so it takes no worktree", r.Name)
 	}
 	dir, err := filepath.Abs(req.Dir)
 	if err != nil {
@@ -152,6 +156,17 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 		errs = append(errs, in.Rex.Show(ctx, started.SessionID, started.BlockID))
 	}
 	return a, errors.Join(errs...)
+}
+
+// WorktreeByDefault reports whether an agent of the named harness gets a
+// worktree when the user doesn't say: the config's worktree.default, unless
+// the harness makes its own checkout.
+func (in *Inbox) WorktreeByDefault(harnessName string) (bool, error) {
+	r, err := in.harness(harnessName)
+	if err != nil {
+		return false, err
+	}
+	return in.Config.Worktree.Default && r.TakesWorktree(), nil
 }
 
 // Starting says what Start is about to do for req, for whoever waits on

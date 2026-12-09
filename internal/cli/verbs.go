@@ -147,7 +147,10 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 			if err != nil {
 				return hold(err)
 			}
-			if !cmd.Flags().Changed("worktree") {
+			// The form hides Worktree from a harness that makes its own
+			// checkout, so it starts from the config's default alone.
+			worktreeGiven := cmd.Flags().Changed("worktree")
+			if !worktreeGiven {
 				req.Worktree = inbox.Config.Worktree.Default
 			}
 			if !cmd.Flags().Changed("session") {
@@ -160,6 +163,11 @@ func newNewCommand(open inboxOpener) *cobra.Command {
 				}
 			}
 			if req.Prompt != "" {
+				if !worktreeGiven {
+					if req.Worktree, err = inbox.WorktreeByDefault(req.Harness); err != nil {
+						return err
+					}
+				}
 				_, err := start(cmd, inbox, req)
 				return err
 			}

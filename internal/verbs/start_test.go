@@ -9,6 +9,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/rex/rextest"
 	"github.com/jordanbyron/agent-inbox/internal/state"
@@ -133,6 +134,40 @@ func TestStartWithoutAWorktree(t *testing.T) {
 			require.Empty(t, w.truster.trusted)
 		})
 	}
+}
+
+func TestStartAHarnessThatMakesItsOwnCheckout(t *testing.T) {
+	newWorldWithReviewer := func(t *testing.T) *world {
+		w := newWorld(t)
+		no := false
+		w.inbox.Config.Harnesses = append(w.inbox.Config.Harnesses, harness.Harness{
+			Name: "reviewer", App: "reviewer", Start: []string{"reviewer", "{prompt}"}, Resume: []string{"reviewer"}, Worktree: &no,
+		})
+		return w
+	}
+
+	t.Run("takes no worktree by default", func(t *testing.T) {
+		w := newWorldWithReviewer(t)
+
+		byDefault, err := w.inbox.WorktreeByDefault("reviewer")
+		require.NoError(t, err)
+		require.False(t, byDefault)
+		byDefault, err = w.inbox.WorktreeByDefault("fake")
+		require.NoError(t, err)
+		require.True(t, byDefault, "a harness that doesn't say takes worktree.default")
+	})
+
+	t.Run("refuses one asked for", func(t *testing.T) {
+		w := newWorldWithReviewer(t)
+		repo := newRepo(t)
+
+		_, err := w.inbox.Start(t.Context(), verbs.StartRequest{Prompt: "hi", Harness: "reviewer", Dir: repo, Worktree: true})
+
+		require.ErrorContains(t, err, "reviewer makes its own checkout")
+		require.Empty(t, w.state(t).Records)
+		require.Empty(t, w.rex.Started())
+		require.NoDirExists(t, filepath.Join(repo, ".worktrees"))
+	})
 }
 
 func TestStartWithNoHarnessNamed(t *testing.T) {

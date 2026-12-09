@@ -115,9 +115,18 @@ resume  = ["my-agent", "--resume", "{session_id}"]
 mention = "@{path}"
 default_model  = "big"      # what it starts on with no --model, for the form
 default_effort = "high"     # to name; claude and codex are read from their settings
+worktree = false            # for a harness that makes its own checkout
+
+[harnesses.prguide]         # checks out each pull request itself; the prompt is the PR
+app      = "prguide"
+start    = ["prguide", "start", "--here", "--session", "{session_id}", "{prompt}"]
+resume   = ["prguide", "start", "--here", "--session", "{session_id}"]
+worktree = false
 ```
 
 The new-agent form only lists harnesses whose `start` program is on `PATH`.
+A harness with `worktree = false` never gets a worktree: the form leaves the
+toggle out, and `agent-inbox new --worktree` with it is an error.
 Reap skips pinned and snoozed families, and any worktree with uncommitted or
 unpushed work.
 

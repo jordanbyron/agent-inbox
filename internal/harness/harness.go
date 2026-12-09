@@ -37,6 +37,10 @@ type Harness struct {
 	// is set they take the place of Start's {permissions} argument and the
 	// flag before it; a choice it doesn't list adds nothing.
 	PermissionArgs map[string][]string `toml:"permission_args"`
+	// Worktree is false for a harness that makes its own checkout, so
+	// agent-inbox never makes it one. Nil, the usual, means it may; read it
+	// through TakesWorktree.
+	Worktree *bool `toml:"worktree"`
 	// Sessions learns the session id of a harness that cannot be given one
 	// at start. It is nil for a harness from the config file.
 	Sessions SessionFinder `toml:"-"`
@@ -135,6 +139,13 @@ func (r Harness) TakesSessionID() bool {
 	return slices.ContainsFunc(r.Start, func(arg string) bool {
 		return strings.Contains(arg, "{session_id}")
 	})
+}
+
+// TakesWorktree reports whether an agent of this harness may start in a
+// worktree agent-inbox makes, which it may unless the config says
+// worktree = false.
+func (r Harness) TakesWorktree() bool {
+	return r.Worktree == nil || *r.Worktree
 }
 
 // Installed reports whether onPath finds the program Start runs.
