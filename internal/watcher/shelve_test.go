@@ -155,7 +155,7 @@ func TestATabClosedByHandWhileSnoozedIsShelved(t *testing.T) {
 	tw.entry("a1", func(e *triage.Entry) { e.SetSnooze(triage.SnoozeForWoken()) })
 	tw.waitSection("a1", snoozed)
 
-	require.NoError(t, tw.rex.ExitBlock(work, block, 0))
+	require.NoError(t, tw.rex.ExitBlock(work, block))
 	require.Eventually(t, func() bool { return tw.state().Entries["a1"].Shelved() }, waitFor, time.Millisecond)
 	require.True(t, tw.state().Entries["a1"].SettledAt.IsZero())
 }
