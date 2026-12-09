@@ -46,11 +46,8 @@ func newListCommand() *cobra.Command {
 
 // showInbox makes sure the watcher is running and shows the list it writes.
 func showInbox(cmd *cobra.Command, modal bool) error {
-	srv, err := findServer(cmd.Context())
+	srv, err := watchedServer(cmd.Context())
 	if err != nil {
-		return err
-	}
-	if err := ensureWatcher(cmd.Context(), srv); err != nil {
 		return err
 	}
 	inbox, err := newInbox(srv)

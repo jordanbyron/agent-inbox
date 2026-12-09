@@ -20,11 +20,8 @@ func newLsCommand() *cobra.Command {
 			if !asJSON {
 				return errors.New("ls needs --json; it has no other format yet")
 			}
-			srv, err := findServer(cmd.Context())
+			srv, err := watchedServer(cmd.Context())
 			if err != nil {
-				return err
-			}
-			if err := ensureWatcher(cmd.Context(), srv); err != nil {
 				return err
 			}
 			var snap snapshot.Snapshot

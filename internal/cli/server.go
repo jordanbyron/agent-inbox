@@ -78,3 +78,16 @@ func ensureWatcher(ctx context.Context, srv server) error {
 		Command:  []string{exe, "watch"},
 	})
 }
+
+// watchedServer finds the server and makes sure its watcher is running,
+// for a command that reads what the watcher writes.
+func watchedServer(ctx context.Context) (server, error) {
+	srv, err := findServer(ctx)
+	if err != nil {
+		return server{}, err
+	}
+	if err := ensureWatcher(ctx, srv); err != nil {
+		return server{}, err
+	}
+	return srv, nil
+}
