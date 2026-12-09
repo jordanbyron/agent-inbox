@@ -175,6 +175,20 @@ func TestAPartThatCantBeToldKeepsItsWord(t *testing.T) {
 	require.Empty(t, s.lineWith("default ("+"medium"), "codex's effort is not claude's")
 }
 
+func TestAHarnessWithoutChoicesStillNamesItsDefaults(t *testing.T) {
+	s := newScreen(t, 100, 30, func(s *screen) {
+		s.opts.Defaults = func(r harness.Harness, _ string) harness.Default {
+			if r.Name == "cursor" {
+				return harness.Default{Model: "gemini-4-neon", Effort: "high"}
+			}
+			return harness.Default{}
+		}
+	}).typing("do it").to("Runner").press("enter", "left", "up", "enter", "tab")
+	require.Contains(t, s.sentence(), "start ◆ cursor gemini-4-neon · high effort as")
+	require.False(t, s.drawnBold("gemini-4-neon"), "the default model is dim")
+	require.False(t, s.drawnBold("high effort"), "the default effort is dim")
+}
+
 func TestTheDefaultsFollowTheDirectory(t *testing.T) {
 	s := newScreen(t, 100, 30, named).typing("do it").to("Directory")
 	s.press("ctrl+u").typing("~/code/site").press("enter")

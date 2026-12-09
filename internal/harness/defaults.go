@@ -342,3 +342,56 @@ func readCodex(files Reader, path string) codexConfig {
 	}
 	return c
 }
+
+// CursorDefaults reads Cursor CLI's cli-config.json.
+type CursorDefaults struct{}
+
+type cursorConfig struct {
+	SelectedModel struct {
+		ModelID    string `json:"modelId"`
+		Parameters []struct {
+			ID    string `json:"id"`
+			Value string `json:"value"`
+		} `json:"parameters"`
+	} `json:"selectedModel"`
+	Model struct {
+		ModelID string `json:"modelId"`
+	} `json:"model"`
+}
+
+// Default reads the model and effort Cursor starts on. Cursor reads
+// cli-config.json from CURSOR_CONFIG_DIR, XDG_CONFIG_HOME/cursor, or
+// ~/.cursor.
+func (CursorDefaults) Default(w Where, _ map[string]string) Default {
+	data, err := w.Files.ReadFile(filepath.Join(cursorConfigDir(w), "cli-config.json"), settingsLimit)
+	if err != nil {
+		return Default{}
+	}
+	var c cursorConfig
+	if json.Unmarshal(data, &c) != nil {
+		return Default{}
+	}
+	if c.SelectedModel.ModelID != "" {
+		var effort string
+		for _, p := range c.SelectedModel.Parameters {
+			if p.ID == "reasoning_effort" {
+				effort = p.Value
+				break
+			}
+		}
+		return Default{Model: c.SelectedModel.ModelID, Effort: effort}
+	}
+	return Default{Model: c.Model.ModelID}
+}
+
+func cursorConfigDir(w Where) string {
+	if w.Getenv != nil {
+		if dir := strings.TrimSpace(w.Getenv("CURSOR_CONFIG_DIR")); dir != "" {
+			return dir
+		}
+		if xdg := strings.TrimSpace(w.Getenv("XDG_CONFIG_HOME")); xdg != "" {
+			return filepath.Join(xdg, "cursor")
+		}
+	}
+	return filepath.Join(w.Home, ".cursor")
+}

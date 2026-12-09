@@ -284,6 +284,7 @@ func TestTheFormNamesWhatTheHarnessStartsOn(t *testing.T) {
 		"/home/.claude/projects/-src/old.jsonl":  `{"type":"assistant","message":{"model":"claude-opus-5"}}` + "\n",
 		"/home/.claude/projects/-src/dflt.jsonl": `{"type":"assistant","message":{"model":"claude-haiku-5-5"}}` + "\n",
 		"/home/.codex/config.toml":               `model = "gpt-6-luna"`,
+		"/home/.cursor/cli-config.json":          `{"selectedModel":{"modelId":"gemini-4-neon","parameters":[{"id":"reasoning_effort","value":"high"}]}}`,
 	}
 	require.NoError(t, f.store.Update(func(st *state.State) error {
 		st.Records["a1"] = state.Record{Harness: "claude", Model: "opus", SessionID: "old", Began: unixtime.At(now.Add(-time.Hour))}
@@ -300,6 +301,8 @@ func TestTheFormNamesWhatTheHarnessStartsOn(t *testing.T) {
 	require.Equal(t, harness.Default{Model: "opus", Effort: "medium"}, opts.Defaults(claude, "/src"))
 	codex, _ := opts.Harnesses.Named("codex")
 	require.Equal(t, harness.Default{Model: "gpt-6-luna"}, opts.Defaults(codex, "/src"))
+	cursor, _ := opts.Harnesses.Named("cursor")
+	require.Equal(t, harness.Default{Model: "gemini-4-neon", Effort: "high"}, opts.Defaults(cursor, "/src"))
 }
 
 func TestTheFormRanksByHowOftenAndLatelyEachWasPicked(t *testing.T) {

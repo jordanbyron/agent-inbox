@@ -114,7 +114,7 @@ start   = ["my-agent", "--", "{prompt}"]
 resume  = ["my-agent", "--resume", "{session_id}"]
 mention = "@{path}"
 default_model  = "big"      # what it starts on with no --model, for the form
-default_effort = "high"     # to name; claude and codex are read from their settings
+default_effort = "high"     # to name; claude, codex and cursor are read from their settings
 worktree = false            # for a harness that makes its own checkout
 
 [harnesses.prguide]         # checks out each pull request itself; the prompt is the PR

@@ -190,6 +190,66 @@ func TestCodexDefaults(t *testing.T) {
 	}
 }
 
+func TestCursorDefaults(t *testing.T) {
+	cursor, ok := harness.Builtins().Named("cursor")
+	require.True(t, ok)
+	user := "/home/.cursor/cli-config.json"
+	cases := []struct {
+		name  string
+		files files
+		env   map[string]string
+		want  harness.Default
+	}{
+		{"nothing set tells nothing", files{}, nil, harness.Default{}},
+		{
+			"selectedModel with reasoning_effort",
+			files{user: `{"selectedModel":{"modelId":"gemini-4-neon","parameters":[{"id":"context","value":"300k"},{"id":"reasoning_effort","value":"high"}]}}`},
+			nil,
+			harness.Default{Model: "gemini-4-neon", Effort: "high"},
+		},
+		{
+			"selectedModel without reasoning_effort",
+			files{user: `{"selectedModel":{"modelId":"composer-2.5","parameters":[{"id":"fast","value":"true"}]}}`},
+			nil,
+			harness.Default{Model: "composer-2.5"},
+		},
+		{
+			"falls back to model when selectedModel is absent",
+			files{user: `{"model":{"modelId":"gpt-5.2"}}`},
+			nil,
+			harness.Default{Model: "gpt-5.2"},
+		},
+		{
+			"selectedModel over model",
+			files{user: `{"model":{"modelId":"gpt-5.2"},"selectedModel":{"modelId":"gemini-4-neon","parameters":[{"id":"reasoning_effort","value":"xhigh"}]}}`},
+			nil,
+			harness.Default{Model: "gemini-4-neon", Effort: "xhigh"},
+		},
+		{
+			"XDG_CONFIG_HOME moves the config file",
+			files{"/xdg/cursor/cli-config.json": `{"selectedModel":{"modelId":"composer-2.5"}}`, user: `{"selectedModel":{"modelId":"gemini-4-neon"}}`},
+			map[string]string{"XDG_CONFIG_HOME": "/xdg"},
+			harness.Default{Model: "composer-2.5"},
+		},
+		{
+			"CURSOR_CONFIG_DIR over XDG_CONFIG_HOME and home",
+			files{
+				"/cfg/cli-config.json":        `{"selectedModel":{"modelId":"auto"}}`,
+				"/xdg/cursor/cli-config.json": `{"selectedModel":{"modelId":"composer-2.5"}}`,
+				user:                          `{"selectedModel":{"modelId":"gemini-4-neon"}}`,
+			},
+			map[string]string{"CURSOR_CONFIG_DIR": "/cfg", "XDG_CONFIG_HOME": "/xdg"},
+			harness.Default{Model: "auto"},
+		},
+		{"a broken file tells nothing", files{user: `{"selectedModel":`}, nil, harness.Default{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			require.Equal(t, tc.want, cursor.DefaultIn(where(tc.files, tc.env), nil))
+		})
+	}
+}
+
 func TestAHarnessWithoutAFinderTellsNothing(t *testing.T) {
 	agy, ok := harness.Builtins().Named("agy")
 	require.True(t, ok)
