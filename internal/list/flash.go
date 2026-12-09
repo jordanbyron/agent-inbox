@@ -99,7 +99,7 @@ func (m Model) flash(row snapshot.Row, section triage.Section, lines []string) [
 	step := int(since * fadeSteps / fadeFor)
 	hue, bar := fadeBlue, theme.Blue
 	switch {
-	case section == triage.SectionNeedsYou || row.Status == triage.StatusBlocked || row.Status == triage.StatusError:
+	case section == triage.SectionNeedsYou || row.Status.NeedsYou():
 		hue, bar = fadeRed, theme.Red
 	case row.Status == triage.StatusDone:
 		hue, bar = fadeGreen, theme.Green
