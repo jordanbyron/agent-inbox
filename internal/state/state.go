@@ -326,3 +326,12 @@ func (pr PullRequest) Triage() triage.PullRequest {
 		ResolvedAt:       pr.ResolvedAt.Time,
 	}
 }
+
+// TriagePullRequests returns what the triage rules need to know about each pull request.
+func TriagePullRequests(prs []PullRequest) []triage.PullRequest {
+	out := make([]triage.PullRequest, 0, len(prs))
+	for _, pr := range prs {
+		out = append(out, pr.Triage())
+	}
+	return out
+}
