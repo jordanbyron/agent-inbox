@@ -38,11 +38,10 @@ func Cut(sh Shell, ci CI, out io.Writer, opts Options) error {
 		}
 	}
 
-	tags, err := sh.Run("git", "tag", "--list", "v*", "--sort=-v:refname")
+	last, err := latestTag(func(args ...string) (string, error) { return sh.Run("git", args...) })
 	if err != nil {
 		return err
 	}
-	last, _, _ := strings.Cut(tags, "\n")
 	rangeSpec := head
 	if last != "" {
 		rangeSpec = last + ".." + head
