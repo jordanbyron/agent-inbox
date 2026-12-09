@@ -52,11 +52,8 @@ func openInbox(ctx context.Context) (*verbs.Inbox, error) {
 	if _, err := loadConfig(); err != nil {
 		return nil, err
 	}
-	srv, err := findServer(ctx)
+	srv, err := watchedServer(ctx)
 	if err != nil {
-		return nil, err
-	}
-	if err := ensureWatcher(ctx, srv); err != nil {
 		return nil, err
 	}
 	return newInbox(srv)
