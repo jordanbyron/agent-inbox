@@ -51,7 +51,7 @@ func next(t *testing.T, events <-chan rex.Event) rex.Event {
 func TestFakeScriptsAView(t *testing.T) {
 	fake := rextest.New(rex.Server{HostID: "host"})
 	session := fake.AddSession("work")
-	first, err := fake.AddWindow(session, "editor")
+	_, err := fake.AddWindow(session, "editor")
 	require.NoError(t, err)
 	second, err := fake.AddWindow(session, "agent")
 	require.NoError(t, err)
@@ -60,7 +60,6 @@ func TestFakeScriptsAView(t *testing.T) {
 
 	view, err := fake.View(t.Context(), session)
 	require.NoError(t, err)
-	require.Equal(t, first, view.ActiveWindowID)
 	require.Len(t, view.Windows, 2)
 	require.Equal(t, "agent", view.Windows[1].Label)
 	require.Equal(t, []rex.Block{{ID: block, Label: "agent-inbox:a1"}}, view.Windows[1].Blocks)
@@ -139,7 +138,7 @@ func TestFakeRecordsRequests(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "/tmp/repo", dir)
 
-	fresh, err := fake.Start(t.Context(), rex.StartOptions{SessionLabel: "agents", Focus: true})
+	fresh, err := fake.Start(t.Context(), rex.StartOptions{SessionLabel: "agents"})
 	require.NoError(t, err)
 	require.NotEqual(t, work, fresh.SessionID)
 
@@ -169,7 +168,6 @@ func TestFakeRecordsRequests(t *testing.T) {
 	view, err := fake.View(t.Context(), work)
 	require.NoError(t, err)
 	require.Empty(t, view.Windows)
-	require.Empty(t, view.ActiveWindowID)
 }
 
 func TestFakeDisplay(t *testing.T) {

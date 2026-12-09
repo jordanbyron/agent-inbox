@@ -108,8 +108,6 @@ func TestView(t *testing.T) {
 	view, err := client.View(t.Context(), testSession)
 	require.NoError(t, err)
 	require.Equal(t, testSession, view.SessionID)
-	require.Equal(t, "agent-inbox-test-a", view.Label)
-	require.Equal(t, testWindow, view.ActiveWindowID)
 	require.Equal(t, 28, view.Revision)
 
 	labels := make([]string, 0, len(view.Windows))

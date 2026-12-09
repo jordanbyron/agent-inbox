@@ -25,11 +25,9 @@ type Session struct {
 	Label string
 }
 
-// View is a session's windows (the app's tabs) and which one is active.
+// View is a session's windows, the app's tabs.
 type View struct {
-	SessionID      string
-	Label          string
-	ActiveWindowID string
+	SessionID string
 	// Revision goes up with every change; compare it only within one session.
 	Revision int
 	Windows  []Window
@@ -82,9 +80,6 @@ type StartOptions struct {
 	Dir          string
 	BlockLabel   string
 	WindowLabel  string
-	// Focus makes the new window the session's active window on the server.
-	// It does not move an app; Client.Show does that.
-	Focus bool
 }
 
 // Started is where Client.Start put the command.
