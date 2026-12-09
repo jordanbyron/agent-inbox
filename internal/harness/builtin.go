@@ -94,6 +94,7 @@ func Builtins() Set {
 				Model:       []string{"default"},
 				Permissions: []string{"default", "plan", "ask", "force"},
 			},
+			Defaults: CursorDefaults{},
 		},
 	}
 }
