@@ -165,6 +165,42 @@ func TestStatus(t *testing.T) {
 	}, calls())
 }
 
+func TestProcess(t *testing.T) {
+	cases := []struct {
+		name string
+		file string
+		want rex.Process
+	}{
+		{
+			name: "a running program",
+			file: "process_running.json",
+			want: rex.Process{PID: 24283, Name: "sleep", Argv0: "sleep", Dir: "/private/tmp"},
+		},
+		{
+			name: "a program that exited in a kept-open block",
+			file: "process_exited.json",
+			want: rex.Process{},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			client, _ := fakeRex(t, reply{match: "block.method", file: tc.file})
+			proc, err := client.Process(t.Context(), testSession, testBlock)
+			require.NoError(t, err)
+			require.Equal(t, tc.want, proc)
+		})
+	}
+}
+
+func TestSetBlockLabel(t *testing.T) {
+	client, calls := fakeRex(t, reply{match: "session.set_block_label"})
+
+	require.NoError(t, client.SetBlockLabel(t.Context(), testSession, testBlock, "agent-inbox:a1"))
+	require.Equal(t, []string{
+		"api call -s " + testSession + ` session.set_block_label {"block_id":"` + testBlock + `","label":"agent-inbox:a1"}`,
+	}, calls())
+}
+
 func TestDir(t *testing.T) {
 	cases := []struct {
 		name string
