@@ -200,6 +200,16 @@ func TestWorktreeNeverOutsideARepository(t *testing.T) {
 	require.False(t, s.result().Worktree)
 }
 
+func TestWorktreeHiddenForAHarnessThatMakesItsOwnCheckout(t *testing.T) {
+	no := false
+	reviewer := harness.Harness{Name: "reviewer", App: "reviewer", Start: []string{"reviewer"}, Resume: []string{"reviewer"}, Worktree: &no}
+	s := newScreen(t, 100, 30, func(s *screen) { s.opts.Harnesses = harness.Set{reviewer} })
+	require.NotContains(t, s.frame(), "worktree")
+	require.Empty(t, s.lineWith("Worktree"))
+	s.typing("review it").press("ctrl+s")
+	require.False(t, s.result().Worktree)
+}
+
 func TestFocusStaysOnTheFormWhenWorktreeGoes(t *testing.T) {
 	s := newScreen(t, 100, 30).press("shift+tab", "shift+tab")
 	require.Equal(t, "Worktree", s.focusedLabel())

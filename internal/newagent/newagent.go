@@ -369,7 +369,7 @@ func (m Model) fieldShown(key fieldKey) bool {
 	case fieldRunner:
 		return len(m.columns()) > 0
 	case fieldWorktree:
-		return m.inRepo
+		return m.inRepo && m.harness().TakesWorktree()
 	case fieldPermissions:
 		return len(m.choices[key].values) > 0
 	default:
@@ -410,7 +410,7 @@ func (m *Model) submit(showTab bool) tea.Cmd {
 		Model:       m.runner.parts[partModel].value(),
 		Effort:      m.runner.parts[partEffort].value(),
 		Permissions: m.choices[fieldPermissions].value(),
-		Worktree:    m.inRepo && m.choices[fieldWorktree].value() == "yes",
+		Worktree:    m.fieldShown(fieldWorktree) && m.choices[fieldWorktree].value() == "yes",
 		ShowTab:     showTab,
 	}
 	switch {

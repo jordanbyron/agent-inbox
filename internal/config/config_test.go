@@ -95,6 +95,7 @@ mention = "/add {path}"
 commands = ["~/.aider/commands"]
 default_model = "sonnet"
 default_effort = "high"
+worktree = false
 
 [harnesses.aider.choices]
 model = ["default", "sonnet"]
@@ -115,8 +116,11 @@ yolo = ["--yes-always", "--no-git"]
 	require.Nil(t, codex.Defaults, "a replaced built-in no longer reads Codex's settings")
 	require.Nil(t, codex.ResumeLatest)
 	require.Nil(t, codex.PermissionArgs, "a replaced built-in keeps none of its own")
+	require.True(t, codex.TakesWorktree(), "a harness that doesn't say takes a worktree")
 	aider, ok := cfg.Harnesses.Named("aider")
 	require.True(t, ok)
+	require.False(t, aider.TakesWorktree())
+	no := false
 	require.Equal(t, harness.Harness{
 		Name:           "aider",
 		App:            "aider",
@@ -128,6 +132,7 @@ yolo = ["--yes-always", "--no-git"]
 		DefaultEffort:  "high",
 		Choices:        harness.Choices{Model: []string{"default", "sonnet"}, Permissions: []string{"default", "yolo"}},
 		PermissionArgs: map[string][]string{"yolo": {"--yes-always", "--no-git"}},
+		Worktree:       &no,
 	}, aider)
 }
 

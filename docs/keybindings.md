@@ -117,8 +117,9 @@ usual start is: type the prompt, `Tab` `→` to a recent directory, `Tab` `→` 
 a recent runner, `Ctrl-S`; or `Tab`, a few letters of the repository, `Tab`, a
 few of the runner, `Ctrl-S`.
 
-The Worktree row names the branch a worktree will be made on. The form
-starts on the directory, harness and picks last started from it, except a
+The Worktree row names the branch a worktree will be made on. It shows
+only in a git repository, and never for a harness set to `worktree = false`.
+The form starts on the directory, harness and picks last started from it, except a
 permission mode that skips asking (`bypassPermissions`, `danger-full-access`,
 `force`), which goes back to the default each time. If the agent fails to
 start, the form comes back as you left it with the error under the sentence.
