@@ -69,7 +69,7 @@ func showInbox(cmd *cobra.Command, modal bool) error {
 	c := liveList(cmd.Context(), inbox, restart, modal, tab)
 	c.Version, c.Installed = version(), installed.Version
 	if brew, formula, ok := upgrade.Homebrew(exe); ok {
-		c.Upgrade = func() error { return upgrade.BrewUpgrade(brew, formula) }
+		c.Upgrade = func() error { return upgrade.BrewUpgrade(upgrade.RunBrew(brew), formula, installed.Version) }
 	}
 	if installer, err := installerFor(srv.rex); err == nil && inbox.Config.RexActions {
 		actions := &rexActions{installer: installer}

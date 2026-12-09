@@ -2,6 +2,7 @@ package upgrade_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -184,4 +185,87 @@ func TestHomebrew(t *testing.T) {
 		_, _, ok := upgrade.Homebrew(gobin)
 		require.False(t, ok)
 	})
+}
+
+// fakeBrew installs next on upgrade once update has run, or at once if
+// fresh, and records what it was asked to do.
+type fakeBrew struct {
+	fresh, updated bool
+	installed      string
+	next           string
+	fail           map[string]error
+	ran            []string
+	formulas       []string
+}
+
+func (b *fakeBrew) run(args ...string) error {
+	b.ran = append(b.ran, args[0])
+	if err := b.fail[args[0]]; err != nil {
+		return err
+	}
+	switch args[0] {
+	case "update":
+		b.updated = true
+	case "upgrade":
+		b.formulas = append(b.formulas, args[1:]...)
+		if b.fresh || b.updated {
+			b.installed = b.next
+		}
+	}
+	return nil
+}
+
+func (b *fakeBrew) version() (string, error) { return b.installed, nil }
+
+func TestBrewUpgrade(t *testing.T) {
+	cases := []struct {
+		name string
+		brew fakeBrew
+		ran  []string
+		err  string
+	}{
+		{
+			name: "a fresh tap upgrades without updating",
+			brew: fakeBrew{fresh: true, installed: "v0.1.0", next: "v0.2.0"},
+			ran:  []string{"upgrade"},
+		},
+		{
+			name: "a stale tap is updated and upgraded again",
+			brew: fakeBrew{installed: "v0.1.0", next: "v0.2.0"},
+			ran:  []string{"upgrade", "update", "upgrade"},
+		},
+		{
+			name: "no change after updating fails",
+			brew: fakeBrew{installed: "v0.1.0", next: "v0.1.0"},
+			ran:  []string{"upgrade", "update", "upgrade"},
+			err:  "failed to update",
+		},
+		{
+			name: "brew's own failure stops it",
+			brew: fakeBrew{installed: "v0.1.0", next: "v0.2.0", fail: map[string]error{"upgrade": errors.New("brew upgrade: no bottle")}},
+			ran:  []string{"upgrade"},
+			err:  "no bottle",
+		},
+		{
+			name: "a failed update stops it",
+			brew: fakeBrew{installed: "v0.1.0", next: "v0.2.0", fail: map[string]error{"update": errors.New("brew update: offline")}},
+			ran:  []string{"upgrade", "update"},
+			err:  "offline",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			b := tc.brew
+			err := upgrade.BrewUpgrade(b.run, "jordanbyron/tap/agent-inbox-nightly", b.version)
+			if tc.err == "" {
+				require.NoError(t, err)
+			} else {
+				require.ErrorContains(t, err, tc.err)
+			}
+			require.Equal(t, tc.ran, b.ran)
+			for _, f := range b.formulas {
+				require.Equal(t, "jordanbyron/tap/agent-inbox-nightly", f)
+			}
+		})
+	}
 }
