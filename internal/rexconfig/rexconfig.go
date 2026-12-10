@@ -142,7 +142,7 @@ func (i Installer) Status(ctx context.Context) (Status, error) {
 	_, mine := i.binToKeep(c.runs())
 	s.Foreign = s.Bin != "" && !mine
 	if s.State == Installed {
-		s.Current = c.ModuleBefore == luasnippet.Module(s.Bin) && c.Before == c.survey.installed(c.Before)
+		s.Current = c.ModuleBefore == luasnippet.Module(s.Bin) && c.Before == c.survey.installed()
 	}
 	return s, nil
 }
@@ -187,7 +187,7 @@ func (i Installer) plan(c *config) error {
 	if installed, ok := luasnippet.ModuleBin(c.runs()); ok && sameFile(installed, i.Bin) {
 		bin = installed
 	}
-	c.After, c.ModuleAfter = c.survey.installed(c.Before), luasnippet.Module(bin)
+	c.After, c.ModuleAfter = c.survey.installed(), luasnippet.Module(bin)
 	return nil
 }
 
@@ -213,7 +213,7 @@ func (i Installer) Auto(ctx context.Context) (Change, error) {
 		if !mine {
 			return c.Change, nil
 		}
-		c.After, c.ModuleAfter = c.survey.installed(c.Before), luasnippet.Module(bin)
+		c.After, c.ModuleAfter = c.survey.installed(), luasnippet.Module(bin)
 		return c.apply(ctx, i.Rex, false)
 	case Absent, Pasted:
 		if !i.Unattended || i.remembered().Declined || c.survey.state == Pasted && !mine {
