@@ -100,7 +100,10 @@ func (w *watcher) handle(ctx context.Context, event rex.Event) bool {
 	case rex.EventBlockClosed:
 		w.onBlockClosed(ctx, event.SessionID, event.BlockID)
 	case rex.EventWindowClosed:
-		w.world.removeWindow(event.SessionID, event.WindowID)
+		// Detaching a window's sole block sends window_closed without
+		// block_closed, so rescan to keep detached blocks live.
+		w.world.clearShowing(event.SessionID, event.WindowID)
+		w.rescan(ctx, event.SessionID)
 	case rex.EventBlockSized:
 		if !w.world.isApp(event.ClientID) {
 			return false

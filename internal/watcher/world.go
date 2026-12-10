@@ -77,6 +77,16 @@ func (w *world) setView(view rex.View) (added []*block, orphaned []rex.Tab) {
 			blocks[b.ID] = known
 		}
 	}
+	for _, b := range view.Detached {
+		known := s.blocks[b.ID]
+		if known == nil {
+			known = &block{id: b.ID}
+			added = append(added, known)
+		}
+		known.label = b.Label
+		known.windowID = ""
+		blocks[b.ID] = known
+	}
 	s.blocks = blocks
 	for _, win := range view.Windows {
 		tab := rex.Tab{SessionID: view.SessionID, WindowID: win.ID}
@@ -116,6 +126,34 @@ func (w *world) closeAll(ctx context.Context, c rex.Closer, blockIDs []string) (
 	return wholeTabs, nil
 }
 
+// detachAll detaches the blocks as rex.DetachAll does, keeping them live
+// without a window, and forgets any parked-only tabs closed beside them.
+func (w *world) detachAll(ctx context.Context, d rex.Detacher, blockIDs []string) (wholeTabs []rex.Tab, err error) {
+	var all []rex.TabBlock
+	for _, b := range w.blocks() {
+		all = append(all, rex.TabBlock{SessionID: b.sessionID, WindowID: b.windowID, BlockID: b.id, Label: b.label})
+	}
+	wholeTabs, err = rex.DetachAll(ctx, d, all, blockIDs)
+	for _, tab := range wholeTabs {
+		w.removeWindow(tab.SessionID, tab.WindowID)
+	}
+	if err != nil {
+		return wholeTabs, err
+	}
+	for _, b := range all {
+		if slices.Contains(blockIDs, b.BlockID) {
+			if blk := w.block(b.SessionID, b.BlockID); blk != nil {
+				win := blk.windowID
+				blk.windowID = ""
+				if win != "" && !w.hasWindow(rex.Tab{SessionID: b.SessionID, WindowID: win}) {
+					w.clearShowing(b.SessionID, win)
+				}
+			}
+		}
+	}
+	return wholeTabs, nil
+}
+
 func (w *world) removeBlock(sessionID, blockID string) {
 	if s := w.sessions[sessionID]; s != nil {
 		delete(s.blocks, blockID)
@@ -148,6 +186,10 @@ func (w *world) removeWindow(sessionID, windowID string) {
 		return
 	}
 	maps.DeleteFunc(s.blocks, func(_ string, b *block) bool { return b.windowID == windowID })
+	w.clearShowing(sessionID, windowID)
+}
+
+func (w *world) clearShowing(sessionID, windowID string) {
 	maps.DeleteFunc(w.showing, func(_ string, t rex.Tab) bool { return t == rex.Tab{SessionID: sessionID, WindowID: windowID} })
 }
 
@@ -228,6 +270,9 @@ func (w *world) isApp(clientID string) bool {
 // active window can't say: Rex.app attaches to every session, and its tab
 // changes don't move the server's active window.
 func (w *world) shown(sessionID, windowID string) bool {
+	if windowID == "" {
+		return false
+	}
 	for _, t := range w.showing {
 		if t.SessionID == sessionID && t.WindowID == windowID {
 			return true

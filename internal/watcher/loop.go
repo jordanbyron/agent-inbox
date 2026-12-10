@@ -403,9 +403,9 @@ func findJobs(a sighting) []job {
 	return []job{capture}
 }
 
-// closeTabs closes the blocks of every family whose work has landed or
-// that is snoozed and stopped, and reports whether it closed any. The
-// observation after it settles or shelves them.
+// closeTabs closes the blocks of every family whose work has landed and
+// detaches the tabs of every snoozed family out of sight, reporting whether
+// it acted on any. The observation after it settles closed families.
 func (w *watcher) closeTabs(ctx context.Context, now time.Time) bool {
 	toClose := slices.Concat(toAutoSettle(w.agents, w.st, now), toShelve(w.agents, w.st, now))
 	toClose = slices.DeleteFunc(toClose, func(fam closing) bool {
@@ -418,6 +418,28 @@ func (w *watcher) closeTabs(ctx context.Context, now time.Time) bool {
 	}
 	closed := false
 	for _, fam := range toClose {
+		if fam.fate == fateShelve {
+			wholeTabs, err := w.world.detachAll(ctx, w.rex, fam.blocks)
+			if err != nil {
+				w.log.Error("detaching a snoozed tab", "agent", fam.root, "blocks", fam.blocks, "err", err)
+				for _, b := range fam.blocks {
+					w.unclosable[b] = true
+				}
+				continue
+			}
+			if err := w.update(func(st *state.State) {
+				for _, key := range fam.keys {
+					st.EditEntry(key, func(e *triage.Entry) {
+						e.Shelve(now)
+					})
+				}
+			}); err != nil {
+				w.log.Error("recording a shelved tab", "agent", fam.root, "err", err)
+			}
+			w.log.Info("detached a snoozed tab", "agent", fam.root, "blocks", fam.blocks, "whole_tabs", wholeTabs, "reason", fam.reason)
+			closed = true
+			continue
+		}
 		wholeTabs, err := w.world.closeAll(ctx, w.rex, fam.blocks)
 		if err != nil {
 			w.log.Error("closing a tab", "agent", fam.root, "blocks", fam.blocks, "err", err)

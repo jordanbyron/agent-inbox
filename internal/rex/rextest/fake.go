@@ -22,25 +22,27 @@ var ErrDown = errors.New("rextest: the server is not running")
 // blocks a test adds. Changes made through either kind of method come out
 // of every stream Events returned, as the real server's events would.
 type Fake struct {
-	mu            sync.Mutex
-	server        rex.Server
-	sessions      []*session
-	apps          []rex.App
-	remoteOff     bool
-	down          bool
-	captures      map[string]string
-	sent          map[string][]string
-	lastID        int
-	streams       []*stream
-	started       []rex.StartOptions
-	closedBlocks  []string
-	dirAsked      map[string]int
-	closedWindows []string
-	focusedBlocks []string
-	shown         []string
-	layers        []rex.LayerOptions
-	parked        []rex.ParkOptions
-	noStatus      map[string]bool
+	mu             sync.Mutex
+	server         rex.Server
+	sessions       []*session
+	apps           []rex.App
+	remoteOff      bool
+	down           bool
+	captures       map[string]string
+	sent           map[string][]string
+	lastID         int
+	streams        []*stream
+	started        []rex.StartOptions
+	closedBlocks   []string
+	detachedBlocks []string
+	attached       []rex.AttachOptions
+	dirAsked       map[string]int
+	closedWindows  []string
+	focusedBlocks  []string
+	shown          []string
+	layers         []rex.LayerOptions
+	parked         []rex.ParkOptions
+	noStatus       map[string]bool
 }
 
 type session struct {
@@ -49,6 +51,7 @@ type session struct {
 	active   string
 	revision int
 	windows  []*window
+	detached []*block
 }
 
 type window struct {
@@ -201,6 +204,9 @@ func (f *Fake) RemoveSession(sessionID string) error {
 			f.emit(rex.Event{Type: rex.EventBlockClosed, SessionID: s.id, BlockID: b.id})
 		}
 	}
+	for _, b := range s.detached {
+		f.emit(rex.Event{Type: rex.EventBlockClosed, SessionID: s.id, BlockID: b.id})
+	}
 	f.sessions = slices.DeleteFunc(f.sessions, func(other *session) bool { return other == s })
 	f.emit(rex.Event{Type: rex.EventSessionDestroyed, SessionID: s.id})
 	return nil
@@ -310,6 +316,20 @@ func (f *Fake) ClosedBlocks() []string {
 	return slices.Clone(f.closedBlocks)
 }
 
+// DetachedBlocks returns the blocks DetachBlock detached, in order.
+func (f *Fake) DetachedBlocks() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.detachedBlocks)
+}
+
+// Attached returns the options of every Attach call, in order.
+func (f *Fake) Attached() []rex.AttachOptions {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.attached)
+}
+
 // ClosedWindows returns the windows CloseWindow was asked to close, in order.
 func (f *Fake) ClosedWindows() []string {
 	f.mu.Lock()
@@ -385,6 +405,9 @@ func (f *Fake) View(ctx context.Context, sessionID string) (rex.View, error) {
 			window.FocusedBlockID = window.Blocks[0].ID
 		}
 		view.Windows = append(view.Windows, window)
+	}
+	for _, b := range s.detached {
+		view.Detached = append(view.Detached, rex.Block{ID: b.id, Label: b.label})
 	}
 	return view, nil
 }
@@ -552,6 +575,62 @@ func (f *Fake) CloseWindow(ctx context.Context, sessionID, windowID string) erro
 	return nil
 }
 
+// DetachBlock takes a block out of its window without closing it, keeping
+// its status and directory intact.
+func (f *Fake) DetachBlock(ctx context.Context, sessionID, blockID string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.reachable(ctx); err != nil {
+		return err
+	}
+	s, w, b, err := f.block(sessionID, blockID)
+	if err != nil {
+		return err
+	}
+	if w == nil {
+		return nil
+	}
+	f.detachedBlocks = append(f.detachedBlocks, blockID)
+	w.blocks = slices.DeleteFunc(w.blocks, func(other *block) bool { return other == b })
+	if w.focused == b.id {
+		w.focused = ""
+	}
+	s.detached = append(s.detached, b)
+	if len(w.blocks) == 0 {
+		f.removeWindow(s, w)
+		return nil
+	}
+	f.viewChanged(s)
+	return nil
+}
+
+// Attach places a detached block into a new window in its session, beside a
+// parked inbox when opts.Parked is set.
+func (f *Fake) Attach(ctx context.Context, opts rex.AttachOptions) (rex.Started, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.reachable(ctx); err != nil {
+		return rex.Started{}, err
+	}
+	s, w, b, err := f.block(opts.SessionID, opts.BlockID)
+	if err != nil {
+		return rex.Started{}, err
+	}
+	if w != nil {
+		return rex.Started{}, fmt.Errorf("attaching %s: block is already in a window", opts.BlockID)
+	}
+	f.attached = append(f.attached, opts)
+	s.detached = slices.DeleteFunc(s.detached, func(other *block) bool { return other == b })
+	win := f.addWindow(s, opts.WindowLabel)
+	if len(opts.Parked) > 0 {
+		f.addBlock(s, win, rex.ParkedLabel, "")
+	}
+	win.blocks = append(win.blocks, b)
+	win.focused = b.id
+	f.viewChanged(s)
+	return rex.Started{SessionID: s.id, WindowID: win.id, BlockID: b.id}, nil
+}
+
 // SetWindowLabel relabels a window.
 func (f *Fake) SetWindowLabel(ctx context.Context, sessionID, windowID, label string) error {
 	f.mu.Lock()
@@ -579,6 +658,9 @@ func (f *Fake) FocusBlock(ctx context.Context, sessionID, blockID string) error 
 	if err != nil {
 		return err
 	}
+	if w == nil {
+		return fmt.Errorf("focusing block %s: it is not in a window", blockID)
+	}
 	f.focusedBlocks = append(f.focusedBlocks, blockID)
 	changed := w.focused != blockID
 	w.focused = blockID
@@ -601,6 +683,9 @@ func (f *Fake) Show(ctx context.Context, sessionID, blockID string) error {
 	s, w, _, err := f.block(sessionID, blockID)
 	if err != nil {
 		return err
+	}
+	if w == nil {
+		return fmt.Errorf("showing block %s: it is not in a window", blockID)
 	}
 	f.shown = append(f.shown, blockID)
 	f.activate(s, w.id)
@@ -733,6 +818,12 @@ func (f *Fake) addBlock(s *session, w *window, label, dir string) *block {
 }
 
 func (f *Fake) removeBlock(s *session, w *window, b *block) {
+	if w == nil {
+		s.detached = slices.DeleteFunc(s.detached, func(other *block) bool { return other == b })
+		f.emit(rex.Event{Type: rex.EventBlockClosed, SessionID: s.id, BlockID: b.id})
+		f.viewChanged(s)
+		return
+	}
 	w.blocks = slices.DeleteFunc(w.blocks, func(other *block) bool { return other == b })
 	if w.focused == b.id {
 		w.focused = ""
@@ -794,6 +885,11 @@ func (f *Fake) session(id string) (*session, error) {
 				}
 			}
 		}
+		for _, b := range s.detached {
+			if b.id == id {
+				return s, nil
+			}
+		}
 	}
 	return nil, notFound("session", id)
 }
@@ -829,6 +925,11 @@ func (f *Fake) block(sessionID, blockID string) (*session, *window, *block, erro
 			if b.id == blockID {
 				return s, w, b, nil
 			}
+		}
+	}
+	for _, b := range s.detached {
+		if b.id == blockID {
+			return s, nil, b, nil
 		}
 	}
 	return nil, nil, nil, notFound("block", blockID)

@@ -32,6 +32,7 @@ func verbCommands(open inboxOpener) []*cobra.Command {
 	return []*cobra.Command{
 		newNewCommand(open),
 		newOpenCommand(open),
+		newDetachCommand(open),
 		newSnoozeCommand(open),
 		newWakeCommand(open),
 		newPinCommand(open),
@@ -240,10 +241,21 @@ func startFromForm(cmd *cobra.Command, inbox *verbs.Inbox, result newagent.Resul
 func newOpenCommand(open inboxOpener) *cobra.Command {
 	return verbCommand(open, verbSpec{
 		use:   "open [AGENT]",
-		short: "Show an agent's tab, restoring it first if it is settled",
+		short: "Show an agent's tab, re-attaching or restoring it first if it has none",
 		run: func(ctx context.Context, inbox *verbs.Inbox, t verbs.Target, _ string) (string, error) {
 			a, err := inbox.Open(ctx, t)
 			return "showing " + a.Name, err
+		},
+	})
+}
+
+func newDetachCommand(open inboxOpener) *cobra.Command {
+	return verbCommand(open, verbSpec{
+		use:   "detach [AGENT]",
+		short: "Hide an agent's tab while keeping it running in the background",
+		run: func(ctx context.Context, inbox *verbs.Inbox, t verbs.Target, _ string) (string, error) {
+			a, err := inbox.Detach(ctx, t)
+			return "detached " + a.Name, err
 		},
 	})
 }
