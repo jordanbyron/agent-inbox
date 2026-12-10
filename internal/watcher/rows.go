@@ -1,6 +1,7 @@
 package watcher
 
 import (
+	"cmp"
 	"path/filepath"
 	"slices"
 	"time"
@@ -20,7 +21,7 @@ func rows(agents []sighting, st *state.State, now time.Time, foldWorking bool) m
 		section := tf.Section(now, foldWorking)
 		canSnoozePR := len(st.WatchableOpenPRs(fam.root.key)) > 0
 		for i, a := range members {
-			row := snapshotRow(a, triaged[i], st.Name(a.key), st.EffectivePullRequests(a.key))
+			row := snapshotRow(a, triaged[i], st.Records[a.key], st.EffectivePullRequests(a.key))
 			row.CanSnoozePR = canSnoozePR
 			row.Parent = st.Parent(a.key)
 			row.Closed = !a.live() && section != triage.SectionSettled
@@ -30,10 +31,10 @@ func rows(agents []sighting, st *state.State, now time.Time, foldWorking bool) m
 	return out
 }
 
-func snapshotRow(a sighting, r triage.Row, name string, prs []state.PullRequest) snapshot.Row {
+func snapshotRow(a sighting, r triage.Row, rec state.Record, prs []state.PullRequest) snapshot.Row {
 	row := snapshot.Row{
 		Key:           a.key,
-		Label:         label(name, a.status.title, a.dir(), a.harness),
+		Label:         label(r.Entry.Alias, rec.Title, a.status.title, rec.Name, a.dir(), a.harness),
 		Alias:         r.Entry.Alias,
 		Harness:       a.harness,
 		Status:        r.Agent.Status,
@@ -58,14 +59,12 @@ func snapshotRow(a sighting, r triage.Row, name string, prs []state.PullRequest)
 	return row
 }
 
-// label is what a row is called: the agent's name (its alias, harness title
-// or launch name), else the title its status reports, else its directory's
-// name. The harness's name is the last resort, so no row is blank.
-func label(name, title, dir, harness string) string {
-	for _, l := range []string{name, title} {
-		if l != "" {
-			return l
-		}
+// label is what a row is called: its manual alias, else its harness title,
+// else the title its status reports, else its launch name, else its
+// directory's name. The harness's name is the last resort, so no row is blank.
+func label(alias, harnessTitle, statusTitle, launchName, dir, harness string) string {
+	if l := cmp.Or(alias, harnessTitle, statusTitle, launchName); l != "" {
+		return l
 	}
 	if dir != "" {
 		return filepath.Base(dir)

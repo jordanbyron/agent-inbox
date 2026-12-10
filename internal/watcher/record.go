@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
@@ -42,7 +43,7 @@ type observation struct {
 // observe records the agents in st: each live agent's state, an
 // acknowledgment for each one you are looking at, the pull requests found
 // since last time, and what became of the agents whose block closed.
-func (r *recorder) observe(st *state.State, agents []sighting, found []finding, now time.Time) observation {
+func (r *recorder) observe(st *state.State, agents []sighting, found []finding, harnesses harness.Set, now time.Time) observation {
 	obs := observation{live: map[string]bool{}, seen: map[string]bool{}}
 	for _, a := range agents {
 		if a.live() {
@@ -64,6 +65,12 @@ func (r *recorder) observe(st *state.State, agents []sighting, found []finding, 
 	for _, a := range agents {
 		if !a.live() {
 			continue
+		}
+		if a.launched && a.status.title != "" && !hasTitleFinder(harnesses, a.harness) {
+			if rec, ok := st.Records[a.key]; ok && rec.Title != a.status.title {
+				rec.Title = a.status.title
+				st.Records[a.key] = rec
+			}
 		}
 		st.EditEntry(a.key, func(entry *triage.Entry) {
 			entry.Observe(a.triage(*entry, st.EffectivePullRequests(a.key)), now)
@@ -153,4 +160,12 @@ func (r *recorder) recordClosed(st *state.State, live map[string]bool, now time.
 		}
 	}
 	return closedKeys
+}
+
+// hasTitleFinder reports whether the named harness reads titles of its own.
+// Harnesses without one persist their OSC 7501 title into the record so
+// settled and shelved rows keep it after their pane closes.
+func hasTitleFinder(harnesses harness.Set, name string) bool {
+	r, ok := harnesses.Named(name)
+	return ok && r.Titles != nil
 }
