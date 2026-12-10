@@ -331,7 +331,7 @@ func (w *watcher) record(now time.Time) bool {
 	var obs observation
 	err := w.update(func(st *state.State) {
 		agents = collectAgents(w.world, st, w.cfg.Harnesses)
-		obs = w.rec.observe(st, agents, found, now)
+		obs = w.rec.observe(st, agents, found, w.cfg.Harnesses, now)
 	})
 	if err != nil {
 		w.log.Error("recording what Rex shows", "err", err)
