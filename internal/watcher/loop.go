@@ -45,10 +45,11 @@ type watcher struct {
 	// found waits to be merged into the state at the next observation.
 	found []finding
 	// queue waits for the finder, which takes one job at a time.
-	queue         []job
-	refreshing    bool
-	lastScan      time.Time
-	lastTitleScan time.Time
+	queue          []job
+	refreshing     bool
+	lastScan       time.Time
+	lastTitleScan  time.Time
+	lastStatusScan time.Time
 	// unclosable are the blocks of families Rex refused to close, not
 	// asked again.
 	unclosable map[string]bool
@@ -186,6 +187,9 @@ func (w *watcher) run(ctx context.Context) error {
 			w.onTick(now)
 		case w.latest = <-latest:
 		case found := <-findings:
+			if found.hasStatus {
+				w.world.setInferred(found.key, found.status)
+			}
 			w.found = append(w.found, found)
 			if found.gh != ghUntried {
 				w.ghMissing = found.gh == ghMissing
@@ -265,6 +269,14 @@ func (w *watcher) onTick(now time.Time) {
 			}
 		}
 	}
+	if now.Sub(w.lastStatusScan) >= statusScanEvery {
+		w.lastStatusScan = now
+		for _, a := range w.agents {
+			if j, ok := w.statusJob(a); ok {
+				w.enqueue(j)
+			}
+		}
+	}
 	if prs := unresolved(w.st); !w.refreshing && len(prs) > 0 {
 		w.enqueue(refreshJob{prs: prs, now: now})
 	}
@@ -340,6 +352,7 @@ func (w *watcher) record(now time.Time) bool {
 	w.found = nil
 	w.rec.commit(obs)
 	w.agents = agents
+	w.world.pruneInferred(agents)
 	w.queueTurnEnds()
 	return true
 }

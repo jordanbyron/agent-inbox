@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
+	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/worktree"
 )
@@ -39,6 +40,12 @@ type finding struct {
 	prs []state.PullRequest
 	// title is the harness's new title for a launched agent, if it has one.
 	title string
+	// sessionID is the harness's session id learned for a launched agent.
+	sessionID string
+	// hasStatus reports whether status holds a fresh reading from the
+	// harness's StatusFinder (including nil when nothing is written yet).
+	hasStatus bool
+	status    []rex.StatusRecord
 	// gh is whether the job found gh, if it ran gh at all.
 	gh ghSeen
 }
@@ -108,9 +115,19 @@ func (fd finding) mergeInto(st *state.State) {
 		if len(fd.prs) > 0 {
 			st.MergePullRequests(fd.key, fd.prs)
 		}
-		if rec, ok := st.Records[fd.key]; ok && fd.title != "" {
-			rec.Title = fd.title
-			st.Records[fd.key] = rec
+		if rec, ok := st.Records[fd.key]; ok {
+			changed := false
+			if fd.sessionID != "" && rec.SessionID == "" {
+				rec.SessionID = fd.sessionID
+				changed = true
+			}
+			if fd.title != "" {
+				rec.Title = fd.title
+				changed = true
+			}
+			if changed {
+				st.Records[fd.key] = rec
+			}
 		}
 		return
 	}
