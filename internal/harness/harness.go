@@ -60,6 +60,10 @@ type Harness struct {
 	// Models learns the full id each model alias ran as. It is nil for a
 	// harness from the config file.
 	Models ModelFinder `toml:"-"`
+	// Status infers OSC 7501 status records for a harness that does not
+	// report them to Rex on its own. It is nil for harnesses that report
+	// natively and for one from the config file.
+	Status StatusFinder `toml:"-"`
 }
 
 // bypassing are the permission modes that let an agent act unasked.

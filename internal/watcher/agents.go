@@ -88,12 +88,16 @@ func collectAgents(w *world, st *state.State, harnesses harness.Set) []sighting 
 		if _, dup := byKey[id.key]; dup {
 			continue
 		}
+		records := b.records
+		if len(records) == 0 {
+			records = w.inferred[id.key]
+		}
 		byKey[id.key] = sighting{
 			identity:  id,
 			record:    st.Records[id.key],
 			block:     b.block,
 			sessionID: b.sessionID,
-			status:    rollUp(b.records),
+			status:    rollUp(records),
 			seen:      w.shown(b.sessionID, b.windowID),
 		}
 	}

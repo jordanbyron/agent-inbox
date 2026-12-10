@@ -428,6 +428,28 @@ which the CLI then reaches with `REX_SERVER` set to the same address.
 - `rex actions` lists the actions of the config the server last loaded, and
   `rex keymap` the keys with the file and line that bound each.
 
+## Cursor on-disk state
+
+Observed on 2026-12-10 with `cursor-agent` 2026.12.10-878bda3.
+
+- `cursor-agent` does not emit OSC 7501; Rex's `program_status` returns
+  `{"records":[]}`.
+- Chat metadata lives at `~/.cursor/chats/<md5(cwd)>/<chat-id>/meta.json`
+  with `cwd`, `createdAtMs`, `title` and `isSubagent` (true for sub-agents,
+  which leave `cwd` empty).
+- Transcripts live at
+  `~/.cursor/projects/<encoded-dir>/agent-transcripts/<chat-id>/<chat-id>.jsonl`.
+  While a turn runs, the last line is a `user` or `assistant` entry. When a
+  turn ends, Cursor appends `{"type":"turn_ended","status":"success"|"aborted"|"error"}`
+  (with `error` text on failure), and removes that trailing line when a new
+  turn starts.
+- An `AskQuestion` prompt appears as an `assistant` `tool_use` entry named
+  `AskQuestion`. Sub-agent transcripts live beside it under
+  `subagents/<id>.jsonl` and use the same `turn_ended` convention.
+- Tool permission prompts are not recorded on disk: `tool_use` is written
+  before approval and no `tool_result` line is logged, so a pending approval
+  looks the same on disk as a running tool.
+
 ## Not checked yet
 
 - `done`, and the `question` and `auth` kinds, for any harness.
