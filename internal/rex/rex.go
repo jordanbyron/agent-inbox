@@ -68,6 +68,14 @@ type StatusRecord struct {
 	Msg          string `json:"msg"`
 }
 
+// Process is the program running in a terminal block, as Rex reports it.
+type Process struct {
+	PID   int
+	Name  string
+	Argv0 string
+	Dir   string
+}
+
 // App is a connected Rex app, as opposed to a CLI or other client.
 type App struct {
 	ClientID   string

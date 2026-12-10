@@ -31,6 +31,7 @@ type inboxOpener func(ctx context.Context) (*verbs.Inbox, error)
 func verbCommands(open inboxOpener) []*cobra.Command {
 	return []*cobra.Command{
 		newNewCommand(open),
+		newAdoptCommand(open),
 		newOpenCommand(open),
 		newDetachCommand(open),
 		newSnoozeCommand(open),
@@ -236,6 +237,51 @@ func startFromForm(cmd *cobra.Command, inbox *verbs.Inbox, result newagent.Resul
 	say(cmd, "%s", inbox.Starting(cmd.Context(), req))
 	a, err := start(cmd, inbox, req)
 	return a, errors.Join(trustErr, err)
+}
+
+func newAdoptCommand(open inboxOpener) *cobra.Command {
+	var req verbs.AdoptRequest
+	cmd := &cobra.Command{
+		Use:   "adopt [BLOCK]",
+		Short: "Bring an existing agent run under agent-inbox's management",
+		Args:  cobra.MaximumNArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if len(args) == 1 {
+				if req.Block != "" {
+					return errors.New("cannot give both a block argument and --block")
+				}
+				req.Block = args[0]
+			}
+			inbox, err := open(cmd.Context())
+			if err != nil {
+				return err
+			}
+			if req.Block == "" && !cmd.Flags().Changed("session") {
+				pane, ok, err := rex.FindPane(cmd.Context(), inbox.Rex, inbox.Getenv)
+				if err != nil && !errors.Is(err, rex.ErrNotFound) {
+					return err
+				}
+				if ok {
+					req.DefaultSession = pane.SessionID
+				}
+			}
+			a, err := inbox.Adopt(cmd.Context(), req)
+			if a.Key != "" {
+				say(cmd, "adopted %s (%s)", a.Name, a.Key)
+			}
+			return err
+		},
+	}
+	flags := cmd.Flags()
+	flags.StringVar(&req.Block, "block", "", "promote this Rex block in place (default: $REX_BLOCK when it runs an agent)")
+	flags.BoolVar(&req.Resume, "resume", false, "resume an existing or exited session in a new Rex tab")
+	flags.StringVar(&req.Harness, "harness", "", "the harness (inferred for a Rex block; default: the first, claude, for --resume)")
+	flags.StringVar(&req.SessionID, "session-id", "", "the harness's conversation id (default: discovered from the harness)")
+	flags.StringVar(&req.Dir, "cwd", "", "the agent's working directory (default: the block's directory, or . for --resume)")
+	flags.StringVar(&req.Name, "name", "", "the agent's name (default: inferred from its title, branch or directory)")
+	flags.StringVar(&req.Session, "session", "", "the Rex session's id or label for a resumed tab (implies --resume)")
+	flags.BoolVar(&req.Show, "show", false, "show the adopted agent's tab")
+	return cmd
 }
 
 func newOpenCommand(open inboxOpener) *cobra.Command {

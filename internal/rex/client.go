@@ -129,29 +129,52 @@ func (c *Client) Status(ctx context.Context, sessionID, blockID string) ([]Statu
 	return out.Records, nil
 }
 
-// Dir returns where a block's program works: the foreground process's
-// working directory, or the program's when nothing else is in the foreground.
-// It is empty once the program has exited.
-func (c *Client) Dir(ctx context.Context, sessionID, blockID string) (string, error) {
+// Process returns the program running in a block: the foreground process
+// when there is one, else the block's child, falling back to the child's
+// working directory when the foreground has none. It is empty once the
+// program has exited.
+func (c *Client) Process(ctx context.Context, sessionID, blockID string) (Process, error) {
 	type process struct {
-		Cwd string `json:"cwd"`
+		PID   int    `json:"pid"`
+		Name  string `json:"name"`
+		Argv0 string `json:"argv0"`
+		Cwd   string `json:"cwd"`
 	}
 	var out struct {
 		Child      *process `json:"child"`
 		Foreground *process `json:"foreground"`
 	}
 	if err := c.blockMethod(ctx, sessionID, blockID, "process", &out); err != nil {
-		return "", err
+		return Process{}, err
 	}
-	var dir string
+	var p Process
 	if out.Child != nil {
-		dir = out.Child.Cwd
+		p = Process{PID: out.Child.PID, Name: out.Child.Name, Argv0: out.Child.Argv0, Dir: out.Child.Cwd}
 	}
 	// The child can be login(1), running as root, whose cwd Rex can't read.
-	if out.Foreground != nil && out.Foreground.Cwd != "" {
-		dir = out.Foreground.Cwd
+	if out.Foreground != nil {
+		if out.Foreground.PID != 0 {
+			p.PID = out.Foreground.PID
+		}
+		if out.Foreground.Name != "" {
+			p.Name = out.Foreground.Name
+		}
+		if out.Foreground.Argv0 != "" {
+			p.Argv0 = out.Foreground.Argv0
+		}
+		if out.Foreground.Cwd != "" {
+			p.Dir = out.Foreground.Cwd
+		}
 	}
-	return dir, nil
+	return p, nil
+}
+
+// Dir returns where a block's program works: the foreground process's
+// working directory, or the program's when nothing else is in the foreground.
+// It is empty once the program has exited.
+func (c *Client) Dir(ctx context.Context, sessionID, blockID string) (string, error) {
+	p, err := c.Process(ctx, sessionID, blockID)
+	return p.Dir, err
 }
 
 // Apps lists the connected Rex apps.
@@ -382,6 +405,12 @@ func (c *Client) Attach(ctx context.Context, opts AttachOptions) (Started, error
 	}
 	_ = c.FocusBlock(ctx, opts.SessionID, opts.BlockID)
 	return Started{SessionID: opts.SessionID, WindowID: made.WindowID, BlockID: opts.BlockID}, nil
+}
+
+// SetBlockLabel relabels a block.
+func (c *Client) SetBlockLabel(ctx context.Context, sessionID, blockID, label string) error {
+	args := map[string]string{"block_id": blockID, "label": label}
+	return c.call(ctx, sessionID, "session.set_block_label", args, nil)
 }
 
 // SetWindowLabel relabels a window, which is its tab's title.

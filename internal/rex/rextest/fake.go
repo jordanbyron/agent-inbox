@@ -65,6 +65,7 @@ type block struct {
 	id        string
 	label     string
 	dir       string
+	process   rex.Process
 	minimized bool
 	records   []rex.StatusRecord
 }
@@ -266,6 +267,24 @@ func (f *Fake) SetDir(sessionID, blockID, dir string) error {
 		return err
 	}
 	b.dir = dir
+	b.process.Dir = dir
+	return nil
+}
+
+// SetProcess sets the running program Process reports for a block.
+func (f *Fake) SetProcess(sessionID, blockID string, p rex.Process) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	_, _, b, err := f.block(sessionID, blockID)
+	if err != nil {
+		return err
+	}
+	b.process = p
+	if p.Dir != "" {
+		b.dir = p.Dir
+	} else {
+		b.process.Dir = b.dir
+	}
 	return nil
 }
 
@@ -436,6 +455,24 @@ func (f *Fake) NoStatus(blockID string) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.noStatus[blockID] = true
+}
+
+// Process returns the process SetProcess, SetDir or Start gave the block.
+func (f *Fake) Process(ctx context.Context, sessionID, blockID string) (rex.Process, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.reachable(ctx); err != nil {
+		return rex.Process{}, err
+	}
+	_, _, b, err := f.block(sessionID, blockID)
+	if err != nil {
+		return rex.Process{}, err
+	}
+	p := b.process
+	if p.Dir == "" {
+		p.Dir = b.dir
+	}
+	return p, nil
 }
 
 // Dir returns the directory Start or SetDir gave the block, if any.
@@ -629,6 +666,22 @@ func (f *Fake) Attach(ctx context.Context, opts rex.AttachOptions) (rex.Started,
 	win.focused = b.id
 	f.viewChanged(s)
 	return rex.Started{SessionID: s.id, WindowID: win.id, BlockID: b.id}, nil
+}
+
+// SetBlockLabel relabels a block.
+func (f *Fake) SetBlockLabel(ctx context.Context, sessionID, blockID, label string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.reachable(ctx); err != nil {
+		return err
+	}
+	s, _, b, err := f.block(sessionID, blockID)
+	if err != nil {
+		return err
+	}
+	b.label = label
+	f.viewChanged(s)
+	return nil
 }
 
 // SetWindowLabel relabels a window.

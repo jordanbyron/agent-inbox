@@ -189,10 +189,14 @@ local function block_in(window, block_id)
   end
 end
 
+local function is_tracked(block)
+  return block ~= nil and block.label ~= nil and block.label:find("^agent%-inbox:") ~= nil
+end
+
 local function is_agent_block(window, block_id)
   local block = block_in(window, block_id)
   if block == nil or block.label == beside_label or block.label == modal_label then return false end
-  if block.label ~= nil and block.label:sub(1, 12) == "agent-inbox:" then return true end
+  if is_tracked(block) then return true end
   return reports_status(block_id)
 end
 
@@ -231,6 +235,12 @@ rex.action{
   name = "agent_inbox_new",
   title = "Agent Inbox: New Agent",
   run = function(ctx, args) new_agent(ctx) end,
+}
+
+rex.action{
+  name = "agent_inbox_adopt",
+  title = "Agent Inbox: Adopt This Agent",
+  run = function(ctx, args) return on_focused_agent(ctx, "adopt") end,
 }
 
 rex.action{
@@ -301,6 +311,9 @@ rex.action{
     local window = view and window_holding(view, ctx.block_id)
     local on_agent = is_agent_block(window, ctx.block_id)
     if on_agent then
+      if not is_tracked(block_in(window, ctx.block_id)) then
+        items[#items + 1] = { id = "adopt", title = "Adopt this agent", subtitle = "Track it in the inbox", icon = "plus" }
+      end
       items[#items + 1] = { id = "detach", title = "Hide this agent in the background", subtitle = "Keeps running", icon = "terminal" }
       items[#items + 1] = { id = "pr", title = "Open this agent's pull request", icon = "branch" }
       items[#items + 1] = { id = "snooze", title = "Snooze this agent", icon = "clock" }
@@ -311,6 +324,7 @@ rex.action{
     if choice == "modal" then return toggle_modal(ctx) end
     if choice == "new" then return new_agent(ctx) end
     if choice == "beside" then return toggle_beside(ctx) end
+    if choice == "adopt" then return on_focused_agent(ctx, "adopt") end
     if choice == "detach" then return detach_agent(ctx, window, ctx.block_id) end
     if choice == "pr" then return open_pull_request(ctx) end
     if choice == "snooze" then return snooze(ctx) end
