@@ -43,31 +43,19 @@ type GitHub struct {
 
 // Latest is the tag of the newest release.
 func (g GitHub) Latest(ctx context.Context) (string, error) {
-	url, client := g.URL, g.Client
+	url := g.URL
 	if url == "" {
 		url = latestReleaseURL
 	}
-	if client == nil {
-		client = http.DefaultClient
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	body, err := ask(ctx, g.Client, url, "application/vnd.github+json", "the latest release")
 	if err != nil {
-		return "", fmt.Errorf("asking for the latest release: %w", err)
+		return "", err
 	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "agent-inbox")
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("asking for the latest release: %w", err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("asking for the latest release: %s", resp.Status)
-	}
+	defer func() { _ = body.Close() }()
 	var release struct {
 		Tag string `json:"tag_name"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
+	if err := json.NewDecoder(body).Decode(&release); err != nil {
 		return "", fmt.Errorf("reading the latest release: %w", err)
 	}
 	return release.Tag, nil
@@ -86,27 +74,16 @@ var formulaVersion = regexp.MustCompile(`(?m)^\s*version "([^"]+)"$`)
 
 // Latest is the nightly formula's version, as the binary it builds reports it.
 func (t Tap) Latest(ctx context.Context) (string, error) {
-	url, client := t.URL, t.Client
+	url := t.URL
 	if url == "" {
 		url = nightlyFormulaURL
 	}
-	if client == nil {
-		client = http.DefaultClient
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	body, err := ask(ctx, t.Client, url, "", "the latest nightly")
 	if err != nil {
-		return "", fmt.Errorf("asking for the latest nightly: %w", err)
+		return "", err
 	}
-	req.Header.Set("User-Agent", "agent-inbox")
-	resp, err := client.Do(req)
-	if err != nil {
-		return "", fmt.Errorf("asking for the latest nightly: %w", err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("asking for the latest nightly: %s", resp.Status)
-	}
-	formula, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	defer func() { _ = body.Close() }()
+	formula, err := io.ReadAll(io.LimitReader(body, 64<<10))
 	if err != nil {
 		return "", fmt.Errorf("reading the nightly formula: %w", err)
 	}
@@ -115,6 +92,31 @@ func (t Tap) Latest(ctx context.Context) (string, error) {
 		return "", errors.New("the nightly formula has no version")
 	}
 	return "v" + string(m[1]), nil
+}
+
+// ask GETs url as agent-inbox, failing on any status but 200. accept, when
+// set, is the media type to ask for; what names the thing in its errors.
+func ask(ctx context.Context, client *http.Client, url, accept, what string) (io.ReadCloser, error) {
+	if client == nil {
+		client = http.DefaultClient
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("asking for %s: %w", what, err)
+	}
+	if accept != "" {
+		req.Header.Set("Accept", accept)
+	}
+	req.Header.Set("User-Agent", "agent-inbox")
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("asking for %s: %w", what, err)
+	}
+	if resp.StatusCode != http.StatusOK {
+		_ = resp.Body.Close()
+		return nil, fmt.Errorf("asking for %s: %s", what, resp.Status)
+	}
+	return resp.Body, nil
 }
 
 // Newer reports whether latest is a later build than running on the same
