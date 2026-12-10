@@ -48,13 +48,20 @@ func newWorld() *world {
 }
 
 // setView replaces what is known of a session's windows with view. A block
-// seen before keeps its records and directory; a new one is returned so the
-// caller can ask for its status.
-func (w *world) setView(view rex.View) (added []*block) {
+// seen before keeps its records and directory; new blocks are returned so
+// the caller can ask for their status, along with any tab that lost its
+// last non-parked block and now holds only the parked inbox.
+func (w *world) setView(view rex.View) (added []*block, orphaned []rex.Tab) {
 	s := w.sessions[view.SessionID]
 	if s == nil {
 		s = &session{blocks: map[string]*block{}}
 		w.sessions[view.SessionID] = s
+	}
+	hadOther := map[string]bool{}
+	for _, b := range s.blocks {
+		if b.label != rex.ParkedLabel {
+			hadOther[b.windowID] = true
+		}
 	}
 	s.revision = view.Revision
 	blocks := map[string]*block{}
@@ -71,7 +78,13 @@ func (w *world) setView(view rex.View) (added []*block) {
 		}
 	}
 	s.blocks = blocks
-	return added
+	for _, win := range view.Windows {
+		tab := rex.Tab{SessionID: view.SessionID, WindowID: win.ID}
+		if hadOther[win.ID] && w.parkedOnly(tab) {
+			orphaned = append(orphaned, tab)
+		}
+	}
+	return added, orphaned
 }
 
 func (w *world) block(sessionID, blockID string) *block {
@@ -107,6 +120,26 @@ func (w *world) removeBlock(sessionID, blockID string) {
 	if s := w.sessions[sessionID]; s != nil {
 		delete(s.blocks, blockID)
 	}
+}
+
+// parkedOnly reports whether tab has at least one block and every block in
+// it is the parked inbox.
+func (w *world) parkedOnly(tab rex.Tab) bool {
+	s := w.sessions[tab.SessionID]
+	if s == nil {
+		return false
+	}
+	has := false
+	for _, b := range s.blocks {
+		if b.windowID != tab.WindowID {
+			continue
+		}
+		if b.label != rex.ParkedLabel {
+			return false
+		}
+		has = true
+	}
+	return has
 }
 
 func (w *world) removeWindow(sessionID, windowID string) {
