@@ -103,7 +103,12 @@ func TestSessions(t *testing.T) {
 }
 
 func TestView(t *testing.T) {
-	client, calls := fakeRex(t, reply{match: "session.view", file: "session_view.json"})
+	listBody := `{"blocks":[{"block_id":"` + testBlock + `","label":"agent-inbox:a1","placement":"placed","window_id":"` + testWindow + `"},` +
+		`{"block_id":"block:detached","label":"agent-inbox:a2","placement":"detached"}]}`
+	client, calls := fakeRex(t,
+		reply{match: "session.view", file: "session_view.json"},
+		reply{match: "session.list_blocks", exec: "printf '%s' '" + listBody + "'"},
+	)
 
 	view, err := client.View(t.Context(), testSession)
 	require.NoError(t, err)
@@ -122,7 +127,11 @@ func TestView(t *testing.T) {
 	require.Equal(t, testWindow, agent.ID)
 	require.Equal(t, testBlock, agent.FocusedBlockID)
 	require.Equal(t, []rex.Block{{ID: testBlock, Label: "agent-inbox:a1"}}, agent.Blocks)
-	require.Equal(t, []string{"api call -s " + testSession + " session.view"}, calls())
+	require.Equal(t, []rex.Block{{ID: "block:detached", Label: "agent-inbox:a2"}}, view.Detached)
+	require.Equal(t, []string{
+		"api call -s " + testSession + " session.view",
+		"api call -s " + testSession + " session.list_blocks",
+	}, calls())
 }
 
 func TestViewMarksMinimizedLayerBlocks(t *testing.T) {
@@ -130,7 +139,10 @@ func TestViewMarksMinimizedLayerBlocks(t *testing.T) {
 		`{"window_id":"` + testWindow + `","focused_block_id":"block:1","layers":[` +
 		`{"layer_id":"layer:1","kind":"tiled","blocks":[{"block_id":"block:1"}]},` +
 		`{"layer_id":"layer:2","kind":"floating","state":"minimized","blocks":[{"block_id":"block:2"}]}]}]}`
-	client, _ := fakeRex(t, reply{match: "session.view", exec: "printf '%s' '" + body + "'"})
+	client, _ := fakeRex(t,
+		reply{match: "session.view", exec: "printf '%s' '" + body + "'"},
+		reply{match: "session.list_blocks", exec: `printf '{"blocks":[]}'`},
+	)
 
 	view, err := client.View(t.Context(), testSession)
 	require.NoError(t, err)
@@ -335,14 +347,63 @@ func TestPark(t *testing.T) {
 }
 
 func TestClose(t *testing.T) {
-	client, calls := fakeRex(t, reply{match: "block.close"}, reply{match: "session.close_window"})
+	client, calls := fakeRex(t, reply{match: "block.close"}, reply{match: "session.close_window"}, reply{match: "session.detach_block"})
 
 	require.NoError(t, client.CloseBlock(t.Context(), testSession, testBlock))
 	require.NoError(t, client.CloseWindow(t.Context(), testSession, testWindow))
+	require.NoError(t, client.DetachBlock(t.Context(), testSession, testBlock))
 	require.Equal(t, []string{
 		"api call -s " + testSession + ` block.close {"block_id":"` + testBlock + `"}`,
 		"api call -s " + testSession + ` session.close_window {"window_id":"` + testWindow + `"}`,
+		"api call -s " + testSession + ` session.detach_block {"block_id":"` + testBlock + `"}`,
 	}, calls())
+}
+
+func TestAttach(t *testing.T) {
+	made := `{"window_id":"` + testWindow + `","block_ids":["block:anchor"]}`
+	t.Run("with a parked inbox", func(t *testing.T) {
+		client, calls := fakeRex(t,
+			reply{match: "session.new_window", exec: "printf '%s' '" + made + "'"},
+			reply{match: "session.move_block"},
+			reply{match: "session.focus_block"},
+		)
+		started, err := client.Attach(t.Context(), rex.AttachOptions{
+			SessionID:     testSession,
+			BlockID:       testBlock,
+			WindowLabel:   "Fix login",
+			Parked:        []string{"/usr/local/bin/agent-inbox"},
+			WidthFraction: 0.16,
+		})
+		require.NoError(t, err)
+		require.Equal(t, rex.Started{SessionID: testSession, WindowID: testWindow, BlockID: testBlock}, started)
+		require.Equal(t, []string{
+			"api call -s " + testSession + ` session.new_window {"focus":false,"layout":{"block":{"flavor":"com.superlogical.terminal.shell",` +
+				`"label":"agent-inbox-beside","options":{"command":["/usr/local/bin/agent-inbox"],"login":false,"shell":"none"}}},"window_label":"Fix login"}`,
+			"api call -s " + testSession + ` session.move_block {"anchor_block_id":"block:anchor","block_id":"` + testBlock + `","direction":"horizontal","ratio":0.16,"side":"after"}`,
+			"api call -s " + testSession + ` session.focus_block {"block_id":"` + testBlock + `"}`,
+		}, calls())
+	})
+
+	t.Run("without a parked inbox closes its placeholder", func(t *testing.T) {
+		client, calls := fakeRex(t,
+			reply{match: "session.new_window", exec: "printf '%s' '" + made + "'"},
+			reply{match: "session.move_block"},
+			reply{match: "block.close"},
+			reply{match: "session.focus_block"},
+		)
+		_, err := client.Attach(t.Context(), rex.AttachOptions{
+			SessionID: testSession,
+			BlockID:   testBlock,
+		})
+		require.NoError(t, err)
+		require.Equal(t, []string{
+			"api call -s " + testSession + ` session.new_window {"focus":false,"layout":{"block":{"flavor":"com.superlogical.terminal.shell",` +
+				`"options":{"command":["sleep","60"],"login":false,"shell":"none"}}}}`,
+			"api call -s " + testSession + ` session.move_block {"anchor_block_id":"block:anchor","block_id":"` + testBlock + `","direction":"horizontal","ratio":0.5,"side":"after"}`,
+			"api call -s " + testSession + ` block.close {"block_id":"block:anchor"}`,
+			"api call -s " + testSession + ` session.focus_block {"block_id":"` + testBlock + `"}`,
+		}, calls())
+	})
 }
 
 func TestFocusBlock(t *testing.T) {

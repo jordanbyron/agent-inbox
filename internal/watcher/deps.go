@@ -18,6 +18,7 @@ type Rex interface {
 	Apps(ctx context.Context) ([]rex.App, error)
 	CloseBlock(ctx context.Context, sessionID, blockID string) error
 	CloseWindow(ctx context.Context, sessionID, windowID string) error
+	DetachBlock(ctx context.Context, sessionID, blockID string) error
 	SetWindowLabel(ctx context.Context, sessionID, windowID, label string) error
 	Capture(ctx context.Context, sessionID, blockID string) (string, error)
 	Send(ctx context.Context, sessionID, blockID, text string) error

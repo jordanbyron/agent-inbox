@@ -73,15 +73,21 @@ agent-inbox                 the list
 agent-inbox --modal         the list, closes on Esc or when you pick an agent
 agent-inbox new             the new-agent form, or flags for scripts
 agent-inbox adopt [BLOCK]   adopt a running Rex agent, or --resume an external session
-agent-inbox open|snooze|wake|pin|settle|restore|alias|link|pr|delete [AGENT]
+agent-inbox open|detach|snooze|wake|pin|settle|restore|alias|link|pr|delete [AGENT]
 agent-inbox ls --json       the rows, for other tools
 agent-inbox reap [--dry-run]
 agent-inbox lua install     Rex actions, in init.lua and kept current
 agent-inbox watch           the watcher; other commands start it for you
 ```
 
-A verb with no agent acts on the agent in the current Rex block. Settling or
-snoozing closes an agent's tab, and waking or restoring brings it back.
+A verb with no agent acts on the agent in the current Rex block. Detaching
+or snoozing hides an agent's tab while keeping its process running in the
+background; opening or waking it re-attaches that live block into a new tab
+beside the parked inbox (and binds `cmd+w` to `agent_inbox_close` if you
+want closing an agent pane in Rex to detach it instead of killing it).
+Settling closes the block for good. Only a settle moves an agent to Settled:
+one whose block exits any other way, by hand or with its Rex session, stays
+where it was, marked closed, until you open it again or settle it.
 
 ## Keys
 
@@ -115,7 +121,7 @@ start   = ["my-agent", "--", "{prompt}"]
 resume  = ["my-agent", "--resume", "{session_id}"]
 mention = "@{path}"
 default_model  = "big"      # what it starts on with no --model, for the form
-default_effort = "high"     # to name; claude and codex are read from their settings
+default_effort = "high"     # to name; claude, codex and cursor are read from their settings
 worktree = false            # for a harness that makes its own checkout
 
 [harnesses.prguide]         # checks out each pull request itself; the prompt is the PR

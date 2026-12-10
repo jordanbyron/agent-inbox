@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
+	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
@@ -15,9 +16,10 @@ import (
 // owns no open pull request.
 var ErrNoOpenPR = errors.New("no open pull request to wait on")
 
-// Snooze hides the target's family until s. For an until-pr snooze it
-// snapshots the family's open pull requests and returns them, or fails with
-// ErrNoOpenPR when none are open.
+// Snooze hides the target's family until s, detaching its live tabs so every
+// agent keeps running in the background until it wakes. For an until-pr
+// snooze it snapshots the family's open pull requests and returns them, or
+// fails with ErrNoOpenPR when none are open.
 func (in *Inbox) Snooze(ctx context.Context, t Target, s triage.Snooze) (Agent, []state.PullRequest, error) {
 	st, target, err := in.target(ctx, t)
 	if err != nil {
@@ -40,37 +42,93 @@ func (in *Inbox) Snooze(ctx context.Context, t Target, s triage.Snooze) (Agent, 
 		})
 		return nil
 	})
+	if err != nil {
+		return Agent{}, nil, err
+	}
+	members := familyAgents(st, top)
+	all, err := in.places(ctx)
+	if err != nil {
+		return out, watched, err
+	}
+	var blocks, shelveKeys []string
+	for _, m := range members {
+		p, ok := all.placeOf(m)
+		if !ok {
+			continue
+		}
+		shelveKeys = append(shelveKeys, m.key)
+		if p.WindowID != "" {
+			blocks = append(blocks, p.BlockID)
+		}
+	}
+	if len(blocks) > 0 {
+		if _, err := rex.DetachAll(ctx, in.Rex, all.all, blocks); err != nil {
+			return out, watched, fmt.Errorf("detaching %s: %w", top.key, err)
+		}
+	}
+	if len(shelveKeys) > 0 {
+		err = in.Store.Update(func(st *state.State) error {
+			for _, key := range shelveKeys {
+				st.EditEntry(key, func(e *triage.Entry) {
+					e.Shelve(in.Now())
+				})
+			}
+			return nil
+		})
+	}
 	return out, watched, err
 }
 
-// Wake ends the family's snooze, reopening its tab if the snooze closed
-// it. On a launched agent with no block that the snooze didn't close, a
-// settled row or a closed child, it restores that agent instead, as u does
-// in the list; restored says which happened.
+// Detach hides the target's pane in the background without stopping its
+// program, closing its tab if only the parked inbox remains.
+func (in *Inbox) Detach(ctx context.Context, t Target) (Agent, error) {
+	st, target, err := in.target(ctx, t)
+	if err != nil {
+		return Agent{}, err
+	}
+	all, err := in.places(ctx)
+	if err != nil {
+		return Agent{}, err
+	}
+	if p, running := all.placeOf(target); running && p.WindowID != "" {
+		if _, err := rex.DetachAll(ctx, in.Rex, all.all, []string{p.BlockID}); err != nil {
+			return Agent{}, fmt.Errorf("detaching %s: %w", target.key, err)
+		}
+	}
+	return describe(st, target), nil
+}
+
+// Wake ends the family's snooze, re-attaching a detached agent or reopening
+// one whose tab closed. On a launched agent with no block that the snooze
+// didn't close, a settled row or a closed one, it restores that agent
+// instead, as u does in the list; restored says which happened.
 func (in *Inbox) Wake(ctx context.Context, t Target) (a Agent, restored bool, err error) {
 	st, target, err := in.target(ctx, t)
 	if err != nil {
 		return Agent{}, false, err
 	}
 	var parkErr error
-	if target.launched {
-		all, err := in.places(ctx)
-		if err != nil {
+	all, err := in.places(ctx)
+	if err != nil {
+		return Agent{}, false, err
+	}
+	p, running := all.placeOf(target)
+	switch {
+	case running && p.WindowID != "":
+	case running && p.WindowID == "":
+		if _, _, err := in.attach(ctx, st, target, p); err != nil {
 			return Agent{}, false, err
 		}
-		_, running := all.placeOf(target)
-		switch {
-		case running:
-		case st.Entries[target.key].Shelved():
-			_, err := in.restore(ctx, target)
-			if !agentRunning(err) {
-				return Agent{}, false, err
-			}
-			parkErr = err
-		default:
-			a, err := in.restore(ctx, target)
-			return a, agentRunning(err), err
+	case !target.launched:
+	case st.Entries[target.key].Shelved():
+		_, err := in.restore(ctx, target)
+		if !agentRunning(err) {
+			return Agent{}, false, err
 		}
+		parkErr = err
+	default:
+		a, err := in.restore(ctx, target)
+		return a, agentRunning(err), err
 	}
 	top := rootAgent(st, target)
 	a, err = in.update(top, func(st *state.State) error {

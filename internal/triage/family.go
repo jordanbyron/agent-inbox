@@ -14,7 +14,8 @@ type Family struct {
 // Section is where the family is listed. Snoozed, pinned and settled are
 // the root's to decide; otherwise the most urgent member's section wins,
 // and Active, which has something to look at, is more urgent than Working.
-// A child counts only with the pull requests the family owns.
+// A child counts only with its tab open, and only with the pull requests
+// the family owns.
 func (f Family) Section(now time.Time, foldWorking bool) Section {
 	root := f.Root.Section(now, foldWorking)
 	switch root {
@@ -23,6 +24,9 @@ func (f Family) Section(now time.Time, foldWorking bool) Section {
 	}
 	best := root
 	for _, c := range f.Children {
+		if !c.Agent.HasBlock {
+			continue
+		}
 		c.Agent.PullRequests = c.familyPullRequests()
 		switch c.Section(now, foldWorking) {
 		case SectionNeedsYou:

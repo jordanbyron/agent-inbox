@@ -28,6 +28,8 @@ type Rex interface {
 	Start(ctx context.Context, opts rex.StartOptions) (rex.Started, error)
 	CloseBlock(ctx context.Context, sessionID, blockID string) error
 	CloseWindow(ctx context.Context, sessionID, windowID string) error
+	DetachBlock(ctx context.Context, sessionID, blockID string) error
+	Attach(ctx context.Context, opts rex.AttachOptions) (rex.Started, error)
 	SetBlockLabel(ctx context.Context, sessionID, blockID, label string) error
 	SetWindowLabel(ctx context.Context, sessionID, windowID, label string) error
 	Show(ctx context.Context, sessionID, blockID string) error
@@ -223,6 +225,14 @@ func (in *Inbox) places(ctx context.Context) (places, error) {
 				if b.Label != "" {
 					all.byLabel[b.Label] = p
 				}
+			}
+		}
+		for _, b := range view.Detached {
+			p := rex.TabBlock{SessionID: s.ID, BlockID: b.ID, Label: b.Label}
+			all.all = append(all.all, p)
+			all.byBlock[b.ID] = p
+			if b.Label != "" {
+				all.byLabel[b.Label] = p
 			}
 		}
 	}

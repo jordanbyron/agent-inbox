@@ -83,11 +83,13 @@ func (c *Client) View(ctx context.Context, sessionID string) (View, error) {
 		ActiveWindowID: out.ActiveWindowID,
 		Revision:       out.Revision,
 	}
+	placed := map[string]bool{}
 	for _, w := range out.Windows {
 		window := Window{ID: w.ID, Label: w.Label, FocusedBlockID: w.FocusedBlockID}
 		for _, layer := range w.Layers {
 			minimized := layer.State == "minimized"
 			for _, b := range layer.Blocks {
+				placed[b.ID] = true
 				window.Blocks = append(window.Blocks, Block{
 					ID:        b.ID,
 					Label:     b.Label,
@@ -96,6 +98,22 @@ func (c *Client) View(ctx context.Context, sessionID string) (View, error) {
 			}
 		}
 		view.Windows = append(view.Windows, window)
+	}
+	var listed struct {
+		Blocks []struct {
+			ID        string `json:"block_id"`
+			Label     string `json:"label"`
+			Placement string `json:"placement"`
+		} `json:"blocks"`
+	}
+	if err := c.call(ctx, sessionID, "session.list_blocks", nil, &listed); err != nil {
+		return View{}, err
+	}
+	for _, b := range listed.Blocks {
+		if b.Placement == "placed" || placed[b.ID] {
+			continue
+		}
+		view.Detached = append(view.Detached, Block{ID: b.ID, Label: b.Label})
 	}
 	return view, nil
 }
@@ -333,6 +351,60 @@ func (c *Client) CloseBlock(ctx context.Context, sessionID, blockID string) erro
 // CloseWindow closes a window and every block in it.
 func (c *Client) CloseWindow(ctx context.Context, sessionID, windowID string) error {
 	return c.call(ctx, sessionID, "session.close_window", map[string]string{"window_id": windowID}, nil)
+}
+
+// DetachBlock takes a block out of its window without closing it, so its
+// program keeps running in the background.
+func (c *Client) DetachBlock(ctx context.Context, sessionID, blockID string) error {
+	return c.call(ctx, sessionID, "session.detach_block", map[string]string{"block_id": blockID}, nil)
+}
+
+// Attach places a detached block into a new window in its session, beside a
+// parked inbox when opts.Parked is set, and focuses the block inside the tab.
+// Rex's session.new_window always starts new blocks, so Attach opens a window
+// with the parked inbox (or a temporary placeholder) and moves the detached
+// block beside it.
+func (c *Client) Attach(ctx context.Context, opts AttachOptions) (Started, error) {
+	anchor := shellBlock{command: []string{"sleep", "60"}, direct: true}
+	ratio := 0.5
+	if len(opts.Parked) > 0 {
+		anchor = shellBlock{command: opts.Parked, label: ParkedLabel, direct: true}
+		ratio = opts.WidthFraction
+	}
+	args := map[string]any{"focus": false, "layout": shellLayout(anchor)}
+	if opts.WindowLabel != "" {
+		args["window_label"] = opts.WindowLabel
+	}
+	var made struct {
+		WindowID string   `json:"window_id"`
+		BlockIDs []string `json:"block_ids"`
+	}
+	if err := c.call(ctx, opts.SessionID, "session.new_window", args, &made); err != nil {
+		return Started{}, err
+	}
+	anchorID, err := singleBlock("session.new_window", made.BlockIDs)
+	if err != nil {
+		_ = c.CloseWindow(ctx, opts.SessionID, made.WindowID)
+		return Started{}, err
+	}
+	move := map[string]any{
+		"block_id":        opts.BlockID,
+		"anchor_block_id": anchorID,
+		"direction":       "horizontal",
+		"side":            "after",
+		"ratio":           ratio,
+	}
+	if err := c.call(ctx, opts.SessionID, "session.move_block", move, nil); err != nil {
+		_ = c.CloseWindow(ctx, opts.SessionID, made.WindowID)
+		return Started{}, err
+	}
+	if len(opts.Parked) == 0 {
+		if err := c.CloseBlock(ctx, opts.SessionID, anchorID); err != nil && !errors.Is(err, ErrNotFound) {
+			return Started{}, err
+		}
+	}
+	_ = c.FocusBlock(ctx, opts.SessionID, opts.BlockID)
+	return Started{SessionID: opts.SessionID, WindowID: made.WindowID, BlockID: opts.BlockID}, nil
 }
 
 // SetBlockLabel relabels a block.

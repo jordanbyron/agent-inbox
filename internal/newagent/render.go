@@ -476,25 +476,29 @@ func (m Model) runnerWords(h harness.Harness, r Runner) []runnerWord {
 			name = cutWords(name, maxModelWidth, "-")
 			text = name
 		}
-		out = append(out, runnerWord{text: text, brief: cmp.Or(name, "default"), changed: r.Model != "default"})
+		out = append(out, runnerWord{text: text, brief: cmp.Or(name, "default"), changed: !isDefault(r.Model)})
 	}
 	if offersChoice(h.Choices.Effort, m.defaults[h.Name].Effort) {
 		name := cmp.Or(m.effortName(h, r.Effort), "default")
-		out = append(out, runnerWord{text: name + " effort", brief: name, changed: r.Effort != "default"})
+		out = append(out, runnerWord{text: name + " effort", brief: name, changed: !isDefault(r.Effort)})
 	}
 	return out
 }
 
-// offersChoice says a part is worth naming: there is a choice in it, or it
-// has one value whose default is known.
+// offersChoice says a part is worth naming: there is a choice in it, or its
+// default is known.
 func offersChoice(values []string, known string) bool {
-	return len(values) > 1 || (len(values) == 1 && known != "")
+	return len(values) > 1 || known != ""
+}
+
+func isDefault(value string) bool {
+	return value == "" || value == "default"
 }
 
 // modelName is a model as the form names it, the default by what it
 // stands for; "" for a default that can't be told.
 func (m Model) modelName(h harness.Harness, model string) string {
-	if model == "default" {
+	if isDefault(model) {
 		if model = m.defaults[h.Name].Model; model == "" {
 			return ""
 		}
@@ -503,7 +507,7 @@ func (m Model) modelName(h harness.Harness, model string) string {
 }
 
 func (m Model) effortName(h harness.Harness, effort string) string {
-	if effort == "default" {
+	if isDefault(effort) {
 		return m.defaults[h.Name].Effort
 	}
 	return effort

@@ -98,9 +98,43 @@ func TestLive(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, text, "live-marker")
 
-	require.NoError(t, client.CloseBlock(ctx, started.SessionID, started.BlockID))
-	waitFor(func(e rex.Event) bool { return e.Type == rex.EventBlockClosed && e.BlockID == started.BlockID })
+	// Detaching keeps the block running out of any window, and Attach puts
+	// that same live block back in a new window.
+	require.NoError(t, client.DetachBlock(ctx, started.SessionID, started.BlockID))
 	waitFor(func(e rex.Event) bool { return e.Type == rex.EventWindowClosed && e.WindowID == started.WindowID })
+	detachedView, err := client.View(ctx, started.SessionID)
+	require.NoError(t, err)
+	require.Empty(t, detachedView.Windows)
+	require.Equal(t, []rex.Block{{ID: started.BlockID, Label: "agent-inbox:live"}}, detachedView.Detached)
+
+	attached, err := client.Attach(ctx, rex.AttachOptions{
+		SessionID:   started.SessionID,
+		BlockID:     started.BlockID,
+		WindowLabel: "live-back",
+	})
+	require.NoError(t, err)
+	require.Equal(t, started.BlockID, attached.BlockID)
+	backView, err := client.View(ctx, started.SessionID)
+	require.NoError(t, err)
+	require.Empty(t, backView.Detached)
+	require.Equal(t, []rex.Window{{
+		ID:             attached.WindowID,
+		Label:          "live-back",
+		FocusedBlockID: started.BlockID,
+		Blocks:         []rex.Block{{ID: started.BlockID, Label: "agent-inbox:live"}},
+	}}, backView.Windows)
+
+	require.NoError(t, client.CloseBlock(ctx, started.SessionID, started.BlockID))
+	var gotBlock, gotWindow bool
+	waitFor(func(e rex.Event) bool {
+		if e.Type == rex.EventBlockClosed && e.BlockID == started.BlockID {
+			gotBlock = true
+		}
+		if e.Type == rex.EventWindowClosed && e.WindowID == attached.WindowID {
+			gotWindow = true
+		}
+		return gotBlock && gotWindow
+	})
 
 	_, err = client.Status(ctx, started.SessionID, started.BlockID)
 	require.ErrorIs(t, err, rex.ErrNotFound)

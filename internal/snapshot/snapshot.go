@@ -139,7 +139,7 @@ type Row struct {
 	Launched bool `json:"launched,omitempty"`
 	// Parent is the key of the agent that started this one, if any.
 	Parent string `json:"parent,omitempty"`
-	// Closed marks a child whose block closed while its root lives.
+	// Closed marks an agent whose tab is gone though it was never settled.
 	Closed bool `json:"closed,omitempty"`
 }
 

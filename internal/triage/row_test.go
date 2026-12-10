@@ -69,20 +69,28 @@ func TestSection(t *testing.T) {
 			want:  triage.SectionActive,
 		},
 		{
-			name:  "a finished agent with no block is Settled",
+			name:  "a settled agent is Settled",
+			agent: triage.Agent{Status: triage.StatusBlocked},
+			entry: triage.Entry{LastStatus: triage.StatusBlocked, SettledAt: unixtime.At(now)},
+			want:  triage.SectionSettled,
+		},
+		{
+			name:  "a finished agent whose tab closed unsettled stays Active",
 			agent: triage.Agent{Status: triage.StatusDone},
-			want:  triage.SectionSettled,
+			entry: triage.Entry{LastStatus: triage.StatusDone},
+			want:  triage.SectionActive,
 		},
 		{
-			name:  "a working agent with no block is Settled",
-			agent: triage.Agent{Status: triage.StatusWorking},
-			want:  triage.SectionSettled,
-		},
-		{
-			name:  "a blocked agent with no block is Settled, not Needs you",
+			name:  "a blocked agent whose tab closed unsettled still needs you",
 			agent: triage.Agent{Status: triage.StatusBlocked},
 			entry: triage.Entry{LastStatus: triage.StatusBlocked, StateSince: unixtime.At(now.Add(-time.Minute))},
-			want:  triage.SectionSettled,
+			want:  triage.SectionNeedsYou,
+		},
+		{
+			name:  "a live agent is never Settled",
+			agent: triage.Agent{Status: triage.StatusDone, HasBlock: true},
+			entry: triage.Entry{LastStatus: triage.StatusDone, SettledAt: unixtime.At(now)},
+			want:  triage.SectionActive,
 		},
 		{
 			name:  "a pinned working agent is Pinned",

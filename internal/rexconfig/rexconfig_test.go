@@ -325,7 +325,7 @@ func TestInstallLeavesAlone(t *testing.T) {
 		{
 			name: "two blocks",
 			init: luasnippet.Block + luasnippet.Block,
-			why:  "it opens on lines 1, 12 and closes on lines 11, 22",
+			why:  "it opens on lines 1, 13 and closes on lines 12, 24",
 		},
 		{
 			name: "a pasted snippet with a line changed",
@@ -350,7 +350,7 @@ func TestInstallLeavesAlone(t *testing.T) {
 		{
 			name: "a block and a pasted snippet together",
 			init: luasnippet.Block + newest,
-			why:  "line 177 defines agent-inbox's actions a second time, outside lines 1 to 11",
+			why:  "line 178 defines agent-inbox's actions a second time, outside lines 1 to 12",
 		},
 	}
 	for _, c := range cases {
@@ -814,7 +814,7 @@ func TestDiff(t *testing.T) {
 	change, err := h.installer().Install(t.Context(), true)
 	require.NoError(t, err)
 	diff := change.Diff()
-	require.True(t, strings.HasPrefix(diff, "--- "+h.init+"\n+++ "+h.init+"\n@@ -4,6 +4,14 @@\n four\n five\n "+luasnippet.Open+"\n-old\n+-- agent-inbox owns"), diff)
+	require.True(t, strings.HasPrefix(diff, "--- "+h.init+"\n+++ "+h.init+"\n@@ -4,6 +4,15 @@\n four\n five\n "+luasnippet.Open+"\n-old\n+-- agent-inbox owns"), diff)
 	require.True(t, strings.HasSuffix(diff, "+end\n "+luasnippet.Close+"\n six\n"), diff)
 
 	h.write(h.init, change.After)

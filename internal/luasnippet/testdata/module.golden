@@ -179,21 +179,43 @@ local function reports_status(block_id)
   return status ~= nil and status.records ~= nil and #status.records > 0
 end
 
-local function focused_block(ctx)
-  if ctx.block_id == nil then return nil end
-  local view = rex.session.view{}
-  if view == nil then return nil end
-  for _, window in ipairs(view.windows) do
-    for _, layer in ipairs(window.layers) do
-      for _, block in ipairs(layer.blocks or {}) do
-        if block.block_id == ctx.block_id then return block end
-      end
+local function block_in(window, block_id)
+  if window == nil or block_id == nil then return nil end
+  for _, layer in ipairs(window.layers) do
+    for _, block in ipairs(layer.blocks or {}) do
+      if block.block_id == block_id then return block end
     end
   end
 end
 
 local function is_tracked(block)
   return block ~= nil and block.label ~= nil and block.label:find("^agent%-inbox:") ~= nil
+end
+
+local function is_agent_block(window, block_id)
+  local block = block_in(window, block_id)
+  if block == nil or block.label == beside_label or block.label == modal_label then return false end
+  if is_tracked(block) then return true end
+  return reports_status(block_id)
+end
+
+local function detach_agent(ctx, window, block_id)
+  check(rex.call("session.detach_block", { session_id = ctx.session_id, block_id = block_id }))
+  local stays, has_beside = false, false
+  for _, layer in ipairs(window.layers) do
+    for _, block in ipairs(layer.blocks or {}) do
+      if block.block_id ~= block_id then
+        if block.label == beside_label then
+          has_beside = true
+        else
+          stays = true
+        end
+      end
+    end
+  end
+  if not stays and has_beside then
+    rex.call("session.close_window", { session_id = ctx.session_id, window_id = window.window_id })
+  end
 end
 
 rex.action{
@@ -245,6 +267,35 @@ rex.action{
   run = function(ctx, args) return on_focused_agent(ctx, "settle") end,
 }
 
+rex.action{
+  name = "agent_inbox_detach",
+  title = "Agent Inbox: Hide This Agent in the Background",
+  run = function(ctx, args)
+    local window = this_window(ctx)
+    if not is_agent_block(window, ctx.block_id) then error("no focused agent", 0) end
+    detach_agent(ctx, window, ctx.block_id)
+  end,
+}
+
+-- For rex.bind("cmd+w", "agent_inbox_close"): detaches a focused agent pane
+-- so its program keeps running in the background (closing its tab if only
+-- the parked inbox remains), and closes normally everywhere else.
+rex.action{
+  name = "agent_inbox_close",
+  title = "Agent Inbox: Hide Agent or Close Pane",
+  run = function(ctx, args)
+    if ctx.session_id ~= nil and ctx.block_id ~= nil then
+      local view = rex.session.view{}
+      local window = view and window_holding(view, ctx.block_id)
+      if window ~= nil and is_agent_block(window, ctx.block_id) then
+        detach_agent(ctx, window, ctx.block_id)
+        return
+      end
+    end
+    rex.client.queue("client.close")
+  end,
+}
+
 -- The inbox comes first, so the key and then Enter summons it.
 rex.action{
   name = "agent_inbox_menu",
@@ -255,10 +306,14 @@ rex.action{
       { id = "new", title = "New agent", icon = "plus" },
       { id = "beside", title = "Park the inbox on the left of this tab", subtitle = "Again to remove it", icon = "terminal" },
     }
-    if reports_status(ctx.block_id) then
-      if not is_tracked(focused_block(ctx)) then
+    local view = rex.session.view{}
+    local window = view and window_holding(view, ctx.block_id)
+    local on_agent = is_agent_block(window, ctx.block_id)
+    if on_agent then
+      if not is_tracked(block_in(window, ctx.block_id)) then
         items[#items + 1] = { id = "adopt", title = "Adopt this agent", subtitle = "Track it in the inbox", icon = "plus" }
       end
+      items[#items + 1] = { id = "detach", title = "Hide this agent in the background", subtitle = "Keeps running", icon = "terminal" }
       items[#items + 1] = { id = "pr", title = "Open this agent's pull request", icon = "branch" }
       items[#items + 1] = { id = "snooze", title = "Snooze this agent", icon = "clock" }
       items[#items + 1] = { id = "pin", title = "Pin or unpin this agent", icon = "tag" }
@@ -269,6 +324,7 @@ rex.action{
     if choice == "new" then return new_agent(ctx) end
     if choice == "beside" then return toggle_beside(ctx) end
     if choice == "adopt" then return on_focused_agent(ctx, "adopt") end
+    if choice == "detach" then return detach_agent(ctx, window, ctx.block_id) end
     if choice == "pr" then return open_pull_request(ctx) end
     if choice == "snooze" then return snooze(ctx) end
     if choice == "pin" then return on_focused_agent(ctx, "pin") end

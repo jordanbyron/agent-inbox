@@ -197,7 +197,7 @@ func TestSnoozeWakesByTimer(t *testing.T) {
 
 	tw.clock.Advance(10 * time.Minute)
 	tw.waitSection("a1", active)
-	require.True(t, tw.state().Entries["a1"].Snooze.IsZero(), "the watcher records the wake")
+	require.Eventually(t, func() bool { return tw.state().Entries["a1"].Snooze.IsZero() }, waitFor, time.Millisecond, "the watcher records the wake")
 }
 
 func TestSnoozeWakesWhenBlocked(t *testing.T) {
@@ -259,11 +259,14 @@ func TestSnoozeUntilPRWakesOnPRChanges(t *testing.T) {
 		tw.status(work, blocks["a1"], idle)
 		return blocks["a1"]
 	}
-	// The reopened agent, back at its prompt, finds what woke it typed
-	// there, waiting to be sent.
+	// The re-attached agent finds each nudge typed at its prompt, on the same
+	// live block.
+	var sent int
 	nudged := func(block, want string) {
-		require.Eventually(t, func() bool { return len(tw.rex.Sent(block)) > 0 }, waitFor, time.Millisecond)
-		require.Equal(t, []string{want}, tw.rex.Sent(block))
+		sent++
+		require.Eventually(t, func() bool { return len(tw.rex.Sent(block)) >= sent }, waitFor, time.Millisecond)
+		got := tw.rex.Sent(block)
+		require.Equal(t, want, got[sent-1])
 		require.Empty(t, tw.state().Entries["a1"].PRNudge)
 	}
 
@@ -289,17 +292,16 @@ func TestSnoozeUntilPRWakesOnPRChanges(t *testing.T) {
 	require.True(t, row.PullRequests[0].Ready)
 	nudged(reopenedIdle(2), prURL(42)+" is ready to merge.")
 
-	// Snooze again; merging clears the snooze, and the reopened tab
-	// auto-settles.
+	// Snooze again; merging clears the snooze and auto-settles the live
+	// detached block directly without flashing a tab back open.
 	snoozeAndShelve()
 	tw.gh.set(42, ghPR{state: "MERGED", closedAt: tw.clock.Now()}, "")
 	tw.clock.Advance(pulls.RefreshAfter)
-	reopenedIdle(3)
 	require.Eventually(t, func() bool { return !tw.state().Entries["a1"].SettledAt.IsZero() }, waitFor, time.Millisecond)
 	tw.waitSection("a1", settled)
-	closed := tw.rex.ClosedWindows()
-	require.Len(t, closed, 4, "three snoozes and the settle each closed a tab")
-	require.Equal(t, tab, closed[0])
+	require.Equal(t, []string{block, block, block}, tw.rex.DetachedBlocks(), "three snoozes each detached the block")
+	require.Equal(t, []string{block}, tw.rex.ClosedBlocks(), "auto-settle closed the detached block")
+	_ = tab
 }
 
 func TestSnoozeUntilPRWakesRootWhenChildPRNeedsYou(t *testing.T) {
@@ -379,13 +381,31 @@ func TestFamilyWithBlockedChild(t *testing.T) {
 	require.True(t, child.Closed)
 	require.Equal(t, "a1", child.Parent)
 	require.Equal(t, "a1", section(tw.waitSnapshot(func(snapshot.Snapshot) bool { return true }), active)[0].Key)
-	require.False(t, tw.state().Entries["a2"].SettledAt.IsZero(), "a closed child settles")
+	require.True(t, tw.state().Entries["a2"].SettledAt.IsZero(), "closing a tab settles nothing")
 
 	require.NoError(t, tw.rex.ExitBlock(work, rootBlock))
 	tw.waitSnapshot(func(s snapshot.Snapshot) bool {
-		rows := section(s, settled)
-		return len(rows) == 2 && rows[0].Key == "a1" && !rows[1].Closed
+		rows := section(s, active)
+		return len(rows) == 2 && rows[0].Key == "a1" && rows[0].Closed && rows[1].Closed &&
+			rows[0].Status == triage.StatusIdle
 	})
+	require.True(t, tw.state().Entries["a1"].SettledAt.IsZero())
+}
+
+// Rex restarting while no watcher runs closes every tab, and that settles
+// nothing either.
+func TestATabClosedWhileNoWatcherRanStaysListed(t *testing.T) {
+	tw := newTestWatcher(t)
+	work := tw.rex.AddSession("work")
+	tw.edit(func(st *state.State) {
+		st.Records["a1"] = launched(work, "/r/app")
+		st.Entries["a1"] = triage.Entry{LastStatus: triage.StatusDone}
+	})
+	tw.start()
+
+	row := tw.waitSection("a1", active)
+	require.True(t, row.Closed)
+	require.True(t, tw.state().Entries["a1"].SettledAt.IsZero())
 }
 
 func section(s snapshot.Snapshot, name string) []snapshot.Row {

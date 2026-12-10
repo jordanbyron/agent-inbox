@@ -34,8 +34,9 @@ func (in *Inbox) Restore(ctx context.Context, t Target) (Agent, error) {
 	return in.restore(ctx, target)
 }
 
-// Open shows the target's own tab, restoring it first when it is a settled
-// launched agent. A Rex app's refusal comes back as Rex worded it.
+// Open shows the target's own tab, re-attaching a live detached block or
+// restoring a closed launched agent first. A Rex app's refusal comes back as
+// Rex worded it.
 func (in *Inbox) Open(ctx context.Context, t Target) (Agent, error) {
 	st, target, err := in.target(ctx, t)
 	if err != nil {
@@ -46,7 +47,16 @@ func (in *Inbox) Open(ctx context.Context, t Target) (Agent, error) {
 		return Agent{}, err
 	}
 	if p, running := all.placeOf(target); running {
-		return describe(st, target), in.Rex.Show(ctx, p.SessionID, p.BlockID)
+		if p.WindowID != "" {
+			return describe(st, target), in.Rex.Show(ctx, p.SessionID, p.BlockID)
+		}
+		a, started, err := in.attach(ctx, st, target, p)
+		if err == nil {
+			return a, in.Rex.Show(ctx, started.SessionID, started.BlockID)
+		}
+		if !errors.Is(err, rex.ErrNotFound) || !target.launched {
+			return Agent{}, err
+		}
 	}
 	if !target.launched {
 		return Agent{}, fmt.Errorf("%s has no block to show", target.key)
@@ -58,28 +68,80 @@ func (in *Inbox) Open(ctx context.Context, t Target) (Agent, error) {
 	return a, errors.Join(err, in.Rex.Show(ctx, started.SessionID, started.BlockID))
 }
 
-// Reopen resumes an agent whose tab closed while its family was snoozed,
-// once the snooze has ended. It is the watcher's to call, from a state it
-// read earlier, so it checks again first: an agent no longer shelved, back
-// in a tab, or whose family was snoozed again since, is left alone.
+// Reopen re-attaches a detached shelved agent, or resumes one whose block
+// exited, once its snooze has ended. It is the watcher's to call, from a
+// state it read earlier, so it checks again first: an agent no longer
+// shelved, already in a tab, or whose family was snoozed again since, is
+// left alone.
 func (in *Inbox) Reopen(ctx context.Context, key string) error {
 	st, err := in.Store.Read()
 	if err != nil {
 		return err
 	}
 	a := memberAgent(st, key)
-	if !a.launched || !st.Entries[key].Shelved() || st.Entries[st.Root(key)].Snoozed(in.Now()) {
+	if !st.Entries[key].Shelved() || st.Entries[st.Root(key)].Snoozed(in.Now()) {
 		return nil
 	}
 	all, err := in.places(ctx)
 	if err != nil {
 		return err
 	}
-	if _, running := all.placeOf(a); running {
-		return nil
+	if p, running := all.placeOf(a); running {
+		if p.WindowID != "" {
+			return in.Store.Update(func(st *state.State) error {
+				st.EditEntry(key, func(e *triage.Entry) { e.Unshelve() })
+				return nil
+			})
+		}
+		_, _, err := in.attach(ctx, st, a, p)
+		if err == nil || !errors.Is(err, rex.ErrNotFound) || !a.launched {
+			return err
+		}
+	}
+	if !a.launched {
+		return in.Store.Update(func(st *state.State) error {
+			st.EditEntry(key, func(e *triage.Entry) { e.Unshelve() })
+			return nil
+		})
 	}
 	_, err = in.restore(ctx, a)
 	return err
+}
+
+// attach places a live detached block into a new tab beside the parked inbox
+// and clears its shelved marker.
+func (in *Inbox) attach(ctx context.Context, st *state.State, a resolved, p rex.TabBlock) (Agent, rex.Started, error) {
+	label := describe(st, a).Name
+	started, err := in.Rex.Attach(ctx, rex.AttachOptions{
+		SessionID:     p.SessionID,
+		BlockID:       p.BlockID,
+		WindowLabel:   label,
+		Parked:        in.Parked,
+		WidthFraction: ParkedWidth,
+	})
+	if err != nil {
+		return Agent{}, rex.Started{}, fmt.Errorf("attaching %s in Rex: %w", label, err)
+	}
+	var out Agent
+	err = in.Store.Update(func(st *state.State) error {
+		if err := stillThere(st, a); err != nil {
+			return err
+		}
+		if a.launched {
+			rec := st.Records[a.key]
+			rec.RexSession = started.SessionID
+			st.Records[a.key] = rec
+		}
+		if st.Entries[a.key].Shelved() {
+			st.EditEntry(a.key, func(e *triage.Entry) { e.Unshelve() })
+		}
+		out = describe(st, a)
+		return nil
+	})
+	if err != nil {
+		return Agent{}, rex.Started{}, err
+	}
+	return out, started, nil
 }
 
 func (in *Inbox) restore(ctx context.Context, a resolved) (Agent, error) {

@@ -308,24 +308,24 @@ func (w *watcher) reconcile(ctx context.Context) {
 // and deletes what the rules say to. It acts only after an observation was
 // written: one that wasn't pairs the state with an older picture of Rex.
 func (w *watcher) recordAndAct(ctx context.Context, now time.Time) {
-	if !w.record(ctx, now) {
+	if !w.record(now) {
 		return
 	}
 	w.typeNudges(ctx)
-	if w.closeTabs(ctx, now) && !w.record(ctx, now) {
+	if w.closeTabs(ctx, now) && !w.record(now) {
 		return
 	}
-	if w.reopenShelved(ctx, now) && !w.record(ctx, now) {
+	if w.reopenShelved(ctx, now) && !w.record(now) {
 		return
 	}
 	if w.reapDue(ctx, now) {
-		w.record(ctx, now)
+		w.record(now)
 	}
 }
 
 // record writes one observation of every agent in a single update, and
 // reports whether it could.
-func (w *watcher) record(ctx context.Context, now time.Time) bool {
+func (w *watcher) record(now time.Time) bool {
 	found := w.found
 	var agents []sighting
 	var obs observation
@@ -341,9 +341,6 @@ func (w *watcher) record(ctx context.Context, now time.Time) bool {
 	w.rec.commit(obs)
 	w.agents = agents
 	w.queueTurnEnds()
-	if len(obs.recheck) > 0 && w.rescanAll(ctx) {
-		w.rec.rechecked = obs.recheck
-	}
 	return true
 }
 
@@ -406,9 +403,9 @@ func findJobs(a sighting) []job {
 	return []job{capture}
 }
 
-// closeTabs closes the blocks of every family whose work has landed or
-// that is snoozed and stopped, and reports whether it closed any. The
-// observation after it settles or shelves them.
+// closeTabs closes the blocks of every family whose work has landed and
+// detaches the tabs of every snoozed family out of sight, reporting whether
+// it acted on any. The observation after it settles closed families.
 func (w *watcher) closeTabs(ctx context.Context, now time.Time) bool {
 	toClose := slices.Concat(toAutoSettle(w.agents, w.st, now), toShelve(w.agents, w.st, now))
 	toClose = slices.DeleteFunc(toClose, func(fam closing) bool {
@@ -421,6 +418,28 @@ func (w *watcher) closeTabs(ctx context.Context, now time.Time) bool {
 	}
 	closed := false
 	for _, fam := range toClose {
+		if fam.fate == fateShelve {
+			wholeTabs, err := w.world.detachAll(ctx, w.rex, fam.blocks)
+			if err != nil {
+				w.log.Error("detaching a snoozed tab", "agent", fam.root, "blocks", fam.blocks, "err", err)
+				for _, b := range fam.blocks {
+					w.unclosable[b] = true
+				}
+				continue
+			}
+			if err := w.update(func(st *state.State) {
+				for _, key := range fam.keys {
+					st.EditEntry(key, func(e *triage.Entry) {
+						e.Shelve(now)
+					})
+				}
+			}); err != nil {
+				w.log.Error("recording a shelved tab", "agent", fam.root, "err", err)
+			}
+			w.log.Info("detached a snoozed tab", "agent", fam.root, "blocks", fam.blocks, "whole_tabs", wholeTabs, "reason", fam.reason)
+			closed = true
+			continue
+		}
 		wholeTabs, err := w.world.closeAll(ctx, w.rex, fam.blocks)
 		if err != nil {
 			w.log.Error("closing a tab", "agent", fam.root, "blocks", fam.blocks, "err", err)
@@ -429,7 +448,7 @@ func (w *watcher) closeTabs(ctx context.Context, now time.Time) bool {
 			}
 			continue
 		}
-		w.rec.closedForSnooze(fam.shelved)
+		w.rec.closedFor(fam.fate, fam.keys)
 		w.log.Info("closed a tab", "agent", fam.root, "blocks", fam.blocks, "whole_tabs", wholeTabs, "reason", fam.reason)
 		closed = true
 	}
