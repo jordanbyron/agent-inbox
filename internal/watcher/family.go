@@ -63,7 +63,7 @@ func families(agents []sighting, st *state.State) []family {
 // the found agent works. With no such agent in the tab, or two, it is left
 // on its own, so moving it into a tab later doesn't hand it over, and it
 // goes back to being on its own when the agent that took it closes, rather
-// than follow it into Settled or pass to whichever agent is left.
+// than follow it into a closed row or pass to whichever agent is left.
 func adopt(st *state.State, agents []sighting) {
 	live := map[string]bool{}
 	for _, a := range agents {

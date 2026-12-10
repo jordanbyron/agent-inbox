@@ -199,7 +199,7 @@ func (e *Entry) Revive(a Agent, now time.Time) {
 }
 
 // Settle records when the agent was settled, ending any snooze, shelving and
-// earlier revival. The section follows the block, which the caller closes.
+// earlier revival. The caller closes the agent's tab.
 func (e *Entry) Settle(now time.Time) {
 	e.SettledAt = unixtime.At(now)
 	e.ShelvedAt = unixtime.Time{}
@@ -211,7 +211,7 @@ func (e *Entry) Settle(now time.Time) {
 }
 
 // Shelve records that the agent's tab closed while its family was snoozed,
-// so it is reopened rather than settled.
+// so it is reopened when the snooze ends.
 func (e *Entry) Shelve(now time.Time) {
 	e.ShelvedAt = unixtime.At(now)
 }

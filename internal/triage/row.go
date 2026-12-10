@@ -44,9 +44,10 @@ func (r Row) Section(now time.Time, foldWorking bool) Section {
 	}
 }
 
-// Settled reports whether the agent has no block.
+// Settled reports whether the agent was settled and its tab is gone. A
+// tab that closes any other way leaves the agent where it was.
 func (r Row) Settled() bool {
-	return !r.Agent.HasBlock
+	return !r.Entry.SettledAt.IsZero() && !r.Agent.HasBlock
 }
 
 // PRNeedsYou reports whether the headline pull request has failing checks or

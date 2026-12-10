@@ -52,13 +52,18 @@ func (a sighting) repo() string {
 
 // triage is what the rules need to know about the agent. prs are the
 // agent's effective pull requests. One whose block has closed keeps the
-// status it was last seen with.
+// status it was last seen with, unless that was working: its work ended
+// with its tab, and nothing that reads the status should take it for busy.
 func (a sighting) triage(entry triage.Entry, prs []state.PullRequest) triage.Agent {
 	status := a.status.status
 	if !a.live() {
-		status = entry.LastStatus
-		if status == "" {
+		switch entry.LastStatus {
+		case "":
 			status = triage.StatusStarting
+		case triage.StatusWorking:
+			status = triage.StatusIdle
+		default:
+			status = entry.LastStatus
 		}
 	}
 	return triage.Agent{

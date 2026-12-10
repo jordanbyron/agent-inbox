@@ -197,7 +197,7 @@ func TestSnoozeWakesByTimer(t *testing.T) {
 
 	tw.clock.Advance(10 * time.Minute)
 	tw.waitSection("a1", active)
-	require.True(t, tw.state().Entries["a1"].Snooze.IsZero(), "the watcher records the wake")
+	require.Eventually(t, func() bool { return tw.state().Entries["a1"].Snooze.IsZero() }, waitFor, time.Millisecond, "the watcher records the wake")
 }
 
 func TestSnoozeWakesWhenBlocked(t *testing.T) {
@@ -379,13 +379,31 @@ func TestFamilyWithBlockedChild(t *testing.T) {
 	require.True(t, child.Closed)
 	require.Equal(t, "a1", child.Parent)
 	require.Equal(t, "a1", section(tw.waitSnapshot(func(snapshot.Snapshot) bool { return true }), active)[0].Key)
-	require.False(t, tw.state().Entries["a2"].SettledAt.IsZero(), "a closed child settles")
+	require.True(t, tw.state().Entries["a2"].SettledAt.IsZero(), "closing a tab settles nothing")
 
 	require.NoError(t, tw.rex.ExitBlock(work, rootBlock))
 	tw.waitSnapshot(func(s snapshot.Snapshot) bool {
-		rows := section(s, settled)
-		return len(rows) == 2 && rows[0].Key == "a1" && !rows[1].Closed
+		rows := section(s, active)
+		return len(rows) == 2 && rows[0].Key == "a1" && rows[0].Closed && rows[1].Closed &&
+			rows[0].Status == triage.StatusIdle
 	})
+	require.True(t, tw.state().Entries["a1"].SettledAt.IsZero())
+}
+
+// Rex restarting while no watcher runs closes every tab, and that settles
+// nothing either.
+func TestATabClosedWhileNoWatcherRanStaysListed(t *testing.T) {
+	tw := newTestWatcher(t)
+	work := tw.rex.AddSession("work")
+	tw.edit(func(st *state.State) {
+		st.Records["a1"] = launched(work, "/r/app")
+		st.Entries["a1"] = triage.Entry{LastStatus: triage.StatusDone}
+	})
+	tw.start()
+
+	row := tw.waitSection("a1", active)
+	require.True(t, row.Closed)
+	require.True(t, tw.state().Entries["a1"].SettledAt.IsZero())
 }
 
 func section(s snapshot.Snapshot, name string) []snapshot.Row {

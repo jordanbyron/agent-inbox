@@ -37,7 +37,7 @@ func toShelve(agents []sighting, st *state.State, now time.Time) []closing {
 		if hold || len(blocks) == 0 {
 			continue
 		}
-		out = append(out, closing{root: fam.root.key, blocks: blocks, shelved: keys, reason: "it is snoozed"})
+		out = append(out, closing{root: fam.root.key, blocks: blocks, keys: keys, fate: fateShelve, reason: "it is snoozed"})
 	}
 	return out
 }

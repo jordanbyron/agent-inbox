@@ -8,28 +8,33 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
+// fate is what becomes of an agent whose tab the watcher closed.
+type fate int
+
+const (
+	fateSettle fate = iota + 1
+	fateShelve
+)
+
 // recorder brings the state file up to date with what Rex shows. It keeps
 // what it needs from one observation to the next: which agents were live
 // and which were seen. Only the watcher's loop uses it.
 type recorder struct {
 	// live is nil until the first observation, which then also tidies up
 	// after whatever closed while no watcher was running.
-	live      map[string]bool
-	seen      map[string]bool
-	rechecked map[string]bool
-	// snoozeClosed are the agents whose tabs the watcher closed for a
-	// snooze and has not yet seen closed. They are shelved even if a wake
-	// ended the snooze while the close was under way, so the wake reopens
-	// them rather than losing them to a settle.
-	snoozeClosed map[string]bool
+	live map[string]bool
+	seen map[string]bool
+	// fates are the agents whose tabs the watcher closed and has not yet
+	// seen closed. A shelve holds even if a wake ended the snooze while the
+	// close was under way, so the wake reopens the tab rather than lose it.
+	fates map[string]fate
 }
 
 // observation is one pass of the recorder over the state, made inside
 // Store.Update and kept only if the update succeeds.
 type observation struct {
-	live    map[string]bool
-	seen    map[string]bool
-	recheck map[string]bool
+	live map[string]bool
+	seen map[string]bool
 	// closed are the agents seen closed.
 	closed []string
 }
@@ -38,7 +43,7 @@ type observation struct {
 // acknowledgment for each one you are looking at, the pull requests found
 // since last time, and what became of the agents whose block closed.
 func (r *recorder) observe(st *state.State, agents []sighting, found []finding, now time.Time) observation {
-	obs := observation{live: map[string]bool{}, seen: map[string]bool{}, recheck: map[string]bool{}}
+	obs := observation{live: map[string]bool{}, seen: map[string]bool{}}
 	for _, a := range agents {
 		if a.live() {
 			obs.live[a.key] = true
@@ -49,11 +54,7 @@ func (r *recorder) observe(st *state.State, agents []sighting, found []finding, 
 	}
 
 	adopt(st, agents)
-	obs.closed = r.forgetClosed(st, obs.live, obs.recheck, now)
-	// Counted as live, an agent to recheck is looked at again next time.
-	for key := range obs.recheck {
-		obs.live[key] = true
-	}
+	obs.closed = r.recordClosed(st, obs.live, now)
 	for _, f := range found {
 		// A found agent whose block closed while its job ran is gone.
 		if _, launched := st.Records[f.key]; f.key == "" || launched || obs.live[f.key] {
@@ -69,9 +70,7 @@ func (r *recorder) observe(st *state.State, agents []sighting, found []finding, 
 		})
 	}
 	for _, fam := range families(agents, st) {
-		root := st.Entries[fam.root.key]
-		settled := !fam.root.live() && !root.Shelved()
-		if settled || root.Snooze.Kind != triage.SnoozeUntilPR {
+		if st.Entries[fam.root.key].Snooze.Kind != triage.SnoozeUntilPR {
 			continue
 		}
 		prs := state.TriagePullRequests(st.WatchablePullRequests(fam.root.key))
@@ -94,35 +93,39 @@ func (r *recorder) observe(st *state.State, agents []sighting, found []finding, 
 
 // commit keeps what an observation saw, once its update is written.
 func (r *recorder) commit(obs observation) {
-	r.live, r.seen, r.rechecked = obs.live, obs.seen, nil
+	r.live, r.seen = obs.live, obs.seen
 	for _, key := range obs.closed {
-		delete(r.snoozeClosed, key)
+		delete(r.fates, key)
 	}
 }
 
-// closedForSnooze notes that the watcher closed these agents' tabs for a
-// snooze.
-func (r *recorder) closedForSnooze(keys []string) {
-	if r.snoozeClosed == nil {
-		r.snoozeClosed = map[string]bool{}
+// closedFor notes that the watcher closed these agents' tabs, to settle or
+// shelve them.
+func (r *recorder) closedFor(f fate, keys []string) {
+	if r.fates == nil {
+		r.fates = map[string]fate{}
 	}
 	for _, key := range keys {
-		r.snoozeClosed[key] = true
+		r.fates[key] = f
 	}
 }
 
-// forgetClosed settles a launched agent whose block closed, or shelves it
-// while its family is snoozed, and drops all that was kept for a found
-// agent whose block closed: it is known only by that block, so nothing
-// could bring it back. It returns every agent it found closed.
-func (r *recorder) forgetClosed(st *state.State, live, recheck map[string]bool, now time.Time) (closedKeys []string) {
-	closed := func(key string) bool { return r.live[key] && !live[key] }
+// recordClosed records what became of each agent seen closed. One whose tab
+// the watcher closed meets its fate. Any other launched agent is shelved
+// while its family is snoozed, and otherwise stays where it was, listed as
+// closed. A found agent is known only by its block, so nothing could bring
+// it back, and all that was kept for it is dropped. It returns every agent
+// it found closed.
+func (r *recorder) recordClosed(st *state.State, live map[string]bool, now time.Time) (closedKeys []string) {
+	// A fate counts once the agent is seen without a tab, even a child
+	// whose own tab had closed before the watcher closed its family's.
+	closed := func(key string) bool { return !live[key] && (r.live[key] || r.fates[key] != 0) }
 	if r.live == nil {
 		// At startup nothing is known of what was live, so whatever is
 		// remembered and not live now closed while no watcher was running.
 		closed = func(key string) bool { return !live[key] }
 	}
-	keys := slices.Concat(sortedKeys(st.Entries), sortedKeys(st.PullRequests), sortedKeys(st.Adopted))
+	keys := slices.Concat(sortedKeys(st.Entries), sortedKeys(st.PullRequests), sortedKeys(st.Adopted), sortedKeys(r.fates))
 	for _, key := range keys {
 		if !closed(key) {
 			continue
@@ -133,25 +136,21 @@ func (r *recorder) forgetClosed(st *state.State, live, recheck map[string]bool, 
 			continue
 		}
 		entry := st.Entries[key]
-		// An entry never observed is an agent still being started.
-		if !entry.SettledAt.IsZero() || entry.Shelved() || entry.LastStatus == "" {
+		if !entry.SettledAt.IsZero() || entry.Shelved() {
 			continue
 		}
-		if r.snoozeClosed[key] || st.Entries[st.Root(key)].Snoozed(now) {
+		switch {
+		case r.fates[key] == fateSettle:
+			st.EditEntry(key, func(entry *triage.Entry) {
+				entry.Settle(now)
+			})
+		// An agent never observed is still being started, so a snooze
+		// leaves it be.
+		case r.fates[key] == fateShelve, entry.LastStatus != "" && st.Entries[st.Root(key)].Snoozed(now):
 			st.EditEntry(key, func(entry *triage.Entry) {
 				entry.Shelve(now)
 			})
-			continue
 		}
-		// A restore writes the state after it opens the new tab, so the
-		// tab's events may not have reached the watcher yet.
-		if !entry.RevivedAt.IsZero() && !r.rechecked[key] {
-			recheck[key] = true
-			continue
-		}
-		st.EditEntry(key, func(entry *triage.Entry) {
-			entry.Settle(now)
-		})
 	}
 	return closedKeys
 }

@@ -98,12 +98,17 @@ func sectionOf(snap snapshot.Snapshot, s stop) (triage.Section, bool) {
 	if s.isFold() {
 		return s.fold, true
 	}
+	_, section, ok := rowOf(snap, s.key)
+	return section, ok
+}
+
+func rowOf(snap snapshot.Snapshot, key string) (snapshot.Row, triage.Section, bool) {
 	for _, sec := range snap.Sections {
 		for _, row := range sec.Rows {
-			if row.Key == s.key {
-				return sec.Name, true
+			if row.Key == key {
+				return row, sec.Name, true
 			}
 		}
 	}
-	return "", false
+	return snapshot.Row{}, "", false
 }
