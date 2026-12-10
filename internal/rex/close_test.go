@@ -25,6 +25,11 @@ func (c *closer) CloseWindow(_ context.Context, sessionID, windowID string) erro
 	return c.fail[sessionID+"/"+windowID]
 }
 
+func (c *closer) DetachBlock(_ context.Context, _, blockID string) error {
+	c.closed = append(c.closed, "detach "+blockID)
+	return c.fail[blockID]
+}
+
 func TestCloseAll(t *testing.T) {
 	pane := func(session, window, block, label string) rex.TabBlock {
 		return rex.TabBlock{SessionID: session, WindowID: window, BlockID: block, Label: label}
@@ -77,6 +82,10 @@ func TestCloseAll(t *testing.T) {
 			name: "a sub-agent that won't close keeps the agent", panes: []rex.TabBlock{agent, sub, shell}, blocks: []string{"agent", "sub"}, fail: map[string]error{"sub": broken},
 			closed: []string{"block sub"}, err: broken,
 		},
+		{
+			name: "a detached block closes by itself", panes: []rex.TabBlock{pane("s", "", "agent", "agent-inbox:a1")}, blocks: []string{"agent"},
+			closed: []string{"block agent"},
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -84,6 +93,38 @@ func TestCloseAll(t *testing.T) {
 			whole, err := rex.CloseAll(t.Context(), cl, c.panes, c.blocks)
 			require.ErrorIs(t, err, c.err)
 			require.Equal(t, c.closed, cl.closed)
+			require.Equal(t, c.whole, whole)
+		})
+	}
+}
+
+func TestDetachAll(t *testing.T) {
+	pane := func(session, window, block, label string) rex.TabBlock {
+		return rex.TabBlock{SessionID: session, WindowID: window, BlockID: block, Label: label}
+	}
+	w1 := rex.Tab{SessionID: "s", WindowID: "w1"}
+	agent := pane("s", "w1", "agent", "agent-inbox:a1")
+	parked := pane("s", "w1", "parked", rex.ParkedLabel)
+	shell := pane("s", "w1", "shell", "")
+	detached := pane("s", "", "agent", "agent-inbox:a1")
+	cases := []struct {
+		name   string
+		panes  []rex.TabBlock
+		blocks []string
+		want   []string
+		whole  []rex.Tab
+	}{
+		{name: "agent alone lets Rex close the empty window", panes: []rex.TabBlock{agent}, blocks: []string{"agent"}, want: []string{"detach agent"}},
+		{name: "agent with parked inbox closes the window after detaching", panes: []rex.TabBlock{parked, agent}, blocks: []string{"agent"}, want: []string{"detach agent", "window s/w1"}, whole: []rex.Tab{w1}},
+		{name: "agent with a shell keeps the tab", panes: []rex.TabBlock{parked, agent, shell}, blocks: []string{"agent"}, want: []string{"detach agent"}},
+		{name: "already detached is skipped", panes: []rex.TabBlock{detached}, blocks: []string{"agent"}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			cl := &closer{}
+			whole, err := rex.DetachAll(t.Context(), cl, c.panes, c.blocks)
+			require.NoError(t, err)
+			require.Equal(t, c.want, cl.closed)
 			require.Equal(t, c.whole, whole)
 		})
 	}

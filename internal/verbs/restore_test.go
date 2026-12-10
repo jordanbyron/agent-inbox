@@ -125,6 +125,62 @@ func TestRestoreRefuses(t *testing.T) {
 	}
 }
 
+func TestOpenReattachesDetachedBlock(t *testing.T) {
+	t.Run("launched agent with parked inbox", func(t *testing.T) {
+		w := newWorld(t)
+		w.inbox.Parked = []string{"/opt/agent-inbox"}
+		block := w.launch(t, "a1", state.Record{Name: "fix-login", SessionID: "s-1"}, true)
+		require.NoError(t, w.rex.DetachBlock(t.Context(), w.session, block))
+
+		_, err := w.inbox.Open(t.Context(), verbs.Target{Key: "a1"})
+
+		require.NoError(t, err)
+		require.Empty(t, w.rex.Started(), "live detached block is re-attached, not resumed")
+		require.Equal(t, []rex.AttachOptions{{
+			SessionID:     w.session,
+			BlockID:       block,
+			WindowLabel:   "fix-login",
+			Parked:        []string{"/opt/agent-inbox"},
+			WidthFraction: verbs.ParkedWidth,
+		}}, w.rex.Attached())
+		require.Equal(t, []string{block}, w.rex.Shown())
+		require.Equal(t, []string{rex.ParkedLabel, rex.AgentLabel("a1")}, w.labels(t))
+	})
+
+	t.Run("found agent", func(t *testing.T) {
+		w := newWorld(t)
+		block := w.find(t)
+		require.NoError(t, w.rex.DetachBlock(t.Context(), w.session, block))
+
+		_, err := w.inbox.Open(t.Context(), verbs.Target{Key: block})
+
+		require.NoError(t, err)
+		require.Len(t, w.rex.Attached(), 1)
+		require.Equal(t, block, w.rex.Attached()[0].BlockID)
+		require.Equal(t, []string{block}, w.rex.Shown())
+	})
+}
+
+func TestWakeReattachesDetachedBlockWithoutResuming(t *testing.T) {
+	w := newWorld(t)
+	w.inbox.Parked = []string{"/opt/agent-inbox"}
+	block := w.launch(t, "a1", state.Record{Name: "fix-login", SessionID: "s-1"}, true)
+	_, _, err := w.inbox.Snooze(t.Context(), verbs.Target{Key: "a1"}, triage.SnoozeForWoken())
+	require.NoError(t, err)
+	require.Equal(t, []string{block}, w.rex.DetachedBlocks())
+	require.True(t, w.entry(t, "a1").Shelved())
+
+	_, restored, err := w.inbox.Wake(t.Context(), verbs.Target{Key: "a1"})
+
+	require.NoError(t, err)
+	require.False(t, restored)
+	require.Empty(t, w.rex.Started())
+	require.Len(t, w.rex.Attached(), 1)
+	require.Equal(t, block, w.rex.Attached()[0].BlockID)
+	require.False(t, w.entry(t, "a1").Shelved())
+	require.True(t, w.entry(t, "a1").Snooze.IsZero())
+}
+
 func TestOpenShowsTheTargetItself(t *testing.T) {
 	w := newWorld(t)
 	w.launch(t, "root", state.Record{}, true)

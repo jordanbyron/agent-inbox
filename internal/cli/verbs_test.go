@@ -175,12 +175,15 @@ func TestTheVerbsFindTheAgentByBlock(t *testing.T) {
 	f := newFixture(t)
 	f.must(t, "new", "--prompt", "hi", "--cwd", t.TempDir(), "--session", "work")
 	block := f.windows(t)[0].Blocks[0].ID
+	id := strings.TrimPrefix(f.windows(t)[0].Blocks[0].Label, rex.AgentLabelPrefix)
 
 	require.Equal(t, "pinned Hi", f.must(t, "pin", "--block", block))
 
 	f.env["REX_SESSION"], f.env["REX_BLOCK"] = f.session, block
 	require.Equal(t, "snoozed Hi until woken", f.must(t, "snooze", "until-woken"))
-	require.Equal(t, "aliased "+strings.TrimPrefix(f.windows(t)[0].Blocks[0].Label, rex.AgentLabelPrefix)+" to me", f.must(t, "alias", "me"))
+	require.Equal(t, "aliased "+id+" to me", f.must(t, "alias", "me"))
+	require.Equal(t, "showing me", f.must(t, "open", id))
+	require.Equal(t, "detached me", f.must(t, "detach"))
 }
 
 func TestOpen(t *testing.T) {

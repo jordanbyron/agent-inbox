@@ -179,6 +179,15 @@ each harness writes, matched on the agent's directory and start time:
   sends `window_closed` first, then `block_closed`.
 - `rex kill` sends `block_closed` for each block, then
   `session_destroyed`, with no `window_closed`.
+- `session.detach_block` takes a block out of its window without closing it.
+  Seen 2026-12-09 on 0.1.0-preview.25: the program keeps running and keeps
+  sending `program_status_changed` events, `session.view` omits detached
+  blocks while `session.list_blocks` lists them with `placement: "detached"`
+  and no `window_id`, and detaching a window's sole block sends
+  `window_closed` and `session_view_changed` with no `block_closed`.
+  `session.new_window` always creates new blocks, so placing a detached block
+  in a new tab requires creating the window with an anchor block (such as
+  the parked inbox) and calling `session.move_block`.
 - Relabeling a block sends only `session_view_changed`.
 - Not seen: what `rex events` does when the server stops. Its help says it
   runs until the server disconnects, and the client treats any exit it

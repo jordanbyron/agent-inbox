@@ -273,8 +273,15 @@ func (h hookedRex) CloseWindow(ctx context.Context, sessionID, windowID string) 
 	return h.Fake.CloseWindow(ctx, sessionID, windowID)
 }
 
-// fakeReopener reopens a shelved agent as verbs.Inbox does: in a new tab
-// carrying its label, with its entry unshelved.
+func (h hookedRex) DetachBlock(ctx context.Context, sessionID, blockID string) error {
+	if h.tw.beforeClose != nil {
+		h.tw.beforeClose()
+	}
+	return h.Fake.DetachBlock(ctx, sessionID, blockID)
+}
+
+// fakeReopener re-attaches a detached shelved agent, or resumes one whose
+// block exited in a new tab carrying its label, with its entry unshelved.
 type fakeReopener struct {
 	tw *testWatcher
 	mu sync.Mutex
@@ -285,7 +292,7 @@ type fakeReopener struct {
 	blocks map[string]string
 }
 
-func (r *fakeReopener) Reopen(_ context.Context, key string) error {
+func (r *fakeReopener) Reopen(ctx context.Context, key string) error {
 	r.mu.Lock()
 	fail := r.failures > 0
 	r.failures--
@@ -297,12 +304,8 @@ func (r *fakeReopener) Reopen(_ context.Context, key string) error {
 	if err != nil {
 		return err
 	}
-	session := st.Records[key].RexSession
-	window, err := r.tw.rex.AddWindow(session, st.Records[key].Label())
-	if err != nil {
-		return err
-	}
-	block, err := r.tw.rex.AddBlock(session, window, rex.AgentLabel(key))
+	rec, launched := st.Records[key]
+	block, err := r.attachOrStart(ctx, key, rec, launched)
 	if err != nil {
 		return err
 	}
@@ -317,6 +320,38 @@ func (r *fakeReopener) Reopen(_ context.Context, key string) error {
 		st.EditEntry(key, func(e *triage.Entry) { e.Unshelve() })
 		return nil
 	})
+}
+
+func (r *fakeReopener) attachOrStart(ctx context.Context, key string, rec state.Record, launched bool) (string, error) {
+	sessions, err := r.tw.rex.Sessions(ctx)
+	if err != nil {
+		return "", err
+	}
+	for _, s := range sessions {
+		view, err := r.tw.rex.View(ctx, s.ID)
+		if err != nil {
+			continue
+		}
+		for _, b := range view.Detached {
+			if (launched && b.Label == rex.AgentLabel(key)) || (!launched && b.ID == key) {
+				started, err := r.tw.rex.Attach(ctx, rex.AttachOptions{
+					SessionID:   s.ID,
+					BlockID:     b.ID,
+					WindowLabel: rec.Label(),
+				})
+				if err != nil {
+					return "", err
+				}
+				return started.BlockID, nil
+			}
+		}
+	}
+	session := rec.RexSession
+	window, err := r.tw.rex.AddWindow(session, rec.Label())
+	if err != nil {
+		return "", err
+	}
+	return r.tw.rex.AddBlock(session, window, rex.AgentLabel(key))
 }
 
 // reopened returns the agents reopened so far, in order, and the block

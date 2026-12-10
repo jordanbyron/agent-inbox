@@ -73,7 +73,7 @@ func TestLuaInstallsAndUninstalls(t *testing.T) {
 
 	t.Run("a dry run shows the diff and writes nothing", func(t *testing.T) {
 		out := runLua(t, "install", "--dry-run")
-		require.Contains(t, out, "@@ -1,1 +1,23 @@\n rex.bind(\"cmd+k\", \"pane.split\")\n+\n+"+luasnippet.Open+"\n")
+		require.Contains(t, out, "@@ -1,1 +1,26 @@\n rex.bind(\"cmd+k\", \"pane.split\")\n+\n+"+luasnippet.Open+"\n")
 		require.Contains(t, out, "Would write "+module+", whose actions run "+exe+"\n")
 		require.Equal(t, mine, read(init))
 		require.NoFileExists(t, module)
