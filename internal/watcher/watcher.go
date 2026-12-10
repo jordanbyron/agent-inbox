@@ -31,7 +31,10 @@ const (
 	// titleScanEvery is how often a launched agent's harness is asked for
 	// the title it has given the conversation.
 	titleScanEvery = 30 * time.Second
-	reapEvery      = 10 * time.Minute
+	// statusScanEvery is how often a launched agent whose harness has a
+	// StatusFinder is polled on disk while Rex reports no records for it.
+	statusScanEvery = 2 * time.Second
+	reapEvery       = 10 * time.Minute
 	// reopenRetryAfter is how long a failed reopen waits to be tried again.
 	reopenRetryAfter = time.Minute
 	releaseEvery     = time.Hour

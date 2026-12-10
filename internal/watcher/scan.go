@@ -30,6 +30,7 @@ func (w *watcher) scan(ctx context.Context) error {
 		}
 	}
 	fresh.keepShowing(w.world)
+	fresh.keepInferred(w.world)
 	w.world = fresh
 	return nil
 }

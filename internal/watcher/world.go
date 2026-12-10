@@ -23,6 +23,9 @@ type world struct {
 	// heard holds the apps that have displayed a tab since this picture
 	// was scanned. Until every app has, what they show is a guess.
 	heard map[string]bool
+	// inferred holds status records read from a harness's StatusFinder,
+	// keyed by agent key, used only when Rex reports no records for the block.
+	inferred map[string][]rex.StatusRecord
 }
 
 type session struct {
@@ -44,7 +47,13 @@ type block struct {
 }
 
 func newWorld() *world {
-	return &world{sessions: map[string]*session{}, apps: map[string]rex.App{}, showing: map[string]rex.Tab{}, heard: map[string]bool{}}
+	return &world{
+		sessions: map[string]*session{},
+		apps:     map[string]rex.App{},
+		showing:  map[string]rex.Tab{},
+		heard:    map[string]bool{},
+		inferred: map[string][]rex.StatusRecord{},
+	}
 }
 
 // setView replaces what is known of a session's windows with view. A block
@@ -173,6 +182,32 @@ func (w *world) keepShowing(before *world) {
 			w.showing[clientID] = t
 		}
 	}
+}
+
+// keepInferred carries over inferred status records across a scan so a
+// reconnect does not drop them before the next status poll.
+func (w *world) keepInferred(before *world) {
+	maps.Copy(w.inferred, before.inferred)
+}
+
+func (w *world) setInferred(key string, records []rex.StatusRecord) {
+	if len(records) == 0 {
+		delete(w.inferred, key)
+		return
+	}
+	w.inferred[key] = records
+}
+
+// pruneInferred drops inferred records for agents that closed or began
+// reporting native OSC 7501 records to Rex.
+func (w *world) pruneInferred(agents []sighting) {
+	keep := map[string]bool{}
+	for _, a := range agents {
+		if a.live() && len(a.block.records) == 0 {
+			keep[a.key] = true
+		}
+	}
+	maps.DeleteFunc(w.inferred, func(key string, _ []rex.StatusRecord) bool { return !keep[key] })
 }
 
 func (w *world) hasWindow(t rex.Tab) bool {
