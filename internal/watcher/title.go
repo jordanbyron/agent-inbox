@@ -56,8 +56,12 @@ func (j titleJob) run(ctx context.Context, f *finder) finding {
 	return finding{key: j.key, title: title}
 }
 
-// retitleTab relabels the agent's tab, unless someone renamed it by hand.
+// retitleTab relabels the agent's tab, unless it is detached or someone
+// renamed it by hand.
 func (j titleJob) retitleTab(ctx context.Context, f *finder, title string) error {
+	if j.windowID == "" {
+		return nil
+	}
 	view, err := f.rex.View(ctx, j.sessionID)
 	if err != nil {
 		return err

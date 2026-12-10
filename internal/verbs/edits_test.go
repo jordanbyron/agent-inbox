@@ -172,10 +172,8 @@ func TestSettleClosesEveryMembersTab(t *testing.T) {
 	w.launch(t, "kid", state.Record{Parent: "root"}, true)
 	w.launch(t, "done", state.Record{Parent: "root"}, false)
 	w.tab(t, "zsh", "shell")
-	_, _, err := w.inbox.Snooze(t.Context(), verbs.Target{Key: "root"}, triage.SnoozeForWoken())
-	require.NoError(t, err)
 
-	_, err = w.inbox.Settle(t.Context(), verbs.Target{Key: "kid"})
+	_, err := w.inbox.Settle(t.Context(), verbs.Target{Key: "kid"})
 
 	require.NoError(t, err)
 	require.Equal(t, []string{"shell"}, w.labels(t))
@@ -184,7 +182,53 @@ func TestSettleClosesEveryMembersTab(t *testing.T) {
 	for _, key := range []string{"root", "kid", "done"} {
 		require.Equal(t, began.Add(time.Hour), st.Entries[key].SettledAt.Time, key)
 	}
+}
+
+func TestSettleClosesDetachedSnoozedFamily(t *testing.T) {
+	w := newWorld(t)
+	rootBlock := w.launch(t, "root", state.Record{}, true)
+	kidBlock := w.launch(t, "kid", state.Record{Parent: "root"}, true)
+	w.tab(t, "zsh", "shell")
+	_, _, err := w.inbox.Snooze(t.Context(), verbs.Target{Key: "root"}, triage.SnoozeForWoken())
+	require.NoError(t, err)
+	require.ElementsMatch(t, []string{rootBlock, kidBlock}, w.rex.DetachedBlocks())
+
+	_, err = w.inbox.Settle(t.Context(), verbs.Target{Key: "kid"})
+
+	require.NoError(t, err)
+	require.Equal(t, []string{"shell"}, w.labels(t))
+	require.ElementsMatch(t, []string{rootBlock, kidBlock}, w.rex.ClosedBlocks())
+	st := w.state(t)
 	require.True(t, st.Entries["root"].Snooze.IsZero())
+	require.False(t, st.Entries["root"].Shelved())
+	require.Equal(t, began.Add(time.Hour), st.Entries["root"].SettledAt.Time)
+	require.Equal(t, began.Add(time.Hour), st.Entries["kid"].SettledAt.Time)
+}
+
+func TestDetachHidesPaneAndClosesParkedInbox(t *testing.T) {
+	w := newWorld(t)
+	w.launch(t, "a1", state.Record{}, false)
+	window, err := w.rex.AddWindow(w.session, "a1")
+	require.NoError(t, err)
+	_, err = w.rex.AddBlock(w.session, window, rex.ParkedLabel)
+	require.NoError(t, err)
+	block, err := w.rex.AddBlock(w.session, window, rex.AgentLabel("a1"))
+	require.NoError(t, err)
+
+	_, err = w.inbox.Detach(t.Context(), verbs.Target{Key: "a1"})
+
+	require.NoError(t, err)
+	require.Equal(t, []string{block}, w.rex.DetachedBlocks())
+	require.Equal(t, []string{window}, w.rex.ClosedWindows())
+	view, err := w.rex.View(t.Context(), w.session)
+	require.NoError(t, err)
+	require.Empty(t, view.Windows)
+	require.Equal(t, []rex.Block{{ID: block, Label: rex.AgentLabel("a1")}}, view.Detached)
+
+	// Detaching an already-detached agent is a no-op.
+	_, err = w.inbox.Detach(t.Context(), verbs.Target{Key: "a1"})
+	require.NoError(t, err)
+	require.Equal(t, []string{block}, w.rex.DetachedBlocks())
 }
 
 func TestSettleTakesTheParkedInboxWithTheTab(t *testing.T) {

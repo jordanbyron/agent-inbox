@@ -283,8 +283,11 @@ func TestATargetedChildActsOnItsRoot(t *testing.T) {
 	require.NoError(t, err)
 	st := w.state(t)
 	require.Equal(t, triage.SnoozeForWoken(), st.Entries["root"].Snooze)
-	require.NotContains(t, st.Entries, "kid")
-	require.NotContains(t, st.Entries, "grandkid")
+	require.True(t, st.Entries["kid"].Snooze.IsZero())
+	require.True(t, st.Entries["grandkid"].Snooze.IsZero())
+	require.True(t, st.Entries["root"].Shelved())
+	require.True(t, st.Entries["kid"].Shelved())
+	require.True(t, st.Entries["grandkid"].Shelved())
 }
 
 func TestAFoundAgentIsTargetedByItsBlock(t *testing.T) {

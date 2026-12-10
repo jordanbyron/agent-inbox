@@ -81,12 +81,12 @@ func adopt(st *state.State, agents []sighting) {
 			}
 			continue
 		}
-		if a.dir() == "" {
+		if !a.placed() || a.dir() == "" {
 			continue
 		}
 		var adopters []string
 		for _, l := range agents {
-			if l.launched && l.live() && l.sessionID == a.sessionID && l.block.windowID == a.block.windowID && within(a.dir(), l.dir()) {
+			if l.launched && l.placed() && l.sessionID == a.sessionID && l.block.windowID == a.block.windowID && within(a.dir(), l.dir()) {
 				adopters = append(adopters, l.key)
 			}
 		}

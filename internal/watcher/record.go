@@ -136,7 +136,7 @@ func (r *recorder) recordClosed(st *state.State, live map[string]bool, now time.
 			continue
 		}
 		entry := st.Entries[key]
-		if !entry.SettledAt.IsZero() || entry.Shelved() {
+		if !entry.SettledAt.IsZero() {
 			continue
 		}
 		switch {
@@ -144,6 +144,7 @@ func (r *recorder) recordClosed(st *state.State, live map[string]bool, now time.
 			st.EditEntry(key, func(entry *triage.Entry) {
 				entry.Settle(now)
 			})
+		case entry.Shelved():
 		// An agent never observed is still being started, so a snooze
 		// leaves it be.
 		case r.fates[key] == fateShelve, entry.LastStatus != "" && st.Entries[st.Root(key)].Snoozed(now):
