@@ -14,18 +14,59 @@ import (
 
 func TestLabel(t *testing.T) {
 	cases := []struct {
-		name                     string
-		agent, title, dir, harns string
-		want                     string
+		name                                                    string
+		alias, harnessTitle, statusTitle, launchName, dir, hrns string
+		want                                                    string
 	}{
-		{name: "the name first", agent: "fix-login", title: "Fix", dir: "/r/app", harns: "claude", want: "fix-login"},
-		{name: "then the status title", title: "Fix the login form", dir: "/r/app", harns: "claude", want: "Fix the login form"},
-		{name: "then the directory's base name", dir: "/r/app", harns: "claude", want: "app"},
-		{name: "then the harness", harns: "codex", want: "codex"},
+		{
+			name:         "alias wins over everything",
+			alias:        "my-alias",
+			harnessTitle: "Harness title",
+			statusTitle:  "Review acme/widgets#9 - Fix it",
+			launchName:   "https-github-com-acme-widgets-pull-9",
+			dir:          "/r/app",
+			hrns:         "claude",
+			want:         "my-alias",
+		},
+		{
+			name:         "harness title wins over OSC status title and launch name",
+			harnessTitle: "Harness title",
+			statusTitle:  "Review acme/widgets#9 - Fix it",
+			launchName:   "https-github-com-acme-widgets-pull-9",
+			dir:          "/r/app",
+			hrns:         "claude",
+			want:         "Harness title",
+		},
+		{
+			name:        "OSC status title wins over launch name",
+			statusTitle: "Review acme/widgets#9 - Fix it",
+			launchName:  "https-github-com-acme-widgets-pull-9",
+			dir:         "/r/app",
+			hrns:        "prguide",
+			want:        "Review acme/widgets#9 - Fix it",
+		},
+		{
+			name:       "launch name wins over directory and harness",
+			launchName: "fix-login",
+			dir:        "/r/app",
+			hrns:       "claude",
+			want:       "fix-login",
+		},
+		{
+			name: "directory base name wins over harness",
+			dir:  "/r/app",
+			hrns: "claude",
+			want: "app",
+		},
+		{
+			name: "harness is the last resort",
+			hrns: "codex",
+			want: "codex",
+		},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			require.Equal(t, c.want, watcher.Label(c.agent, c.title, c.dir, c.harns))
+			require.Equal(t, c.want, watcher.Label(c.alias, c.harnessTitle, c.statusTitle, c.launchName, c.dir, c.hrns))
 		})
 	}
 }
