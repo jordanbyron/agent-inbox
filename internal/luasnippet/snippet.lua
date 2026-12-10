@@ -175,6 +175,23 @@ local function reports_status(block_id)
   return status ~= nil and status.records ~= nil and #status.records > 0
 end
 
+local function focused_block(ctx)
+  if ctx.block_id == nil then return nil end
+  local view = rex.session.view{}
+  if view == nil then return nil end
+  for _, window in ipairs(view.windows) do
+    for _, layer in ipairs(window.layers) do
+      for _, block in ipairs(layer.blocks or {}) do
+        if block.block_id == ctx.block_id then return block end
+      end
+    end
+  end
+end
+
+local function is_tracked(block)
+  return block ~= nil and block.label ~= nil and block.label:find("^agent%-inbox:") ~= nil
+end
+
 rex.action{
   name = "agent_inbox_modal",
   title = "Agent Inbox: Toggle Over This Tab",
@@ -191,6 +208,12 @@ rex.action{
   name = "agent_inbox_new",
   title = "Agent Inbox: New Agent",
   run = function(ctx, args) new_agent(ctx) end,
+}
+
+rex.action{
+  name = "agent_inbox_adopt",
+  title = "Agent Inbox: Adopt This Agent",
+  run = function(ctx, args) return on_focused_agent(ctx, "adopt") end,
 }
 
 rex.action{
@@ -229,6 +252,9 @@ rex.action{
       { id = "beside", title = "Park the inbox on the left of this tab", subtitle = "Again to remove it", icon = "terminal" },
     }
     if reports_status(ctx.block_id) then
+      if not is_tracked(focused_block(ctx)) then
+        items[#items + 1] = { id = "adopt", title = "Adopt this agent", subtitle = "Track it in the inbox", icon = "plus" }
+      end
       items[#items + 1] = { id = "pr", title = "Open this agent's pull request", icon = "branch" }
       items[#items + 1] = { id = "snooze", title = "Snooze this agent", icon = "clock" }
       items[#items + 1] = { id = "pin", title = "Pin or unpin this agent", icon = "tag" }
@@ -238,6 +264,7 @@ rex.action{
     if choice == "modal" then return toggle_modal(ctx) end
     if choice == "new" then return new_agent(ctx) end
     if choice == "beside" then return toggle_beside(ctx) end
+    if choice == "adopt" then return on_focused_agent(ctx, "adopt") end
     if choice == "pr" then return open_pull_request(ctx) end
     if choice == "snooze" then return snooze(ctx) end
     if choice == "pin" then return on_focused_agent(ctx, "pin") end

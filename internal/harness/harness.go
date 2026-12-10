@@ -141,6 +141,14 @@ func (r Harness) TakesSessionID() bool {
 	})
 }
 
+// ResumeNeedsSessionID reports whether Resume expects a session id and has
+// no ResumeLatest fallback for when one isn't known.
+func (r Harness) ResumeNeedsSessionID() bool {
+	return r.ResumeLatest == nil && slices.ContainsFunc(r.Resume, func(arg string) bool {
+		return strings.Contains(arg, "{session_id}")
+	})
+}
+
 // TakesWorktree reports whether an agent of this harness may start in a
 // worktree agent-inbox makes, which it may unless the config says
 // worktree = false.
@@ -294,6 +302,29 @@ func (s Set) ForApp(app string) (Harness, bool) {
 		}
 	}
 	return Harness{}, false
+}
+
+// ForProgram returns the harness whose Start program matches name (a bare
+// binary name or a path). When two harnesses run the same binary, the first
+// wins.
+func (s Set) ForProgram(name string) (Harness, bool) {
+	if name == "" {
+		return Harness{}, false
+	}
+	base := pathBase(name)
+	for _, r := range s {
+		if len(r.Start) > 0 && pathBase(r.Start[0]) == base {
+			return r, true
+		}
+	}
+	return Harness{}, false
+}
+
+func pathBase(p string) string {
+	if _, after, ok := strings.CutLast(p, "/"); ok {
+		return after
+	}
+	return p
 }
 
 func (s Set) index(name string) int {

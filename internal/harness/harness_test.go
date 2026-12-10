@@ -197,6 +197,7 @@ func TestBuiltinResumeArgs(t *testing.T) {
 		want      []string
 	}{
 		{harness: "claude", sessionID: "u1", want: []string{"claude", "--resume", "u1"}},
+		{harness: "claude", sessionID: "", want: []string{"claude", "--continue"}},
 		{harness: "codex", sessionID: "c1", want: []string{"codex", "resume", "c1"}},
 		{harness: "codex", sessionID: "", want: []string{"codex", "resume", "--last"}},
 		{harness: "agy", sessionID: "a1", want: []string{"agy", "--conversation", "a1"}},
@@ -229,9 +230,31 @@ func TestBuiltinsSessionFinders(t *testing.T) {
 	codex, _ := set.Named("codex")
 	agy, _ := set.Named("agy")
 
-	require.Nil(t, claude.Sessions)
+	require.Equal(t, harness.ClaudeSessions{}, claude.Sessions)
 	require.Equal(t, harness.CodexSessions{}, codex.Sessions)
 	require.Equal(t, harness.AgySessions{}, agy.Sessions)
+}
+
+func TestForProgram(t *testing.T) {
+	set := harness.Builtins()
+	cases := []struct {
+		program string
+		want    string
+	}{
+		{program: "claude", want: "claude"},
+		{program: "/Users/byron/.local/bin/cursor-agent", want: "cursor"},
+		{program: "codex", want: "codex"},
+		{program: "/opt/bin/agy", want: "agy"},
+		{program: "zsh", want: ""},
+		{program: "", want: ""},
+	}
+	for _, c := range cases {
+		t.Run(c.program, func(t *testing.T) {
+			r, ok := set.ForProgram(c.program)
+			require.Equal(t, c.want != "", ok)
+			require.Equal(t, c.want, r.Name)
+		})
+	}
 }
 
 func TestForApp(t *testing.T) {
