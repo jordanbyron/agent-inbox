@@ -46,7 +46,8 @@ func (w *watcher) scanSession(ctx context.Context, wd *world, sessionID string) 
 	if err != nil {
 		return fmt.Errorf("reading Rex session %s: %w", sessionID, err)
 	}
-	for _, b := range wd.setView(view) {
+	added, orphaned := wd.setView(view)
+	for _, b := range added {
 		records, err := w.rex.Status(ctx, sessionID, b.id)
 		if errors.Is(err, rex.ErrNotFound) {
 			continue
@@ -59,6 +60,7 @@ func (w *watcher) scanSession(ctx context.Context, wd *world, sessionID string) 
 		}
 		b.records = records
 	}
+	w.closeOrphanedTabs(ctx, orphaned)
 	return nil
 }
 
@@ -113,7 +115,7 @@ func (w *watcher) handle(ctx context.Context, event rex.Event) bool {
 			w.rescan(ctx, event.SessionID)
 		}
 	case rex.EventBlockClosed:
-		w.world.removeBlock(event.SessionID, event.BlockID)
+		w.onBlockClosed(ctx, event.SessionID, event.BlockID)
 	case rex.EventWindowClosed:
 		w.world.removeWindow(event.SessionID, event.WindowID)
 	case rex.EventBlockSized:
@@ -155,6 +157,39 @@ func (w *watcher) handle(ctx context.Context, event rex.Event) bool {
 		return false
 	}
 	return true
+}
+
+func (w *watcher) onBlockClosed(ctx context.Context, sessionID, blockID string) {
+	b := w.world.block(sessionID, blockID)
+	if b == nil {
+		return
+	}
+	tab := rex.Tab{SessionID: sessionID, WindowID: b.windowID}
+	wasParked := b.label == rex.ParkedLabel
+	w.world.removeBlock(sessionID, blockID)
+	if !wasParked {
+		w.closeOrphanedTabs(ctx, []rex.Tab{tab})
+	}
+}
+
+// closeOrphanedTabs closes every tab that lost its last non-parked pane and
+// now holds nothing but the parked inbox, matching rex.CloseAll when the
+// user closes the pane by hand.
+func (w *watcher) closeOrphanedTabs(ctx context.Context, tabs []rex.Tab) {
+	for _, tab := range tabs {
+		if !w.world.parkedOnly(tab) {
+			continue
+		}
+		err := w.rex.CloseWindow(ctx, tab.SessionID, tab.WindowID)
+		if err != nil && !errors.Is(err, rex.ErrNotFound) {
+			w.log.Error("closing a tab left with only the parked inbox", "session", tab.SessionID, "window", tab.WindowID, "err", err)
+			continue
+		}
+		w.world.removeWindow(tab.SessionID, tab.WindowID)
+		if err == nil {
+			w.log.Info("closed a tab left with only the parked inbox", "session", tab.SessionID, "window", tab.WindowID)
+		}
+	}
 }
 
 // dirRetryMax is the longest fillDirs waits to ask again.
