@@ -373,7 +373,7 @@ func (f *Fake) View(ctx context.Context, sessionID string) (rex.View, error) {
 	if err != nil {
 		return rex.View{}, err
 	}
-	view := rex.View{SessionID: s.id, Label: s.label, ActiveWindowID: s.active, Revision: s.revision}
+	view := rex.View{SessionID: s.id, Revision: s.revision}
 	for _, w := range s.windows {
 		window := rex.Window{ID: w.id, Label: w.label}
 		for _, b := range w.blocks {
@@ -469,9 +469,6 @@ func (f *Fake) Start(ctx context.Context, opts rex.StartOptions) (rex.Started, e
 	f.started = append(f.started, opts)
 	w := f.addWindow(s, opts.WindowLabel)
 	b := f.addBlock(s, w, opts.BlockLabel, opts.Dir)
-	if opts.Focus {
-		f.activate(s, w.id)
-	}
 	return rex.Started{SessionID: s.id, WindowID: w.id, BlockID: b.id}, nil
 }
 

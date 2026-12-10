@@ -82,7 +82,6 @@ func TestLive(t *testing.T) {
 
 	view, err := client.View(ctx, started.SessionID)
 	require.NoError(t, err)
-	require.Equal(t, started.WindowID, view.ActiveWindowID)
 	require.Equal(t, []rex.Window{{
 		ID:             started.WindowID,
 		Label:          "live",

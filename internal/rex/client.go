@@ -57,11 +57,9 @@ func (c *Client) Sessions(ctx context.Context) ([]Session, error) {
 // View returns a session's windows and their blocks.
 func (c *Client) View(ctx context.Context, sessionID string) (View, error) {
 	var out struct {
-		SessionID      string `json:"session_id"`
-		Label          string `json:"label"`
-		ActiveWindowID string `json:"active_window_id"`
-		Revision       int    `json:"revision"`
-		Windows        []struct {
+		SessionID string `json:"session_id"`
+		Revision  int    `json:"revision"`
+		Windows   []struct {
 			ID             string `json:"window_id"`
 			Label          string `json:"label"`
 			FocusedBlockID string `json:"focused_block_id"`
@@ -78,10 +76,8 @@ func (c *Client) View(ctx context.Context, sessionID string) (View, error) {
 		return View{}, err
 	}
 	view := View{
-		SessionID:      out.SessionID,
-		Label:          out.Label,
-		ActiveWindowID: out.ActiveWindowID,
-		Revision:       out.Revision,
+		SessionID: out.SessionID,
+		Revision:  out.Revision,
 	}
 	for _, w := range out.Windows {
 		window := Window{ID: w.ID, Label: w.Label, FocusedBlockID: w.FocusedBlockID}
@@ -200,7 +196,8 @@ func (c *Client) createSession(ctx context.Context, label string) (string, error
 
 func (c *Client) newWindow(ctx context.Context, sessionID string, opts StartOptions) (Started, error) {
 	layout := shellLayout(shellBlock{command: opts.Command, dir: opts.Dir, label: opts.BlockLabel})
-	args := map[string]any{"focus": opts.Focus, "layout": layout}
+	// The server's active window is left alone: Client.Show is what moves an app to a tab.
+	args := map[string]any{"focus": false, "layout": layout}
 	if opts.WindowLabel != "" {
 		args["window_label"] = opts.WindowLabel
 	}
