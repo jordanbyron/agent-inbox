@@ -152,7 +152,8 @@ func content(line string) string {
 // installed is the init.lua with agent-inbox's block in it: in place of the
 // one there or of a pasted snippet, else ahead of the first line that uses
 // it, else at the end.
-func (s *survey) installed(text string) string {
+func (s *survey) installed() string {
+	text := strings.Join(s.lines, "")
 	nl := eol(text)
 	local := func(lua string) string { return strings.ReplaceAll(lua, "\n", nl) }
 	var b strings.Builder
