@@ -41,6 +41,8 @@ type PullRequest struct {
 	URL string
 	// Known is whether anything has told us the pull request's state yet.
 	Known  bool
+	Open   bool
+	Draft  bool
 	Health Health
 	// Ready reports whether an open non-draft pull request is ready to merge.
 	Ready bool

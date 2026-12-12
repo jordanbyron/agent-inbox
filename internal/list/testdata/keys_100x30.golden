@@ -19,12 +19,12 @@
  ● ? sync the team calendar        │  P      link PR           │     needs you: auth · 2h  calendar 
        ↳ Sign in to Google to conti│  za     fold              │                                    
                                    │  zo/zc  open / close fold │                                    
- ▎ ACTIVE ─────────────────────────│  /      filter            │──────────────────────────────── 6  
-   · claude                        │  esc    clear filter      │             starting · 5s  scratch 
-       ↳ ~/scratch                 │  q      quit              │                                    
-   ⠋ Explain why the flaky spec in │                           │ on C…  working · 50s  claude-inbox 
-       ↳ Reading spec/poller_spec.r│  ?  close                 │                                    
-   ◌ deploy preview                └───────────────────────────┘        waiting · codex · 10m  site 
-       ↳ Waiting on 2 background shells                                                             
- ● ✓ 🚀 launch checklist for the mobile beta              done · 2m · #230 open · conflicts  mobile 
+ ▎ MERGED OR CLOSED · close the tab│  /      filter            │──────────────────────────────── 1  
+   ✓ bump dependencies             │  esc    clear filter      │  done · 3h · #940 merged · +1  app 
+       ↳ ~/code/app                │  q      quit              │                                    
+ ▎ PR TO FIX · send it back ───────│                           │──────────────────────────────── 1  
+ ● ✓ 🚀 launch checklist for the mo│  ?  close                 │ 2m · #230 open · conflicts  mobile 
+       ↳ Checklist written to docs/└───────────────────────────┘                                    
+ ▎ IN REVIEW · waiting on reviewers or checks ────────────────────────────────────────────────── 1  
+   ■ triage github issues                      idle · codex · 8h · github.com/acme/app/pull/77  app 
  ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  o PR  x settle  za fold  / filter  q quit

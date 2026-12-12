@@ -39,6 +39,10 @@ date to anything new.
   found`, with no code, and also exits 3.
 - `rex capture --unwrap` joins soft-wrapped lines, so a long link comes back
   on one line.
+- `rex capture --format=html` closes an OSC 8 link's `</a>` inside the first
+  span of the next line, so a browser underlines that line's leading spaces
+  too. Moving each `</a>` back before the `</div>` ahead of it fixes the
+  picture. Seen 2026-12-04 with the CLI at 0.1.0-preview.25.
 
 ## What each harness reports
 

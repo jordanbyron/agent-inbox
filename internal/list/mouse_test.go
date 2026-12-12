@@ -45,8 +45,8 @@ func TestClicks(t *testing.T) {
 		{
 			name:  "a click lands on the row drawn there after scrolling",
 			setup: func(s *screen) *screen { return s.press("G") },
-			on:    "deploy preview",
-			want:  []string{"open f4c5d6"},
+			on:    "triage github issues",
+			want:  []string{"open a6b7c8"},
 		},
 		{
 			name:  "a click is ignored while a dialog is up",

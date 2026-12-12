@@ -1,26 +1,26 @@
  ▌ agent-inbox                                                                                      
+ ● ?   queue names                                        needs you: question · codex · 5m  billing 
+         ↳ Which queue should invoices use?                                                         
+   ◦   audit the old cron jobs                                                 closed · 1h  billing 
+   ⠋   port the retry worker                                                  working · 1m  billing 
          ↳ Running go test ./worker/...                                                             
  ● ✗ nightly import                                                          failed · agy · 1h  etl 
        ↳ exit status 1: connection refused                                                          
  ● ? sync the team calendar                                          needs you: auth · 2h  calendar 
        ↳ Sign in to Google to continue                                                              
                                                                                                     
- ▎ ACTIVE ────────────────────────────────────────────────────────────────────────────────────── 6  
-   · claude                                                                  starting · 5s  scratch 
-       ↳ ~/scratch                                                                                  
-   ⠋ Explain why the flaky spec in spec/poller_spec.rb times out on C…  working · 50s  claude-inbox 
-       ↳ Reading spec/poller_spec.rb                                                                
-   ◌ deploy preview                                                     waiting · codex · 10m  site 
-       ↳ Waiting on 2 background shells                                                             
- ● ✓ 🚀 launch checklist for the mobile beta              done · 2m · #230 open · conflicts  mobile 
-       ↳ Checklist written to docs/beta.md                                                          
+ ▎ MERGED OR CLOSED · close the tab ──────────────────────────────────────────────────────────── 1  
    ✓ bump dependencies                                            done · 3h · #940 merged · +1  app 
        ↳ ~/code/app                                                                                 
+ ▎ PR TO FIX · send it back ──────────────────────────────────────────────────────────────────── 1  
+ ● ✓ 🚀 launch checklist for the mobile beta              done · 2m · #230 open · conflicts  mobile 
+       ↳ Checklist written to docs/beta.md                                                          
+ ▎ IN REVIEW · waiting on reviewers or checks ────────────────────────────────────────────────── 1  
    ■ triage github issues                      idle · codex · 8h · github.com/acme/app/pull/77  app 
        ↳ ~/code/app                                                                                 
                                                                                                     
- ▎ WORKING ───────────────────────────────────────────────────────────────────────────────────── 1  
-   … 1 working                                                                                      
+ ▎ WORKING ───────────────────────────────────────────────────────────────────────────────────── 4  
+   … 4 working                                                                                      
                                                                                                     
  ▎ SNOOZED ───────────────────────────────────────────────────────────────────────────────────── 2  
    … 2 snoozed                                                                                      

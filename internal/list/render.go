@@ -23,6 +23,10 @@ var liveSections = []triage.Section{
 	triage.SectionPinned, triage.SectionNeedsYou, triage.SectionActive, triage.SectionWorking,
 }
 
+func isLive(section triage.Section) bool {
+	return slices.Contains(liveSections, section) || isPile(section)
+}
+
 func (m Model) header() string {
 	brand := " " + theme.Cyan.Bold(true).Render("▌ agent-inbox")
 	right := m.headerRight(m.width - theme.Width(brand) - 3)
@@ -134,23 +138,30 @@ func (m Model) body(snap snapshot.Snapshot) []bodyLine {
 			theme.Dim("Press ")+theme.Cyan.Render("n")+theme.Dim(" to start an agent, or run one in a Rex tab."))
 	}
 	var lines []bodyLine
+	open := m.opened()
+	var drawn triage.Section
 	for _, sec := range snap.Sections {
 		if len(sec.Rows) == 0 {
 			continue
 		}
-		lines = append(lines, bodyLine{}, bodyLine{text: m.sectionTitle(sec.Name, len(sec.Rows))})
-		if folded(sec.Name, m.expanded) {
+		// Piles run on without a blank row between them, which at 40
+		// columns would cost the parked list a row a pile.
+		if !isPile(sec.Name) || !isPile(drawn) {
+			lines = append(lines, bodyLine{})
+		}
+		drawn = sec.Name
+		lines = append(lines, bodyLine{text: m.sectionTitle(sec.Name, len(sec.Rows))})
+		if folded(sec.Name, open) {
 			lines = append(lines, bodyLine{text: m.foldLine(sec.Name, len(sec.Rows)), stop: foldStop(sec.Name)})
 			continue
 		}
 		children := sec.ChildKeys()
 		for _, row := range sec.Rows {
-			child := children[row.Key]
 			section := sec.Name
 			if section == sectionTab {
 				section, _ = sectionOf(m.filtered(), rowStop(row.Key))
 			}
-			for i, text := range m.flash(row, section, m.rowLines(row, section, child)) {
+			for i, text := range m.flash(row, section, m.rowLines(row, section, children[row.Key])) {
 				line := bodyLine{text: text, detail: i > 0}
 				if i == 0 {
 					line.stop = rowStop(row.Key)
@@ -165,9 +176,14 @@ func (m Model) body(snap snapshot.Snapshot) []bodyLine {
 func (m Model) sectionTitle(section triage.Section, count int) string {
 	hue := sectionStyles[section]
 	title := " " + sectionTitles[section] + " "
+	next := ""
+	// A narrow list has no room to say what a pile wants next.
+	if step, ok := pileNext[section]; ok && m.width >= compactBelow {
+		next = "· " + step + " "
+	}
 	n := " " + strconv.Itoa(count) + " "
-	fill := max(m.width-3-theme.Width(title)-theme.Width(n), 0)
-	return " " + hue.Render("▎") + hue.Bold(true).Render(title) + theme.Dim(strings.Repeat("─", fill)) + theme.Dim(n)
+	fill := max(m.width-3-theme.Width(title)-theme.Width(next)-theme.Width(n), 0)
+	return " " + hue.Render("▎") + hue.Bold(true).Render(title) + theme.Dim(next+strings.Repeat("─", fill)) + theme.Dim(n)
 }
 
 func (m Model) foldLine(section triage.Section, count int) string {
@@ -183,7 +199,7 @@ func (m Model) foldLine(section triage.Section, count int) string {
 }
 
 func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []string {
-	live := slices.Contains(liveSections, section) && !row.Closed
+	live := isLive(section) && !row.Closed
 	selected := m.selected == rowStop(row.Key)
 	quiet := section == triage.SectionSettled || row.Closed || (live && row.Read)
 	unread := live && row.Unread
