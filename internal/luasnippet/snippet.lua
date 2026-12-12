@@ -3,7 +3,12 @@ local agent_inbox = AGENT_INBOX
 local terminal = "com.superlogical.terminal"
 local shell = terminal .. ".shell"
 local beside_label = "agent-inbox-beside"
-local parked_width = 0.16
+-- The parked inbox takes parked_width of a tab, widened to
+-- parked_min_columns but never past parked_max_width, as ParkedFraction
+-- does in Go.
+local parked_width = 0.2
+local parked_min_columns = 40
+local parked_max_width = 0.5
 local modal_label = "agent-inbox-modal"
 
 local function running(command, label)
@@ -106,6 +111,29 @@ local function toggle_modal(ctx)
   hold_focus(ctx, target)
 end
 
+-- width_of returns the share of the tab's width that block_id takes in a
+-- layout, whose rects are fractions of the whole tab.
+local function width_of(node, block_id)
+  if node == nil or block_id == nil then return nil end
+  if node.block_id == block_id then return node.rect and node.rect[3] end
+  if node.split == nil then return nil end
+  return width_of(node.split.before, block_id) or width_of(node.split.after, block_id)
+end
+
+-- The pressed-in block is on screen, so its size is real; the tab's width
+-- is that over its share of the tab.
+local function parked_fraction(ctx, window)
+  if ctx.session_id == nil or ctx.block_id == nil then return parked_width end
+  local size = rex.call("block.method", { session_id = ctx.session_id, block_id = ctx.block_id, method = "size" })
+  local share
+  for _, layer in ipairs(window.layers) do
+    share = share or width_of(layer.layout, ctx.block_id)
+  end
+  if size == nil or size.columns == nil or size.columns <= 0 or share == nil or share <= 0 then return parked_width end
+  local columns = size.columns / share
+  return math.min(math.max(parked_width, parked_min_columns / columns), parked_max_width)
+end
+
 local function toggle_beside(ctx)
   local window = this_window(ctx)
   if close_if_open(ctx, window, beside_label) then return end
@@ -118,7 +146,7 @@ local function toggle_beside(ctx)
     anchor_id = whole,
     direction = "horizontal",
     side = "before",
-    ratio = parked_width,
+    ratio = parked_fraction(ctx, window),
     layout = running({ agent_inbox }, beside_label),
     focus = true,
   })

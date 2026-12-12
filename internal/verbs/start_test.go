@@ -97,6 +97,53 @@ func TestStartParksTheInboxOnTheLeftOfTheAgent(t *testing.T) {
 	require.Equal(t, []string{rex.AgentLabel(a.Key), rex.ParkedLabel}, w.labels(t))
 }
 
+func TestStartParksWiderInANarrowTab(t *testing.T) {
+	cases := []struct {
+		name        string
+		withSession bool
+	}{
+		{"with REX_SESSION and REX_BLOCK", true},
+		{"with REX_BLOCK alone", false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			w := newWorld(t)
+			w.inbox.Parked = []string{"/opt/agent-inbox"}
+			list := w.tab(t, "list", "")
+			if c.withSession {
+				w.env["REX_SESSION"] = w.session
+			}
+			w.env["REX_BLOCK"] = list
+			w.rex.SetTabColumns(list, 100)
+
+			_, err := w.inbox.Start(t.Context(), verbs.StartRequest{Prompt: "hi", Dir: t.TempDir(), Session: w.session})
+
+			require.NoError(t, err)
+			require.InDelta(t, 0.4, w.rex.Parked()[0].WidthFraction, 1e-9, "40 columns of a 100-column tab")
+		})
+	}
+}
+
+func TestParkedFraction(t *testing.T) {
+	cases := []struct {
+		name    string
+		columns int
+		want    float64
+	}{
+		{"an unknown width", 0, verbs.ParkedWidth},
+		{"a negative width", -10, verbs.ParkedWidth},
+		{"a wide tab", 300, verbs.ParkedWidth},
+		{"exactly the minimum at 20%", 200, verbs.ParkedWidth},
+		{"a tab too narrow for 20% to fit 40 columns", 160, 0.25},
+		{"a tab so narrow the minimum is capped", 60, verbs.ParkedMaxWidth},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			require.InDelta(t, c.want, verbs.ParkedFraction(c.columns), 1e-9)
+		})
+	}
+}
+
 func TestStartKeepsTheAgentWhenTheInboxCantPark(t *testing.T) {
 	w := newWorld(t)
 	w.inbox.Rex = refusingPark{w.rex}
