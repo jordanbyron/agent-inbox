@@ -28,7 +28,6 @@ macOS terminals) to select text instead.
 | `Ctrl-x` | delete the family, its worktrees and branches (asks `y` first) |
 | `/` | filter; `Esc` clears |
 | `U` | upgrade with Homebrew, once a pill says a new release is out |
-| `R` | relaunch, once a pill says a new agent-inbox is installed |
 | `I` | dismiss the pill that says the Rex actions were installed, or install them where a pill offers to |
 | `q` | quit (`Esc` too, with `--modal`) |
 

@@ -53,7 +53,8 @@ type Config struct {
 	// Tab is the Rex window the list sits in. Its agents lead the list.
 	Tab string
 	// Version is this binary's. When Installed reports another, the list
-	// offers to relaunch. A nil Installed never does.
+	// quits to relaunch as soon as nothing is open or running, so a stale
+	// list never starts agents with old code. A nil Installed never does.
 	Version   string
 	Installed func() (string, error)
 	// Upgrade installs the newest release over this binary. Nil leaves the
@@ -163,7 +164,7 @@ type Model struct {
 	version     string
 	installed   func() (string, error)
 	upgrade     func() error
-	newer       string
+	newer       bool
 	checking    bool
 	checkedAt   time.Time
 	relaunching bool
@@ -263,13 +264,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.reload()
 		cmd = tea.Batch(tick(), m.restartIfStale(), m.checkInstalled(), m.recheckRexActions())
 	case installedMsg:
-		m.checking = false
-		if msg.err == nil {
-			m.newer = ""
-			if msg.version != m.version {
-				m.newer = msg.version
-			}
-		}
+		cmd = m.installedNow(msg)
 	case rexActionsMsg:
 		m.checkingRexActions = false
 		m.rexActions = RexActions(msg)
@@ -354,6 +349,22 @@ func (m *Model) checkInstalled() tea.Cmd {
 	}
 }
 
+// installedNow relaunches once another version is installed and the list
+// is idle. A busy list waits for a later check rather than drop what it is
+// doing.
+func (m *Model) installedNow(msg installedMsg) tea.Cmd {
+	m.checking = false
+	if msg.err != nil {
+		return nil
+	}
+	m.newer = msg.version != "" && msg.version != m.version
+	if !m.newer || m.dialog != nil || m.filtering || m.busy != "" {
+		return nil
+	}
+	m.relaunching = true
+	return tea.Quit
+}
+
 // upgradingRelease is what the list is busy with while it installs a
 // release. The pill says so in place of the header, where it was easy to
 // miss.
@@ -367,7 +378,7 @@ func (m Model) upgrading() bool {
 // released reports whether a newer release is out than the one running
 // and installed.
 func (m Model) released() bool {
-	return m.newer == "" && upgrade.Newer(m.snap.Latest, m.version)
+	return !m.newer && upgrade.Newer(m.snap.Latest, m.version)
 }
 
 // actOnRexActions is the key the Rex actions' pill names: it dismisses the
@@ -442,12 +453,6 @@ func (m *Model) perform(a action) tea.Cmd {
 		return m.run(upgradingRelease, func(Actions) error { return upgrade() }, afterAction{recheck: true})
 	case actionInstallRexActions:
 		return m.actOnRexActions()
-	case actionRelaunch:
-		if m.newer == "" {
-			return nil
-		}
-		m.relaunching = true
-		return tea.Quit
 	case actionDown:
 		m.move(1)
 	case actionUp:
