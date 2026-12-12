@@ -18,12 +18,15 @@ type rexAPI interface {
 	Sessions(ctx context.Context) ([]rex.Session, error)
 	View(ctx context.Context, sessionID string) (rex.View, error)
 	Status(ctx context.Context, sessionID, blockID string) ([]rex.StatusRecord, error)
+	Process(ctx context.Context, sessionID, blockID string) (rex.Process, error)
 	Dir(ctx context.Context, sessionID, blockID string) (string, error)
 	Apps(ctx context.Context) ([]rex.App, error)
 	Start(ctx context.Context, opts rex.StartOptions) (rex.Started, error)
 	OpenLayer(ctx context.Context, opts rex.LayerOptions) (rex.Layer, error)
 	CloseBlock(ctx context.Context, sessionID, blockID string) error
 	CloseWindow(ctx context.Context, sessionID, windowID string) error
+	SetBlockLabel(ctx context.Context, sessionID, blockID, label string) error
+	SetWindowLabel(ctx context.Context, sessionID, windowID, label string) error
 	FocusBlock(ctx context.Context, sessionID, blockID string) error
 	Show(ctx context.Context, sessionID, blockID string) error
 	Capture(ctx context.Context, sessionID, blockID string) (string, error)

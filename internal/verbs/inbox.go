@@ -23,11 +23,15 @@ import (
 type Rex interface {
 	Sessions(ctx context.Context) ([]rex.Session, error)
 	View(ctx context.Context, sessionID string) (rex.View, error)
+	Status(ctx context.Context, sessionID, blockID string) ([]rex.StatusRecord, error)
+	Process(ctx context.Context, sessionID, blockID string) (rex.Process, error)
 	Start(ctx context.Context, opts rex.StartOptions) (rex.Started, error)
 	CloseBlock(ctx context.Context, sessionID, blockID string) error
 	CloseWindow(ctx context.Context, sessionID, windowID string) error
 	DetachBlock(ctx context.Context, sessionID, blockID string) error
 	Attach(ctx context.Context, opts rex.AttachOptions) (rex.Started, error)
+	SetBlockLabel(ctx context.Context, sessionID, blockID, label string) error
+	SetWindowLabel(ctx context.Context, sessionID, windowID, label string) error
 	Show(ctx context.Context, sessionID, blockID string) error
 	OpenLayer(ctx context.Context, opts rex.LayerOptions) (rex.Layer, error)
 	Park(ctx context.Context, opts rex.ParkOptions) (string, error)
@@ -87,9 +91,10 @@ type resolved struct {
 }
 
 type places struct {
-	byBlock map[string]rex.TabBlock
-	byLabel map[string]rex.TabBlock
-	all     []rex.TabBlock
+	byBlock  map[string]rex.TabBlock
+	byLabel  map[string]rex.TabBlock
+	byWindow map[string]rex.Window
+	all      []rex.TabBlock
 }
 
 func (in *Inbox) target(ctx context.Context, t Target) (*state.State, resolved, error) {
@@ -197,7 +202,11 @@ func (in *Inbox) places(ctx context.Context) (places, error) {
 	if err != nil {
 		return places{}, fmt.Errorf("listing Rex sessions: %w", err)
 	}
-	all := places{byBlock: map[string]rex.TabBlock{}, byLabel: map[string]rex.TabBlock{}}
+	all := places{
+		byBlock:  map[string]rex.TabBlock{},
+		byLabel:  map[string]rex.TabBlock{},
+		byWindow: map[string]rex.Window{},
+	}
 	for _, s := range sessions {
 		view, err := in.Rex.View(ctx, s.ID)
 		// A session can go between listing it and asking for its view.
@@ -208,6 +217,7 @@ func (in *Inbox) places(ctx context.Context) (places, error) {
 			return places{}, fmt.Errorf("reading Rex session %s: %w", s.Label, err)
 		}
 		for _, w := range view.Windows {
+			all.byWindow[w.ID] = w
 			for _, b := range w.Blocks {
 				p := rex.TabBlock{SessionID: s.ID, WindowID: w.ID, BlockID: b.ID, Label: b.Label}
 				all.all = append(all.all, p)

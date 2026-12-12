@@ -61,10 +61,17 @@ All three report OSC 7501 with no hook or setting.
   relay's process as `owner`.
 - Claude Code draws on the alternate screen (`modes` returns `"screen":
   "alternate"`), so `rex capture` gives the visible screen and little else.
+- `cursor-agent` returned empty `program_status` (`records: []`) while its
+  `process` block method reported `argv0` ending in `cursor-agent`, `pid`
+  and `cwd` (observed on 2026-12-09).
 
 ## Session ids
 
-- Claude Code accepts `--session-id UUID` and `--name` at start.
+- Claude Code accepts `--session-id UUID` and `--name` at start. For an
+  already-running session, it writes `~/.claude/sessions/<pid>.json`
+  (`sessionId`, `cwd`, `startedAt`) and transcripts under
+  `~/.claude/projects/<encoded-dir>/<session-id>.jsonl`, where characters
+  outside `[a-zA-Z0-9-]` become `-` (observed on 2026-12-09).
 - Codex has no start flag for a session id or name. `codex resume` takes a
   session id or a session name.
 - agy resumes with `--conversation ID` and has no start flag for choosing it.
