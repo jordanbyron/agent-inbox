@@ -14,7 +14,7 @@ type sheetEntry struct {
 	keys, help string
 }
 
-// sheet pairs up the bindings in keys.go and leaves out R and U, which the
+// sheet pairs up the bindings in keys.go and leaves out U and I, which the
 // pill offers when they apply. A new binding belongs here too.
 var sheet = []sheetEntry{
 	{"j/k", "move"},

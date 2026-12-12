@@ -54,12 +54,36 @@ func TestRelaunchOnInstall(t *testing.T) {
 		require.False(t, s.model.Relaunching())
 	})
 
+	t.Run("an empty version stays", func(t *testing.T) {
+		installed = ""
+		s.check()
+		require.False(t, s.model.Relaunching())
+	})
+
 	t.Run("another one installed waits while a dialog is open", func(t *testing.T) {
 		installed = "v0.3.0"
 		s.press("?")
 		s.check()
 		require.False(t, s.model.Relaunching())
 		s.press("esc")
+	})
+
+	t.Run("waits while the filter is open", func(t *testing.T) {
+		s.press("/")
+		s.check()
+		require.False(t, s.model.Relaunching())
+		s.press("esc")
+	})
+
+	t.Run("waits while an action is running", func(t *testing.T) {
+		s.actions.gate = make(chan struct{})
+		s.send(keyPress("t"))
+		pin := s.last
+		s.check()
+		require.False(t, s.model.Relaunching())
+		close(s.actions.gate)
+		s.send(pin())
+		s.actions.gate = nil
 	})
 
 	t.Run("then quits to relaunch once the list is idle", func(t *testing.T) {

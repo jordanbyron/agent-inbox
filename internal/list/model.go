@@ -164,7 +164,7 @@ type Model struct {
 	version     string
 	installed   func() (string, error)
 	upgrade     func() error
-	newer       string
+	newer       bool
 	checking    bool
 	checkedAt   time.Time
 	relaunching bool
@@ -357,12 +357,8 @@ func (m *Model) installedNow(msg installedMsg) tea.Cmd {
 	if msg.err != nil {
 		return nil
 	}
-	m.newer = ""
-	if msg.version == m.version {
-		return nil
-	}
-	m.newer = msg.version
-	if m.dialog != nil || m.filtering || m.busy != "" {
+	m.newer = msg.version != "" && msg.version != m.version
+	if !m.newer || m.dialog != nil || m.filtering || m.busy != "" {
 		return nil
 	}
 	m.relaunching = true
@@ -382,7 +378,7 @@ func (m Model) upgrading() bool {
 // released reports whether a newer release is out than the one running
 // and installed.
 func (m Model) released() bool {
-	return m.newer == "" && upgrade.Newer(m.snap.Latest, m.version)
+	return !m.newer && upgrade.Newer(m.snap.Latest, m.version)
 }
 
 // actOnRexActions is the key the Rex actions' pill names: it dismisses the
