@@ -143,7 +143,6 @@ func (f *Fake) ExitBlock(sessionID, blockID string) error {
 	if err != nil {
 		return err
 	}
-	f.emit(rex.Event{Type: rex.EventProgramExited, SessionID: sessionID, BlockID: blockID})
 	f.removeBlock(s, w, b)
 	return nil
 }
@@ -766,9 +765,6 @@ func (f *Fake) activate(s *session, windowID string) {
 		return
 	}
 	s.active = windowID
-	if windowID != "" {
-		f.emit(rex.Event{Type: rex.EventActiveWindowChanged, SessionID: s.id, WindowID: windowID})
-	}
 	f.viewChanged(s)
 }
 
