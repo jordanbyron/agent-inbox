@@ -254,6 +254,59 @@ func TestNewFindsThePanesSessionFromItsBlock(t *testing.T) {
 	require.Equal(t, f.session, f.rex.Started()[0].SessionID)
 }
 
+func TestAdoptInPlaceAndExternal(t *testing.T) {
+	f := newFixture(t)
+	dir := t.TempDir()
+
+	win, err := f.rex.AddWindow(f.session, "")
+	require.NoError(t, err)
+	block, err := f.rex.AddBlock(f.session, win, "")
+	require.NoError(t, err)
+	require.NoError(t, f.rex.SetStatus(f.session, block, rex.StatusRecord{App: "fake", State: "idle"}))
+	require.NoError(t, f.rex.SetProcess(f.session, block, rex.Process{PID: 42, Name: "fake", Dir: dir}))
+
+	f.env["REX_BLOCK"] = block
+	out := f.must(t, "adopt", "--name", "Adopted agent", "--session-id", "sess-1")
+
+	st, err := f.store.Read()
+	require.NoError(t, err)
+	require.Len(t, st.Records, 1)
+	var id string
+	for k := range st.Records {
+		id = k
+	}
+	require.Equal(t, "adopted Adopted agent ("+id+")", out)
+	require.Equal(t, rex.AgentLabel(id), f.windows(t)[0].Blocks[0].Label)
+
+	// Once adopted, the agent settles and restores through the normal verbs.
+	require.Equal(t, "settled Adopted agent", f.must(t, "settle", id))
+	require.Equal(t, "restored Adopted agent", f.must(t, "restore", id))
+	require.Equal(t, []string{"fake", "--resume", "sess-1"}, f.rex.Started()[0].Command)
+
+	// External resume from a non-agent Rex pane opens in that pane's session.
+	shellWin, err := f.rex.AddWindow(f.session, "shell")
+	require.NoError(t, err)
+	shellPane, err := f.rex.AddBlock(f.session, shellWin, "")
+	require.NoError(t, err)
+	f.env["REX_BLOCK"] = shellPane
+
+	extOut := f.must(t, "adopt", "--resume", "--harness", "fake", "--session-id", "sess-2", "--cwd", dir, "--name", "From outside")
+	require.Contains(t, extOut, "adopted From outside (")
+	require.Equal(t, f.session, f.rex.Started()[1].SessionID)
+	require.Equal(t, []string{"fake", "--resume", "sess-2"}, f.rex.Started()[1].Command)
+
+	// Positional BLOCK argument promotes that block directly.
+	posWin, err := f.rex.AddWindow(f.session, "")
+	require.NoError(t, err)
+	posBlock, err := f.rex.AddBlock(f.session, posWin, "")
+	require.NoError(t, err)
+	require.NoError(t, f.rex.SetStatus(f.session, posBlock, rex.StatusRecord{App: "fake", State: "idle"}))
+	require.NoError(t, f.rex.SetProcess(f.session, posBlock, rex.Process{PID: 43, Name: "fake", Dir: dir}))
+
+	posOut := f.must(t, "adopt", posBlock, "--name", "Positional")
+	require.Contains(t, posOut, "adopted Positional (")
+}
+
 func TestTheVerbsFail(t *testing.T) {
 	cases := []struct {
 		name string
@@ -261,6 +314,9 @@ func TestTheVerbsFail(t *testing.T) {
 		want string
 	}{
 		{name: "new without a prompt", args: []string{"new"}, want: "new needs --prompt"},
+		{name: "adopt outside Rex with no flags", args: []string{"adopt"}, want: "no agent given"},
+		{name: "adopt with both arg and --block", args: []string{"adopt", "block:1", "--block", "block:2"}, want: "cannot give both a block argument and --block"},
+		{name: "adopt with --block and --resume", args: []string{"adopt", "--block", "block:1", "--resume"}, want: "cannot use --block with --resume"},
 		{name: "a block that is not an agent", args: []string{"settle", "--block", "block:nope"}, want: "block block:nope is not an agent"},
 		{name: "an unknown agent", args: []string{"wake", "nope"}, want: `no agent "nope"`},
 		{name: "no agent outside Rex", args: []string{"pin"}, want: "no agent given"},

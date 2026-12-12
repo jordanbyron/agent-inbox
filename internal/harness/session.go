@@ -16,11 +16,13 @@ type SessionFinder interface {
 }
 
 // SessionQuery says whose session to look for: the agent's directory and
-// when it began, and the home directory that holds the harness's files.
+// when it began, the running process's pid when known, and the home
+// directory that holds the harness's files.
 type SessionQuery struct {
 	Home  string
 	Dir   string
 	Began time.Time
+	PID   int
 }
 
 // NewSessionID returns a random UUID for a harness that takes its session
