@@ -147,8 +147,18 @@ func parse(tag string) ([3]int, bool) {
 	return v, fmt.Sprintf("v%d.%d.%d", v[0], v[1], v[2]) == tag
 }
 
-// nightlyVersion is bin/release's nightly version: the stable version it
-// builds on, the UTC date and time, and the commit.
+// NightlyVersion is the version a nightly build of commit stamps, after the latest stable tag.
+// The time of day keeps two nightlies of one day in order, which brew upgrade needs and the
+// short sha alone would not give.
+func NightlyVersion(stableTag string, built time.Time, commit string) string {
+	stable := strings.TrimPrefix(stableTag, "v")
+	if stable == "" {
+		stable = "0.0.0"
+	}
+	return fmt.Sprintf("%s-nightly.%s.%s", stable, built.UTC().Format("20060102.1504"), commit[:min(7, len(commit))])
+}
+
+// nightlyVersion matches NightlyVersion's output with the v a build stamps in front.
 var nightlyVersion = regexp.MustCompile(`^v\d+\.\d+\.\d+-nightly\.(\d{8})\.(\d{4})\.[0-9a-f]+$`)
 
 // nightly is when the nightly version was built, as YYYYMMDDHHMM, which

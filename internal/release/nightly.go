@@ -5,6 +5,8 @@ import (
 	"io"
 	"strings"
 	"time"
+
+	"github.com/jordanbyron/agent-inbox/internal/upgrade"
 )
 
 // NightlyLabel marks the open pull requests the nightly channel builds.
@@ -148,7 +150,7 @@ func Nightly(env NightlyEnv, out io.Writer, dryRun bool) error {
 	if err != nil {
 		return err
 	}
-	version := NightlyVersion(tag, env.Now(), commit)
+	version := upgrade.NightlyVersion(tag, env.Now(), commit)
 	return publishNightly(env, out, b, nightlyNotes(b, base, tag), commit, version, dryRun)
 }
 

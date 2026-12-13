@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -268,4 +269,29 @@ func TestBrewUpgrade(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestNightlyVersion(t *testing.T) {
+	const commit = "4f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39"
+	cases := []struct {
+		name  string
+		tag   string
+		built time.Time
+		want  string
+	}{
+		{name: "after a release", tag: "v0.13.2", built: time.Date(2026, 12, 4, 21, 5, 0, 0, time.UTC), want: "0.13.2-nightly.20261204.2105.4f2a9c1"},
+		{name: "before the first release", tag: "", built: time.Date(2026, 12, 4, 21, 5, 0, 0, time.UTC), want: "0.0.0-nightly.20261204.2105.4f2a9c1"},
+		{name: "in UTC", tag: "v1.0.0", built: time.Date(2026, 12, 4, 20, 0, 0, 0, time.FixedZone("EST", -5*3600)), want: "1.0.0-nightly.20261205.0100.4f2a9c1"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			require.Equal(t, c.want, upgrade.NightlyVersion(c.tag, c.built, commit))
+		})
+	}
+}
+
+func TestNightlyVersionReadsBack(t *testing.T) {
+	built := time.Date(2026, 12, 4, 21, 5, 0, 0, time.UTC)
+	version := upgrade.NightlyVersion("v0.13.2", built, "4f2a9c1e8b7d6a5f4e3d2c1b0a9f8e7d6c5b4a39")
+	require.Equal(t, "nightly Dec 4 21:05", upgrade.Name("v"+version))
 }
