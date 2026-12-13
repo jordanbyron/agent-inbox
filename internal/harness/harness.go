@@ -60,9 +60,8 @@ type Harness struct {
 	// Models learns the full id each model alias ran as. It is nil for a
 	// harness from the config file.
 	Models ModelFinder `toml:"-"`
-	// Usage reads the subscription usage the harness last reported. It is
-	// nil for a harness that keeps no record of it and for one from the
-	// config file.
+	// Usage asks the harness how much of its subscription it has used. It
+	// is nil for a harness that can't tell and for one from the config file.
 	Usage UsageFinder `toml:"-"`
 	// Status infers OSC 7501 status records for a harness that does not
 	// report them to Rex on its own. It is nil for harnesses that report

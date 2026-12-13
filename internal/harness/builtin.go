@@ -73,6 +73,7 @@ func Builtins() Set {
 			},
 			Sessions: AgySessions{},
 			Trust:    AgyTrust{},
+			Usage:    AgyUsage{},
 		},
 		{
 			Name: "cursor",

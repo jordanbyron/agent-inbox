@@ -450,6 +450,32 @@ Observed on 2026-12-10 with `cursor-agent` 2026.12.10-878bda3.
   before approval and no `tool_result` line is logged, so a pending approval
   looks the same on disk as a running tool.
 
+## Subscription usage
+
+Seen on 2026-12-13 with Claude Code 2.1.346, Codex 0.165.0 and agy 1.5.14.
+Each harness answers without starting a turn or spending quota.
+
+- Claude Code answers the SDK's `get_usage` control request on
+  `claude -p --input-format stream-json --output-format stream-json --verbose`,
+  in about 0.7 s, and answers even when stdin closes right after the request.
+  Its `rate_limits.limits` list has a `session` and a `weekly` group, plus a
+  weekly window per model where the plan has one (`scope.model.display_name`
+  "Fable"). `--bare` can't be used: it never reads the OAuth login, so there is
+  no subscription to report. `--setting-sources project` run in an empty
+  directory loads no user settings or hooks, and `--no-session-persistence`
+  leaves no transcript.
+- Codex's `codex app-server` answers `account/rateLimits/read` after
+  `initialize` and `initialized`, but quits when stdin ends without replying,
+  so stdin has to stay open until the reply. A free plan has one 30-day
+  window under limit id `codex`.
+- agy prints `/usage` as JSON with `agy -p /usage --output-format json`.
+  1.5.22 adds `agy usage --json`. It meters Gemini models and Claude and GPT
+  models apart, and the group's description lists its models. A bucket no
+  model has drawn on resets at `1970-01-01T00:00:00Z`. Every run writes a log
+  under `log/` and starts a language server (about 2 s); `--log-file
+  /dev/null` keeps the log out.
+- Cursor has no usage command that was found.
+
 ## Not checked yet
 
 - `done`, and the `question` and `auth` kinds, for any harness.
