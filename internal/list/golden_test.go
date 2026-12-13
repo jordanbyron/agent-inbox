@@ -206,6 +206,16 @@ func TestGoldenPiles(t *testing.T) {
 	golden.Require(t, "piles_40x50", newScreen(t, snap, 40, 50).frame())
 }
 
+// open_work.json is Claude Code agents with sub-agents and shells open,
+// beside a Codex agent and a Claude one with none, which draw as before.
+func TestGoldenOpenWork(t *testing.T) {
+	var snap snapshot.Snapshot
+	_, err := state.ReadSnapshotFile("../snapshot/testdata/open_work.json", &snap)
+	require.NoError(t, err)
+	golden.Require(t, "open_work_100x30", newScreen(t, snap, 100, 30).press("G", "z", "o").frame())
+	golden.Require(t, "open_work_40x30", newScreen(t, snap, 40, 30).press("G", "z", "o").frame())
+}
+
 func TestGoldenCheatSheet(t *testing.T) {
 	for _, size := range [][2]int{{100, 30}, {50, 30}, {30, 30}, {100, 16}, {30, 16}} {
 		name := "keys_" + strconv.Itoa(size[0]) + "x" + strconv.Itoa(size[1])

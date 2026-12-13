@@ -57,12 +57,28 @@ All three report OSC 7501 with no hook or setting.
 | Startup trust prompt | not seen | no record at all, on "Hooks need review" | `blocked`, `kind: permission`, `msg: "Trust this folder?"` |
 | Failed turn | not seen | `error` | not seen |
 | Sub-agent | a child record: `id` is the sub-agent's id, `title` its description, `state: working` | not seen | not seen |
+| Background shell | a child record like a sub-agent's, with the shell's description as `title` | not seen | not seen |
 
 - A Codex stopped on its hooks prompt has no status record, so it reads as
   `starting` until someone answers.
 - Claude Code's status passes through a pty relay unchanged: a session
   attached with `claude-inbox attach` reports the same records, with the
   relay's process as `owner`.
+- Claude Code's child records carry nothing that says whether one is a
+  sub-agent or a background shell (`run_in_background`), only the id's
+  shape: a sub-agent's is `a` and 16 hex digits (`a1b2389aa90b5323d`), a
+  shell's `b` and 8 characters (`b0fd2i0fk`), the same id Claude Code shows
+  for the background task. A shell a sub-agent starts lands on the parent's
+  block too. One block had two sub-agents and three shells open at once.
+  Seen 2026-12-05 with Claude Code 2.1.337 and the CLI at 0.1.0-preview.25
+  (API revision 24).
+- When a background shell ends, Claude Code clears its record
+  (`program_status_removed`, reason `clear`); it never reports `done` or
+  `idle` for it. A sub-agent's record goes the same way the moment its
+  turn ends. One that ended its turn to wait on its own background shell
+  was cleared, and was reported `working` again a second later when the
+  shell's end woke it. So a finished child is never left behind, and a
+  child record from Claude Code is always open work.
 - Claude Code draws on the alternate screen (`modes` returns `"screen":
   "alternate"`), so `rex capture` gives the visible screen and little else.
 

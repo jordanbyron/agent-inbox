@@ -23,6 +23,13 @@
     "state_since": 1790000060,
     "began": 1789996400,
     "waiting_on_work": true,
+    "open_work": [
+      {
+        "what": "agent",
+        "title": "Find the flaky spec",
+        "status": "working"
+      }
+    ],
     "pr_woke": true,
     "pull_requests": [
       {
