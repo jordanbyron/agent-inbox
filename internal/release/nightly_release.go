@@ -40,7 +40,7 @@ func nightlyNotes(b build, base, stableTag string) string {
 	var s strings.Builder
 	fmt.Fprintf(&s, "`main` at %s", base)
 	if stableTag != "" {
-		fmt.Fprintf(&s, " ([merged since %s](https://github.com/jordanbyron/agent-inbox/compare/%s...%s))", stableTag, stableTag, base)
+		fmt.Fprintf(&s, " ([merged since %s](%s/compare/%s...%s))", stableTag, repoURL, stableTag, base)
 	}
 	s.WriteString(", plus the pull requests below. Install it with `brew install jordanbyron/tap/agent-inbox-nightly`.\n\n")
 	s.WriteString("## In this nightly\n\n")
