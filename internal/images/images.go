@@ -14,8 +14,8 @@ import (
 	"time"
 )
 
-// KeepFor is how long a saved image is kept. Nothing else knows when the
-// agent that read it stopped needing it, so old ones are pruned on the way in.
+// KeepFor is how long a saved image is kept. Nothing knows when the agent
+// stopped needing it, so FromClipboard prunes older ones each time it runs.
 const KeepFor = 14 * 24 * time.Hour
 
 var extensions = []string{".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".svg"}
@@ -35,7 +35,7 @@ type Clipboard interface {
 	Text() (string, error)
 }
 
-// Clip is what the clipboard held: the path an image was saved to, or text.
+// Clip is what the clipboard held, the path its image was saved to or its text.
 type Clip struct {
 	Image string
 	Text  string
@@ -77,9 +77,8 @@ func prune(dir string, now time.Time) {
 	}
 }
 
-// Dropped returns the files a terminal pasted when they were dropped on it:
-// their paths, escaped or quoted the way a shell wants them. It reports
-// false unless every word of text names a file.
+// Dropped unquotes the paths a terminal pastes when files are dropped on it.
+// It reports false unless every word of text names a file.
 func Dropped(text string) ([]string, bool) {
 	words, ok := shellWords(strings.TrimSpace(text))
 	if !ok || len(words) == 0 {
@@ -137,7 +136,7 @@ func shellWords(text string) ([]string, bool) {
 // is the flavor a screenshot puts there. Elsewhere it is always empty.
 type Pasteboard struct{}
 
-// The form reads the clipboard while it waits on a key, so a stuck read
+// The form reads the clipboard inside its paste handler, so a stuck read
 // must give up rather than freeze it.
 const readTimeout = 5 * time.Second
 
@@ -148,8 +147,8 @@ const clipboardPNG = `on run argv
   close access f
 end run`
 
-// SaveImage writes the clipboard's PNG to path. osascript fails when the
-// clipboard holds no image, which is the false this reports.
+// SaveImage writes the clipboard's PNG to path. osascript exits nonzero when
+// there is none, and SaveImage reports that as false.
 func (Pasteboard) SaveImage(path string) (bool, error) {
 	osascript, err := exec.LookPath("osascript")
 	if err != nil {
