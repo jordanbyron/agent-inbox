@@ -381,6 +381,13 @@ in a throwaway session.
   made with `rex new` for a test, a new layer's block stays 80 by 24 whatever
   its bounds, and `session.resize_layer` changes the bounds without changing
   the block; `com.superlogical.terminal.resize` sets it by hand.
+- On 2026-12-12 `size` also answered with the block's `owner` client and
+  a `desired` list of each client's `columns` and `rows`; `columns` was the
+  owner's. A block the iPhone app owns is then sized to the phone, so
+  dividing it by its share of the tab measures the phone's view, not the
+  desktop's. Parking the inbox from such a pane (seen as the 50% cap, not
+  read off the API) is why `ParkedFraction` ignores tabs under 100
+  columns.
 - `session.resize_layer` takes the new bounds at once and answers with
   nothing to read. The bounds must fit inside the window.
 - Not checked: how Rex.app rounds fractions to cells, and whether it draws a

@@ -180,9 +180,26 @@ func (in *Inbox) Starting(ctx context.Context, req StartRequest) string {
 	return "starting " + name + "…"
 }
 
-// ParkedWidth is the parked inbox's share of an agent's tab, the same as
-// the init.lua snippet's.
-const ParkedWidth = 0.16
+// The parked inbox takes ParkedWidth of an agent's tab, widened to
+// ParkedMinColumns. A tab measured narrower than ParkedMinTabColumns is
+// taken for a phone's view of it and gets ParkedWidth: the iOS app sizes a
+// block it owns to its own screen, and the ratio it would yield is the
+// desktop's too. The init.lua snippet parks by the same rule.
+const (
+	ParkedWidth         = 0.2
+	ParkedMinColumns    = 40
+	ParkedMinTabColumns = 100
+)
+
+// ParkedFraction is the share of a tab tabColumns wide that the parked
+// inbox takes, at most ParkedMinColumns/ParkedMinTabColumns. With
+// tabColumns unknown (zero) or too narrow to trust, it is ParkedWidth.
+func ParkedFraction(tabColumns int) float64 {
+	if tabColumns < ParkedMinTabColumns {
+		return ParkedWidth
+	}
+	return max(ParkedWidth, float64(ParkedMinColumns)/float64(tabColumns))
+}
 
 // park opens the inbox on the left of a tab just made for an agent, when
 // there is a command to park. Its error is a notParkedError: the agent
@@ -195,12 +212,27 @@ func (in *Inbox) park(ctx context.Context, started rex.Started, name string) err
 		SessionID:     started.SessionID,
 		BlockID:       started.BlockID,
 		Command:       in.Parked,
-		WidthFraction: ParkedWidth,
+		WidthFraction: ParkedFraction(in.tabColumns(ctx)),
 	})
 	if err != nil {
 		return notParkedError{fmt.Errorf("parking the inbox beside %s: %w", name, err)}
 	}
 	return nil
+}
+
+// tabColumns is how wide the tab of the pane this runs from is, or zero
+// when that can't be told. The agent's own new tab is no use: until the
+// app shows it, Rex sizes it 80 columns whatever the window.
+func (in *Inbox) tabColumns(ctx context.Context) int {
+	pane, ok := rex.PaneFromEnv(in.Getenv)
+	if !ok {
+		return 0
+	}
+	columns, err := in.Rex.TabColumns(ctx, pane.Session(), pane.BlockID)
+	if err != nil {
+		return 0
+	}
+	return columns
 }
 
 // notParkedError is a failure to park the inbox, which leaves the agent
