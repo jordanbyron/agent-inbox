@@ -21,8 +21,8 @@ import (
 // StartRequest is what a new agent is started with.
 type StartRequest struct {
 	Prompt string
-	// Harness names the harness to start. Empty is the first one, Claude's
-	// unless the config replaces it.
+	// Harness names the harness to start. Empty is the first one whose
+	// program is on PATH, or the first one if none is.
 	Harness string
 	// Name is filled from the prompt when empty.
 	Name string
@@ -34,8 +34,8 @@ type StartRequest struct {
 	Effort      string
 	Permissions string
 	// Worktree asks for a worktree, which is made only when Dir is in a git
-	// repository. Asking one of a harness that makes its own is an error;
-	// WorktreeByDefault says what to ask when the user didn't say.
+	// repository. Asking for one with a harness that makes its own checkout
+	// is an error. WorktreeByDefault says what to ask when the user didn't say.
 	Worktree bool
 	Show     bool
 }
@@ -181,10 +181,10 @@ func (in *Inbox) Starting(ctx context.Context, req StartRequest) string {
 }
 
 // The parked inbox takes ParkedWidth of an agent's tab, widened to
-// ParkedMinColumns. A tab measured narrower than ParkedMinTabColumns is
-// taken for a phone's view of it and gets ParkedWidth: the iOS app sizes a
-// block it owns to its own screen, and the ratio it would yield is the
-// desktop's too. The init.lua snippet parks by the same rule.
+// ParkedMinColumns. A tab narrower than ParkedMinTabColumns is taken for a
+// phone's view and gets ParkedWidth: the iOS app sizes a block it owns to
+// the phone's screen, and the fraction worked out there applies on the
+// desktop too. The init.lua snippet parks by the same rule.
 const (
 	ParkedWidth         = 0.2
 	ParkedMinColumns    = 40
