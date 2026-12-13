@@ -9,9 +9,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"slices"
 	"strings"
+	"sync"
+	"syscall"
 	"time"
 )
 
@@ -47,18 +50,30 @@ func nameWords(name string) string {
 }
 
 // UsageFor picks the windows that limit model, by its id or alias, or "" for
-// one not known: those over every model, shortest first, then those over
-// the model's own family. A window that has reset since it was read is
-// left out, since what was used in it no longer counts.
+// one not known: those over every model, shortest first, then those over a
+// family of models, the family nearest its limit first. A window that has
+// reset since it was read is left out, since what was used in it no longer
+// counts.
 func UsageFor(windows []Window, model string, now time.Time) []Window {
 	var out []Window
+	nearest := map[string]int{}
 	for _, w := range windows {
 		if (w.Resets.IsZero() || w.Resets.After(now)) && w.limits(model) {
 			out = append(out, w)
+			nearest[w.Scope] = max(nearest[w.Scope], w.UsedPercent)
 		}
 	}
+	scoped := func(w Window) int {
+		if w.Scope == "" {
+			return 0
+		}
+		return 1
+	}
 	slices.SortStableFunc(out, func(a, b Window) int {
-		return cmp.Or(cmp.Compare(a.Scope, b.Scope), cmp.Compare(a.Span, b.Span))
+		return cmp.Or(
+			cmp.Compare(scoped(a), scoped(b)), cmp.Compare(nearest[b.Scope], nearest[a.Scope]),
+			cmp.Compare(a.Scope, b.Scope), cmp.Compare(a.Span, b.Span),
+		)
 	})
 	return out
 }
@@ -76,40 +91,59 @@ type UsageFinder interface {
 }
 
 // AskUsage asks each harness that can tell how much of its subscription it
-// has used, by harness name. One that fails is left out, and its error
+// has used, by harness name. It asks them all at once, so one that stalls
+// doesn't spend the others' time. One that fails is left out, and its error
 // joined into the one returned.
 func (s Set) AskUsage(ctx context.Context, ask Asker) (map[string][]Window, error) {
 	out := map[string][]Window{}
 	var errs []error
+	var mu sync.Mutex
+	var wg sync.WaitGroup
 	for _, r := range s {
 		if r.Usage == nil || len(r.Start) == 0 {
 			continue
 		}
-		windows, err := r.Usage.Usage(ctx, r.Start[0], ask)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("asking %s for its usage: %w", r.Name, err))
-			continue
-		}
-		out[r.Name] = windows
+		wg.Go(func() {
+			windows, err := r.Usage.Usage(ctx, r.Start[0], ask)
+			mu.Lock()
+			defer mu.Unlock()
+			if err != nil {
+				errs = append(errs, fmt.Errorf("asking %s for its usage: %w", r.Name, err))
+				return
+			}
+			out[r.Name] = windows
+		})
 	}
+	wg.Wait()
+	slices.SortFunc(errs, func(a, b error) int { return cmp.Compare(a.Error(), b.Error()) })
 	return out, errors.Join(errs...)
 }
 
-// Programs runs harness programs in Dir, a directory with no settings of
-// its own for a harness to pick up.
-type Programs struct {
-	Dir string
-}
+// Programs runs harness programs, each in a new empty directory of its own,
+// so none picks up a project's settings, hooks or MCP servers.
+type Programs struct{}
 
-// Ask runs argv in p.Dir. Stdin stays open until the answer comes, since
-// Codex's app server quits at the end of its input without replying.
-func (p Programs) Ask(ctx context.Context, argv []string, requests []string, answers func([]byte) bool) ([]byte, error) {
+// Ask runs argv in its own process group and kills the whole group once it
+// answers or ctx ends, so a helper the harness started is neither left
+// running nor able to hold the answer up. Stdin stays open until the answer
+// comes, since Codex's app server quits at the end of its input without
+// replying.
+func (Programs) Ask(ctx context.Context, argv []string, requests []string, answers func([]byte) bool) ([]byte, error) {
+	dir, err := os.MkdirTemp("", "agent-inbox-ask-")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
-	cmd.Dir = p.Dir
+	cmd.Dir = dir
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
+	cmd.WaitDelay = time.Second
+	var stderr tail
+	cmd.Stderr = &stderr
 	var stdin io.WriteCloser
-	var err error
 	if len(requests) > 0 {
 		if stdin, err = cmd.StdinPipe(); err != nil {
 			return nil, err
@@ -122,13 +156,17 @@ func (p Programs) Ask(ctx context.Context, argv []string, requests []string, ans
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
-	defer func() {
+	// A helper that left the group could still hold stdout open.
+	defer context.AfterFunc(ctx, func() { _ = stdout.Close() })()
+	stop := sync.OnceFunc(func() {
 		cancel()
 		_ = cmd.Wait()
-	}()
+	})
+	defer stop()
 	for _, r := range requests {
+		// A program that has already quit says why on stderr.
 		if _, err := io.WriteString(stdin, r+"\n"); err != nil {
-			return nil, fmt.Errorf("writing to %s: %w", argv[0], err)
+			break
 		}
 	}
 	lines := bufio.NewScanner(stdout)
@@ -138,7 +176,31 @@ func (p Programs) Ask(ctx context.Context, argv []string, requests []string, ans
 			return bytes.Clone(lines.Bytes()), nil
 		}
 	}
-	return nil, cmp.Or(lines.Err(), ctx.Err(), fmt.Errorf("%s ended without answering", argv[0]))
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	stop()
+	if why := stderr.lastLine(); why != "" {
+		return nil, fmt.Errorf("%s ended without answering: %s", argv[0], why)
+	}
+	return nil, fmt.Errorf("%s ended without answering", argv[0])
+}
+
+// tail keeps the end of what a program writes to stderr, where it says why
+// it failed.
+type tail struct{ buf []byte }
+
+func (t *tail) Write(p []byte) (int, error) {
+	t.buf = append(t.buf, p...)
+	if over := len(t.buf) - 4096; over > 0 {
+		t.buf = t.buf[over:]
+	}
+	return len(p), nil
+}
+
+func (t *tail) lastLine() string {
+	lines := strings.Split(strings.TrimSpace(string(t.buf)), "\n")
+	return strings.TrimSpace(lines[len(lines)-1])
 }
 
 func usedPercent(used float64) int {
@@ -201,7 +263,12 @@ func (ClaudeUsage) Usage(ctx context.Context, program string, ask Asker) ([]Wind
 			continue
 		}
 		w := Window{Span: span, UsedPercent: usedPercent(l.PercentPrecise), Resets: l.ResetsAt}
-		if l.Scope != nil && l.Scope.Model != nil {
+		if l.Scope != nil {
+			// A limit scoped to something other than a model, such as a
+			// surface, can't be told apart from the shared one it sits by.
+			if l.Scope.Model == nil || l.Scope.Model.DisplayName == "" {
+				continue
+			}
 			w.Scope, w.Models = l.Scope.Model.DisplayName, []string{l.Scope.Model.DisplayName}
 		}
 		out = append(out, w)
@@ -234,7 +301,10 @@ func (CodexUsage) Usage(ctx context.Context, program string, ask Asker) ([]Windo
 		`{"jsonrpc":"2.0","id":2,"method":"account/rateLimits/read"}`,
 	}
 	line, err := ask.Ask(ctx, []string{program, "app-server"}, requests, func(line []byte) bool {
-		return bytes.Contains(line, []byte(`"id":2`))
+		var reply struct {
+			ID json.Number `json:"id"`
+		}
+		return json.Unmarshal(line, &reply) == nil && reply.ID == "2"
 	})
 	if err != nil {
 		return nil, err
@@ -311,6 +381,7 @@ func (AgyUsage) Usage(ctx context.Context, program string, ask Asker) ([]Window,
 	var reply struct {
 		Status  string `json:"status"`
 		Command struct {
+			Name string `json:"name"`
 			Data struct {
 				Groups []struct {
 					Name        string `json:"name"`
@@ -327,8 +398,13 @@ func (AgyUsage) Usage(ctx context.Context, program string, ask Asker) ([]Window,
 	if err := json.Unmarshal(line, &reply); err != nil {
 		return nil, fmt.Errorf("reading agy's usage: %w", err)
 	}
-	if reply.Status != "SUCCESS" {
+	switch {
+	case reply.Status != "SUCCESS":
 		return nil, fmt.Errorf("agy: /usage gave %s", reply.Status)
+	case reply.Command.Name != "usage":
+		// An agy that no longer runs /usage as a command in print mode would
+		// send it to a model as a prompt, spending quota on every ask.
+		return nil, errors.New("agy: /usage didn't run as a command")
 	}
 	var out []Window
 	for _, g := range reply.Command.Data.Groups {
@@ -337,12 +413,18 @@ func (AgyUsage) Usage(ctx context.Context, program string, ask Asker) ([]Window,
 			span, ok := agySpans[b.Window]
 			// A bucket no model has drawn on resets at the Unix epoch: its
 			// window hasn't started.
-			if !ok || b.RemainingFraction == nil || b.ResetTime.Unix() <= 0 {
+			if !ok || b.ResetTime.Unix() <= 0 {
 				continue
 			}
+			// agy leaves out a field that is zero, so a bucket used up has no
+			// remaining_fraction at all.
+			used := 1.0
+			if b.RemainingFraction != nil {
+				used = 1 - *b.RemainingFraction
+			}
 			out = append(out, Window{
-				Span: span, UsedPercent: usedPercent((1 - *b.RemainingFraction) * 100), Resets: b.ResetTime,
-				Scope: g.Name, Models: models,
+				Span: span, UsedPercent: usedPercent(used * 100), Resets: b.ResetTime,
+				Scope: agyGroupName(g.Name), Models: models,
 			})
 		}
 	}
@@ -360,4 +442,14 @@ func agyGroupModels(description string) []string {
 		}
 	}
 	return models
+}
+
+// agyGroupName shortens "Gemini Models" to "Gemini", since the form names
+// the group beside its windows.
+func agyGroupName(name string) string {
+	const suffix = " models"
+	if cut := len(name) - len(suffix); cut > 0 && strings.EqualFold(name[cut:], suffix) {
+		return name[:cut]
+	}
+	return name
 }

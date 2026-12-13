@@ -148,36 +148,52 @@ func (m Model) title(width int) string {
 	if m.dir.IsOpen() {
 		title += theme.Dim(" · choose a directory")
 	}
-	usage := m.usageLine()
-	if gap := width - theme.Width(title) - theme.Width(usage); usage != "" && gap >= 2 {
-		title += strings.Repeat(" ", gap) + usage
+	if usage := m.usageLine(width - theme.Width(title) - 2); usage != "" {
+		title += strings.Repeat(" ", width-theme.Width(title)-theme.Width(usage)) + usage
 	}
 	return title
 }
 
-// usageLine is the subscription usage that limits the chosen runner,
-// 5h 12% · 7d 41% · Fable 7d 6% used, with a window near its limit in a
-// warning color.
-func (m Model) usageLine() string {
+// usageLine is the subscription usage that limits the chosen runner, in
+// room: 5h 12% · 7d 41% · Fable 7d 6% used, with a window near its limit in
+// a warning color. A model's own limits come last, named once, and are the
+// first left out when the line is too long for room.
+func (m Model) usageLine(room int) string {
 	h := m.harness()
-	windows := harness.UsageFor(m.opts.Usage[h.Name], m.modelID(h), m.opts.Now())
-	if len(windows) == 0 {
-		return ""
-	}
-	parts := make([]string, len(windows))
-	for i, w := range windows {
-		percent := fmt.Sprintf("%d%%", w.UsedPercent)
-		switch {
-		case w.UsedPercent >= 90:
-			percent = theme.Red.Render(percent)
-		case w.UsedPercent >= 75:
-			percent = theme.Yellow.Render(percent)
-		default:
-			percent = theme.Dim(percent)
+	type group struct{ scope, text string }
+	var groups []group
+	for _, w := range harness.UsageFor(m.opts.Usage[h.Name], m.modelID(h), m.opts.Now()) {
+		window := theme.Dim(spanName(w.Span)+" ") + usedPercent(w.UsedPercent)
+		if last := len(groups) - 1; w.Scope != "" && last >= 0 && groups[last].scope == w.Scope {
+			groups[last].text += " " + window
+			continue
 		}
-		parts[i] = theme.Dim(strings.TrimSpace(w.Scope+" "+spanName(w.Span))+" ") + percent
+		if w.Scope != "" {
+			window = theme.Dim(w.Scope+" ") + window
+		}
+		groups = append(groups, group{scope: w.Scope, text: window})
 	}
-	return strings.Join(parts, theme.Dim(" · ")) + theme.Dim(" used")
+	for ; len(groups) > 0; groups = groups[:len(groups)-1] {
+		texts := make([]string, len(groups))
+		for i, g := range groups {
+			texts[i] = g.text
+		}
+		if line := strings.Join(texts, theme.Dim(" · ")) + theme.Dim(" used"); theme.Width(line) <= room {
+			return line
+		}
+	}
+	return ""
+}
+
+func usedPercent(percent int) string {
+	text := fmt.Sprintf("%d%%", percent)
+	switch {
+	case percent >= 90:
+		return theme.Red.Render(text)
+	case percent >= 75:
+		return theme.Yellow.Render(text)
+	}
+	return theme.Dim(text)
 }
 
 // modelID is the chosen model as fully as the form knows it, or "" when the

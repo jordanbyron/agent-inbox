@@ -44,6 +44,9 @@ func untrustedRoot(s *screen) {
 
 func usage(s *screen) {
 	const week = 7 * 24 * time.Hour
+	// As AgyUsage reads agy's /usage, with both groups drawn on.
+	gemini := []string{"Gemini 4 Neon", "Gemini 4 Carbon", "Gemini 4 Hydrogen", "Orchestrator (Neon)"}
+	thirdParty := []string{"Claude Opus 5.5", "Claude Sonnet 5.5"}
 	s.opts.Usage = map[string][]harness.Window{
 		"claude": {
 			{Span: 5 * time.Hour, UsedPercent: 12},
@@ -51,7 +54,12 @@ func usage(s *screen) {
 			{Span: week, UsedPercent: 92, Scope: "Fable", Models: []string{"Fable"}},
 		},
 		"codex": {{Span: 30 * 24 * time.Hour, UsedPercent: 6}},
-		"agy":   {{Span: 5 * time.Hour, UsedPercent: 7, Scope: "Gemini Models", Models: []string{"Gemini 4 Neon"}}},
+		"agy": {
+			{Span: week, UsedPercent: 24, Scope: "Gemini", Models: gemini},
+			{Span: 5 * time.Hour, UsedPercent: 7, Scope: "Gemini", Models: gemini},
+			{Span: 5 * time.Hour, UsedPercent: 3, Scope: "Claude and GPT", Models: thirdParty},
+			{Span: week, UsedPercent: 1, Scope: "Claude and GPT", Models: thirdParty},
+		},
 	}
 }
 

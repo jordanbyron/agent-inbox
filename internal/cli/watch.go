@@ -2,7 +2,6 @@ package cli
 
 import (
 	"log/slog"
-	"os"
 	"os/signal"
 	"syscall"
 
@@ -54,7 +53,7 @@ func newWatchCommand() *cobra.Command {
 				Deleter:  inbox,
 				Reopener: inbox,
 				Releases: upgrade.For(version()),
-				Asker:    harness.Programs{Dir: os.TempDir()},
+				Asker:    harness.Programs{},
 			})
 		},
 	}

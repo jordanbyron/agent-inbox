@@ -608,12 +608,13 @@ func (w *watcher) askRelease(ctx context.Context) (string, bool) {
 
 // watchUsage asks the harnesses for their usage now and every usageEvery
 // after, until ctx ends. A harness that fails to answer keeps what it last
-// said, and its error is logged when it changes.
+// said for up to usageKeptFor, and its error is logged when it changes.
 func (w *watcher) watchUsage(ctx context.Context, out chan<- map[string][]harness.Window) {
 	ticker := w.clock.NewTicker(tickEvery)
 	defer ticker.Stop()
 	var asked time.Time
 	usage := map[string][]harness.Window{}
+	answeredAt := map[string]time.Time{}
 	lastErr := ""
 	for {
 		if now := w.clock.Now(); asked.IsZero() || now.Sub(asked) >= usageEvery {
@@ -629,7 +630,15 @@ func (w *watcher) watchUsage(ctx context.Context, out chan<- map[string][]harnes
 			}
 			lastErr = fmt.Sprint(err)
 			usage = maps.Clone(usage)
-			maps.Copy(usage, answered)
+			for name, windows := range answered {
+				usage[name], answeredAt[name] = windows, now
+			}
+			for name, at := range answeredAt {
+				if now.Sub(at) > usageKeptFor {
+					delete(usage, name)
+					delete(answeredAt, name)
+				}
+			}
 			select {
 			case out <- usage:
 			case <-ctx.Done():

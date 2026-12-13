@@ -461,9 +461,11 @@ Each harness answers without starting a turn or spending quota.
   Its `rate_limits.limits` list has a `session` and a `weekly` group, plus a
   weekly window per model where the plan has one (`scope.model.display_name`
   "Fable"). `--bare` can't be used: it never reads the OAuth login, so there is
-  no subscription to report. `--setting-sources project` run in an empty
-  directory loads no user settings or hooks, and `--no-session-persistence`
-  leaves no transcript.
+  no subscription to report. `--setting-sources project` loads no user
+  settings or hooks, but does load the working directory's `.claude/`
+  settings and their hooks, with no trust prompt in `-p` mode, so it has to
+  run in a new directory of its own, not a shared one like `/tmp`.
+  `--no-session-persistence` leaves no transcript.
 - Codex's `codex app-server` answers `account/rateLimits/read` after
   `initialize` and `initialized`, but quits when stdin ends without replying,
   so stdin has to stay open until the reply. A free plan has one 30-day

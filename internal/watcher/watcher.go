@@ -42,6 +42,10 @@ const (
 	// usageEvery is how often the harnesses are asked how much of their
 	// subscriptions they've used, each ask starting one of their programs.
 	usageEvery = 5 * time.Minute
+	// usageKeptFor is how long a harness's last answer stands while it
+	// fails to answer again, after which the form shows none rather than
+	// numbers that may have climbed since.
+	usageKeptFor = 30 * time.Minute
 	// serverProbes is how many times running, a tick apart, the server
 	// must fail to answer before the watcher takes it as gone. A sleep and
 	// wake or a hiccup ends the event stream too.
