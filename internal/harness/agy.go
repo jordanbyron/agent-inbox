@@ -18,13 +18,18 @@ type AgySessions struct{}
 
 const agyLogLayout = "cli-20060102_150405.log"
 
+// agyDir is where agy keeps its run logs and its settings.
+func agyDir(home string) string {
+	return filepath.Join(home, ".gemini", "antigravity-cli")
+}
+
 // FindSessionID returns the first conversation created by the newest run
 // that began at or after q.Began with q.Dir as its workspace.
 //
 // agy's conversation_summaries.db can't serve: sqlite3 -readonly fails to
 // open it, and it leaves workspace_uris empty for a short conversation.
 func (AgySessions) FindSessionID(_ context.Context, q SessionQuery) (string, bool, error) {
-	dir := filepath.Join(q.Home, ".gemini", "antigravity-cli", "log")
+	dir := filepath.Join(agyDir(q.Home), "log")
 	paths, err := filepath.Glob(filepath.Join(dir, "cli-*.log"))
 	if err != nil {
 		return "", false, fmt.Errorf("listing agy's logs: %w", err)
