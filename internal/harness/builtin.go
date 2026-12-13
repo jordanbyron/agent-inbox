@@ -25,6 +25,7 @@ func Builtins() Set {
 			Titles:   ClaudeTitles{},
 			Defaults: ClaudeDefaults{},
 			Models:   ClaudeModels{},
+			Usage:    ClaudeUsage{},
 		},
 		{
 			Name: "codex",
@@ -52,6 +53,7 @@ func Builtins() Set {
 			},
 			Sessions: CodexSessions{},
 			Defaults: CodexDefaults{},
+			Usage:    CodexUsage{},
 		},
 		{
 			Name: "agy",
