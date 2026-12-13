@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 	"github.com/jordanbyron/agent-inbox/internal/unixtime"
@@ -31,6 +32,9 @@ type Snapshot struct {
 	Latest string `json:"latest,omitempty"`
 	// GHMissing says the watcher can't find gh, so no pull request updates.
 	GHMissing bool `json:"gh_missing,omitempty"`
+	// Usage is how much of its subscription each harness has used, by
+	// harness name, as the watcher last asked.
+	Usage map[string][]harness.Window `json:"usage,omitempty"`
 	// Sections are in Order, each with its rows already sorted.
 	Sections []Section `json:"sections"`
 }
@@ -101,6 +105,23 @@ const (
 	KindAuth       Kind = "auth"
 )
 
+// Work is a sub-agent or shell an agent started, from a child status record.
+type Work struct {
+	What   WorkKind      `json:"what"`
+	Title  string        `json:"title,omitempty"`
+	Status triage.Status `json:"status"`
+}
+
+// WorkKind is what a piece of work is.
+type WorkKind string
+
+// The kinds of work.
+const (
+	WorkAgent WorkKind = "agent"
+	WorkShell WorkKind = "shell"
+	WorkTask  WorkKind = "task"
+)
+
 // Row is one agent as the list draws it.
 type Row struct {
 	// Key is the agent id of a launched agent, or the block id of a found one.
@@ -130,6 +151,8 @@ type Row struct {
 	StateSince    unixtime.Time `json:"state_since,omitzero"`
 	Began         unixtime.Time `json:"began,omitzero"`
 	WaitingOnWork bool          `json:"waiting_on_work,omitempty"`
+	// OpenWork is the work the agent started that is working or blocked.
+	OpenWork []Work `json:"open_work,omitempty"`
 	// PRWoke is whether a pull request change woke the agent from a snooze
 	// and its tab hasn't been seen since.
 	PRWoke bool `json:"pr_woke,omitempty"`

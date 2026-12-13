@@ -98,6 +98,14 @@ past picks first.
 [docs/keybindings.md](docs/keybindings.md) lists them all, the form's too, and
 says what the list's colors mean.
 
+### Subscription usage
+
+The form's foot shows how much of its subscription the chosen runner has
+used: a row for each window, such as `5h` or `7d`, with a bar, the share used
+and the time until it resets, and a model's own limit after them, such as
+`Fable 7d`. The watcher asks Claude Code, Codex and agy every five
+minutes, so the form opens without waiting on them. Cursor can't be asked.
+
 ## Config
 
 `~/.config/agent-inbox/config.toml`:

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/config"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/reap"
 	"github.com/jordanbyron/agent-inbox/internal/state"
@@ -38,6 +39,13 @@ const (
 	// reopenRetryAfter is how long a failed reopen waits to be tried again.
 	reopenRetryAfter = time.Minute
 	releaseEvery     = time.Hour
+	// usageEvery is how often the harnesses are asked how much of their
+	// subscriptions they've used, each ask starting one of their programs.
+	usageEvery = 5 * time.Minute
+	// usageKeptFor is how long a harness's last answer stands while it
+	// fails to answer again, after which the form shows none rather than
+	// numbers that may have climbed since.
+	usageKeptFor = 30 * time.Minute
 	// serverProbes is how many times running, a tick apart, the server
 	// must fail to answer before the watcher takes it as gone. A sleep and
 	// wake or a hiccup ends the event stream too.
@@ -74,6 +82,9 @@ type Options struct {
 	Reopener Reopener
 	// Releases is asked for the newest release; nil never asks.
 	Releases Releases
+	// Asker runs the harnesses' programs to ask for their usage; nil never
+	// asks.
+	Asker harness.Asker
 }
 
 // Run takes the watcher lock and watches Rex until ctx ends or the Rex

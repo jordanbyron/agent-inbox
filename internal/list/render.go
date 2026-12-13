@@ -23,6 +23,10 @@ var liveSections = []triage.Section{
 	triage.SectionPinned, triage.SectionNeedsYou, triage.SectionActive, triage.SectionWorking,
 }
 
+func isLive(section triage.Section) bool {
+	return slices.Contains(liveSections, section) || isPile(section)
+}
+
 func (m Model) header() string {
 	brand := " " + theme.Cyan.Bold(true).Render("▌ agent-inbox")
 	right := m.headerRight(m.width - theme.Width(brand) - 3)
@@ -134,23 +138,30 @@ func (m Model) body(snap snapshot.Snapshot) []bodyLine {
 			theme.Dim("Press ")+theme.Cyan.Render("n")+theme.Dim(" to start an agent, or run one in a Rex tab."))
 	}
 	var lines []bodyLine
+	open := m.opened()
+	var drawn triage.Section
 	for _, sec := range snap.Sections {
 		if len(sec.Rows) == 0 {
 			continue
 		}
-		lines = append(lines, bodyLine{}, bodyLine{text: m.sectionTitle(sec.Name, len(sec.Rows))})
-		if folded(sec.Name, m.expanded) {
+		// Piles run on without a blank row between them, which at 40
+		// columns would cost the parked list a row a pile.
+		if !isPile(sec.Name) || !isPile(drawn) {
+			lines = append(lines, bodyLine{})
+		}
+		drawn = sec.Name
+		lines = append(lines, bodyLine{text: m.sectionTitle(sec.Name, len(sec.Rows))})
+		if folded(sec.Name, open) {
 			lines = append(lines, bodyLine{text: m.foldLine(sec.Name, len(sec.Rows)), stop: foldStop(sec.Name)})
 			continue
 		}
 		children := sec.ChildKeys()
 		for _, row := range sec.Rows {
-			child := children[row.Key]
 			section := sec.Name
 			if section == sectionTab {
 				section, _ = sectionOf(m.filtered(), rowStop(row.Key))
 			}
-			for i, text := range m.flash(row, section, m.rowLines(row, section, child)) {
+			for i, text := range m.flash(row, section, m.rowLines(row, section, children[row.Key])) {
 				line := bodyLine{text: text, detail: i > 0}
 				if i == 0 {
 					line.stop = rowStop(row.Key)
@@ -165,9 +176,14 @@ func (m Model) body(snap snapshot.Snapshot) []bodyLine {
 func (m Model) sectionTitle(section triage.Section, count int) string {
 	hue := sectionStyles[section]
 	title := " " + sectionTitles[section] + " "
+	next := ""
+	// A narrow list has no room to say what a pile wants next.
+	if step, ok := pileNext[section]; ok && m.width >= compactBelow {
+		next = "· " + step + " "
+	}
 	n := " " + strconv.Itoa(count) + " "
-	fill := max(m.width-3-theme.Width(title)-theme.Width(n), 0)
-	return " " + hue.Render("▎") + hue.Bold(true).Render(title) + theme.Dim(strings.Repeat("─", fill)) + theme.Dim(n)
+	fill := max(m.width-3-theme.Width(title)-theme.Width(next)-theme.Width(n), 0)
+	return " " + hue.Render("▎") + hue.Bold(true).Render(title) + theme.Dim(next+strings.Repeat("─", fill)) + theme.Dim(n)
 }
 
 func (m Model) foldLine(section triage.Section, count int) string {
@@ -183,7 +199,7 @@ func (m Model) foldLine(section triage.Section, count int) string {
 }
 
 func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []string {
-	live := slices.Contains(liveSections, section) && !row.Closed
+	live := isLive(section) && !row.Closed
 	selected := m.selected == rowStop(row.Key)
 	quiet := section == triage.SectionSettled || row.Closed || (live && row.Read)
 	unread := live && row.Unread
@@ -239,7 +255,54 @@ func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []
 		detail = theme.ShortenHome(row.Dir, m.home)
 	}
 	arrow := "       " + indent + "↳ "
-	return []string{first, theme.Dim(arrow + theme.Truncate(detail, max(m.width-theme.Width(arrow)-1, 0)))}
+	lines := []string{first, theme.Dim(arrow + theme.Truncate(detail, max(m.width-theme.Width(arrow)-1, 0)))}
+	bullet := "         " + indent
+	for _, work := range shownWork(row.OpenWork) {
+		mark := theme.Dim("·")
+		if work.Status == triage.StatusBlocked {
+			mark = theme.Red.Bold(true).Render("?")
+		}
+		title := cmp.Or(work.Title, string(work.What))
+		lines = append(lines, bullet+mark+theme.Dim(" "+theme.Truncate(title, max(m.width-theme.Width(bullet)-3, 0))))
+	}
+	return lines
+}
+
+// openWorkLines is the most lines a row gives its open work, so one agent
+// with a dozen sub-agents can't push the rest of the list off the screen.
+const openWorkLines = 3
+
+// shownWork is the open work a row lists, with the rest folded into a last
+// "+N more".
+func shownWork(open []snapshot.Work) []snapshot.Work {
+	if len(open) <= openWorkLines {
+		return open
+	}
+	more := len(open) - openWorkLines + 1
+	return append(slices.Clone(open[:openWorkLines-1]), snapshot.Work{Title: "+" + strconv.Itoa(more) + " more"})
+}
+
+// openWorkCount names what a working agent has open, "2 agents · 1 shell",
+// since that answers "working on what?".
+func openWorkCount(open []snapshot.Work) string {
+	counts := map[snapshot.WorkKind]int{}
+	for _, work := range open {
+		counts[work.What]++
+	}
+	var parts []string
+	for _, what := range []snapshot.WorkKind{snapshot.WorkAgent, snapshot.WorkShell, snapshot.WorkTask} {
+		if n := counts[what]; n > 0 {
+			parts = append(parts, plural(n, string(what)))
+		}
+	}
+	return strings.Join(parts, " · ")
+}
+
+func plural(n int, word string) string {
+	if n != 1 {
+		word += "s"
+	}
+	return strconv.Itoa(n) + " " + word
 }
 
 // projectName is the repository a row works in: its worktree's main
@@ -318,7 +381,7 @@ func (m Model) meta(row snapshot.Row, section triage.Section) string {
 	case waitsOnYou(row, section):
 		base = stateBadge(row) + theme.Dim(harnessTag(row)+" · ") + waitAge(now.Sub(spokeAt(row)), m.background.dark)
 	default:
-		base = stateBadge(row) + theme.Dim(harnessTag(row)+" · "+ago)
+		base = stateBadge(row) + theme.Dim(workTag(row)+harnessTag(row)+" · "+ago)
 	}
 	if pr := m.pullRequestBadge(row, section); pr != "" {
 		base += theme.Dim(" · ") + pr
@@ -370,6 +433,15 @@ func spokeAt(row snapshot.Row) time.Time {
 		return row.Began.Time
 	}
 	return row.StateSince.Time
+}
+
+// workTag counts a working row's open work. A row that needs you says why
+// instead, and its open work is listed below it.
+func workTag(row snapshot.Row) string {
+	if row.Status != triage.StatusWorking || row.PRWoke || len(row.OpenWork) == 0 {
+		return ""
+	}
+	return " · " + openWorkCount(row.OpenWork)
 }
 
 // Claude is the default; any other harness names itself.

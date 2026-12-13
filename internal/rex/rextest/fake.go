@@ -43,6 +43,7 @@ type Fake struct {
 	layers        []rex.LayerOptions
 	parked        []rex.ParkOptions
 	noStatus      map[string]bool
+	tabColumns    map[string]int
 }
 
 type session struct {
@@ -146,7 +147,6 @@ func (f *Fake) ExitBlock(sessionID, blockID string) error {
 	if err != nil {
 		return err
 	}
-	f.emit(rex.Event{Type: rex.EventProgramExited, SessionID: sessionID, BlockID: blockID})
 	f.removeBlock(s, w, b)
 	return nil
 }
@@ -526,6 +526,34 @@ func (f *Fake) Park(ctx context.Context, opts rex.ParkOptions) (string, error) {
 	return f.addBlock(s, w, rex.ParkedLabel, "").id, nil
 }
 
+// SetTabColumns sets how many columns wide TabColumns says blockID's tab is.
+func (f *Fake) SetTabColumns(blockID string, columns int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.tabColumns == nil {
+		f.tabColumns = map[string]int{}
+	}
+	f.tabColumns[blockID] = columns
+}
+
+// TabColumns returns what SetTabColumns set for blockID, and ErrNotFound for
+// a block it wasn't set for.
+func (f *Fake) TabColumns(ctx context.Context, sessionID, blockID string) (int, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if err := f.reachable(ctx); err != nil {
+		return 0, err
+	}
+	if _, _, _, err := f.block(sessionID, blockID); err != nil {
+		return 0, err
+	}
+	columns, ok := f.tabColumns[blockID]
+	if !ok {
+		return 0, fmt.Errorf("sizing %s: %w", blockID, rex.ErrNotFound)
+	}
+	return columns, nil
+}
+
 // Parked returns the options of every Park call, in order.
 func (f *Fake) Parked() []rex.ParkOptions {
 	f.mu.Lock()
@@ -857,9 +885,6 @@ func (f *Fake) activate(s *session, windowID string) {
 		return
 	}
 	s.active = windowID
-	if windowID != "" {
-		f.emit(rex.Event{Type: rex.EventActiveWindowChanged, SessionID: s.id, WindowID: windowID})
-	}
 	f.viewChanged(s)
 }
 

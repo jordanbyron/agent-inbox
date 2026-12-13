@@ -67,7 +67,7 @@ type agySettings struct {
 
 func readAgySettings(home string) (agySettings, error) {
 	s := agySettings{
-		path: filepath.Join(home, ".gemini", "antigravity-cli", "settings.json"),
+		path: filepath.Join(agyDir(home), "settings.json"),
 		raw:  map[string]json.RawMessage{},
 	}
 	data, err := os.ReadFile(s.path)

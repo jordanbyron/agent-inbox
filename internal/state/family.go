@@ -39,9 +39,8 @@ func (s *State) Root(key string) string {
 	}
 }
 
-// Family returns every member of key's family, root first, then descendants
-// sorted by Began ascending and key ascending, adopted agents last. A key
-// with no parent and no descendants is a family of one.
+// Family returns key's root, then the root's descendants by start time and
+// key, adopted agents last.
 func (s *State) Family(key string) []string {
 	root := s.Root(key)
 	var children []string
@@ -54,8 +53,8 @@ func (s *State) Family(key string) []string {
 	return append([]string{root}, children...)
 }
 
-// Families returns all launched families sorted by root key ascending, each
-// slice root first with descendants ordered as Family orders them.
+// Families returns every family whose root was launched, sorted by root key,
+// each ordered as Family orders it.
 func (s *State) Families() [][]string {
 	var roots []string
 	children := map[string][]string{}
@@ -122,7 +121,7 @@ func (s *State) Adopt(key, parent string) {
 	s.Adopted[key] = parent
 }
 
-// Forget removes key from Records, Entries, PullRequests and Adopted.
+// Forget drops everything state.json holds about key.
 func (s *State) Forget(key string) {
 	delete(s.Adopted, key)
 	delete(s.Records, key)

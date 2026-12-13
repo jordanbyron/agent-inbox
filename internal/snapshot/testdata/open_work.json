@@ -1,0 +1,122 @@
+{
+  "written_at": 1789600000,
+  "body": {
+    "version": "v0.1.0-fixture",
+    "sections": [
+      {
+        "name": "needs_you",
+        "rows": [
+          {
+            "key": "a1",
+            "label": "fix the login redirect loop",
+            "harness": "claude",
+            "status": "blocked",
+            "kind": "permission",
+            "detail": "approve Bash: npm run e2e -- --grep login",
+            "dir": "/home/dev/code/app",
+            "rex_session": "s1",
+            "rex_window": "w1",
+            "rex_block": "b1",
+            "unread": true,
+            "state_since": 1789599960,
+            "began": 1789597000,
+            "launched": true,
+            "open_work": [
+              {"what": "agent", "title": "Trace the redirect through the auth middleware", "status": "blocked"},
+              {"what": "agent", "title": "Find every redirect in routes/", "status": "working"}
+            ]
+          }
+        ]
+      },
+      {
+        "name": "working",
+        "rows": [
+          {
+            "key": "a2",
+            "label": "port the retry worker",
+            "harness": "claude",
+            "status": "working",
+            "detail": "Running go test ./worker/...",
+            "dir": "/home/dev/code/billing",
+            "rex_session": "s1",
+            "rex_window": "w2",
+            "rex_block": "b2",
+            "state_since": 1789599940,
+            "began": 1789592000,
+            "launched": true,
+            "open_work": [
+              {"what": "agent", "title": "Port the backoff tests", "status": "working"},
+              {"what": "agent", "title": "Check callers of RetryPolicy", "status": "working"}
+            ]
+          },
+          {
+            "key": "a3",
+            "label": "migrate billing to the new queue",
+            "harness": "claude",
+            "status": "working",
+            "waiting_on_work": true,
+            "dir": "/home/dev/code/billing",
+            "rex_session": "s1",
+            "rex_window": "w3",
+            "rex_block": "b3",
+            "state_since": 1789599700,
+            "began": 1789590000,
+            "launched": true,
+            "open_work": [
+              {"what": "agent", "title": "Move the invoice jobs", "status": "working"},
+              {"what": "agent", "title": "Move the refund jobs", "status": "working"},
+              {"what": "agent", "title": "Move the payout jobs", "status": "working"},
+              {"what": "shell", "title": "Run the queue integration suite", "status": "working"}
+            ]
+          },
+          {
+            "key": "a4",
+            "label": "review the session store",
+            "harness": "claude",
+            "status": "working",
+            "waiting_on_work": true,
+            "dir": "/home/dev/code/app",
+            "rex_session": "s1",
+            "rex_window": "w4",
+            "rex_block": "b4",
+            "state_since": 1789599800,
+            "began": 1789596000,
+            "launched": true,
+            "open_work": [
+              {"what": "shell", "title": "Run the full spec suite", "status": "working"}
+            ]
+          },
+          {
+            "key": "a5",
+            "label": "deploy preview",
+            "harness": "codex",
+            "status": "working",
+            "waiting_on_work": true,
+            "detail": "Waiting on 2 background shells",
+            "dir": "/home/dev/code/site",
+            "rex_session": "s1",
+            "rex_window": "w5",
+            "rex_block": "b5",
+            "state_since": 1789599400,
+            "began": 1789598500,
+            "launched": true
+          },
+          {
+            "key": "a6",
+            "label": "index the monorepo",
+            "harness": "claude",
+            "status": "working",
+            "detail": "Indexed 12,400 of 30,000 files",
+            "dir": "/home/dev/code/monorepo",
+            "rex_session": "s1",
+            "rex_window": "w6",
+            "rex_block": "b6",
+            "state_since": 1789599000,
+            "began": 1789598800,
+            "launched": true
+          }
+        ]
+      }
+    ]
+  }
+}

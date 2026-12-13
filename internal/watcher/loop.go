@@ -5,7 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -14,6 +16,7 @@ import (
 	"github.com/fsnotify/fsnotify"
 
 	"github.com/jordanbyron/agent-inbox/internal/config"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/reap"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
@@ -71,6 +74,9 @@ type watcher struct {
 	releases Releases
 	latest   string
 
+	asker harness.Asker
+	usage map[string][]harness.Window
+
 	// ghMissing is whether the last job to run gh couldn't find it.
 	ghMissing bool
 
@@ -103,6 +109,7 @@ func newWatcher(opts Options, store *state.Store) (*watcher, error) {
 		statuses:   map[string]triage.Status{},
 		unclosable: map[string]bool{},
 		releases:   opts.Releases,
+		asker:      opts.Asker,
 		reopener:   opts.Reopener,
 
 		reopenFailed: map[string]time.Time{},
@@ -124,6 +131,10 @@ func (w *watcher) run(ctx context.Context) error {
 	latest := make(chan string)
 	if w.releases != nil {
 		wg.Go(func() { w.watchReleases(ctx, latest) })
+	}
+	usage := make(chan map[string][]harness.Window)
+	if w.asker != nil {
+		wg.Go(func() { w.watchUsage(ctx, usage) })
 	}
 
 	events, ended := w.rex.Events(ctx)
@@ -186,6 +197,7 @@ func (w *watcher) run(ctx context.Context) error {
 			}
 			w.onTick(now)
 		case w.latest = <-latest:
+		case w.usage = <-usage:
 		case found := <-findings:
 			if found.hasStatus {
 				w.world.setInferred(found.key, found.status)
@@ -522,6 +534,7 @@ func (w *watcher) logHeld(toClose []closing, unheard []rex.App) {
 func (w *watcher) publish(now time.Time) {
 	snap := snapshot.New(w.version, rows(w.agents, w.st, now, w.cfg.FoldWorking), snapshot.Sort(w.cfg.Sort))
 	snap.Latest = w.latest
+	snap.Usage = w.usage
 	snap.GHMissing = w.ghMissing
 	body, err := json.Marshal(snap)
 	if err != nil {
@@ -613,4 +626,51 @@ func (w *watcher) askRelease(ctx context.Context) (string, bool) {
 		return "", false
 	}
 	return tag, true
+}
+
+// watchUsage asks the harnesses for their usage now and every usageEvery
+// after, until ctx ends. A harness that fails to answer keeps what it last
+// said for up to usageKeptFor, and its error is logged when it changes.
+func (w *watcher) watchUsage(ctx context.Context, out chan<- map[string][]harness.Window) {
+	ticker := w.clock.NewTicker(tickEvery)
+	defer ticker.Stop()
+	var asked time.Time
+	usage := map[string][]harness.Window{}
+	answeredAt := map[string]time.Time{}
+	lastErr := ""
+	for {
+		if now := w.clock.Now(); asked.IsZero() || now.Sub(asked) >= usageEvery {
+			asked = now
+			askCtx, cancel := context.WithTimeout(ctx, findTimeout)
+			answered, err := w.cfg.Harnesses.AskUsage(askCtx, w.asker)
+			cancel()
+			if ctx.Err() != nil {
+				return
+			}
+			if msg := fmt.Sprint(err); err != nil && msg != lastErr {
+				w.log.Warn("asking the harnesses for their usage", "err", err)
+			}
+			lastErr = fmt.Sprint(err)
+			usage = maps.Clone(usage)
+			for name, windows := range answered {
+				usage[name], answeredAt[name] = windows, now
+			}
+			for name, at := range answeredAt {
+				if now.Sub(at) > usageKeptFor {
+					delete(usage, name)
+					delete(answeredAt, name)
+				}
+			}
+			select {
+			case out <- usage:
+			case <-ctx.Done():
+				return
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C():
+		}
+	}
 }

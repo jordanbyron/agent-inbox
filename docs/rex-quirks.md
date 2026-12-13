@@ -39,6 +39,10 @@ date to anything new.
   found`, with no code, and also exits 3.
 - `rex capture --unwrap` joins soft-wrapped lines, so a long link comes back
   on one line.
+- `rex capture --format=html` closes an OSC 8 link's `</a>` inside the first
+  span of the next line, so a browser underlines that line's leading spaces
+  too. Moving each `</a>` back before the `</div>` ahead of it fixes the
+  picture. Seen 2026-12-04 with the CLI at 0.1.0-preview.25.
 
 ## What each harness reports
 
@@ -53,12 +57,28 @@ All three report OSC 7501 with no hook or setting.
 | Startup trust prompt | not seen | no record at all, on "Hooks need review" | `blocked`, `kind: permission`, `msg: "Trust this folder?"` |
 | Failed turn | not seen | `error` | not seen |
 | Sub-agent | a child record: `id` is the sub-agent's id, `title` its description, `state: working` | not seen | not seen |
+| Background shell | a child record like a sub-agent's, with the shell's description as `title` | not seen | not seen |
 
 - A Codex stopped on its hooks prompt has no status record, so it reads as
   `starting` until someone answers.
 - Claude Code's status passes through a pty relay unchanged: a session
   attached with `claude-inbox attach` reports the same records, with the
   relay's process as `owner`.
+- Claude Code's child records carry nothing that says whether one is a
+  sub-agent or a background shell (`run_in_background`), only the id's
+  shape: a sub-agent's is `a` and 16 hex digits (`a1b2389aa90b5323d`), a
+  shell's `b` and 8 characters (`b0fd2i0fk`), the same id Claude Code shows
+  for the background task. A shell a sub-agent starts lands on the parent's
+  block too. One block had two sub-agents and three shells open at once.
+  Seen 2026-12-05 with Claude Code 2.1.337 and the CLI at 0.1.0-preview.25
+  (API revision 24).
+- When a background shell ends, Claude Code clears its record
+  (`program_status_removed`, reason `clear`); it never reports `done` or
+  `idle` for it. A sub-agent's record goes the same way the moment its
+  turn ends. One that ended its turn to wait on its own background shell
+  was cleared, and was reported `working` again a second later when the
+  shell's end woke it. So a finished child is never left behind, and a
+  child record from Claude Code is always open work.
 - Claude Code draws on the alternate screen (`modes` returns `"screen":
   "alternate"`), so `rex capture` gives the visible screen and little else.
 
@@ -390,6 +410,13 @@ in a throwaway session.
   made with `rex new` for a test, a new layer's block stays 80 by 24 whatever
   its bounds, and `session.resize_layer` changes the bounds without changing
   the block; `com.superlogical.terminal.resize` sets it by hand.
+- On 2026-12-12 `size` also answered with the block's `owner` client and
+  a `desired` list of each client's `columns` and `rows`; `columns` was the
+  owner's. A block the iPhone app owns is then sized to the phone, so
+  dividing it by its share of the tab measures the phone's view, not the
+  desktop's. Parking the inbox from such a pane (seen as the 50% cap, not
+  read off the API) is why `ParkedFraction` ignores tabs under 100
+  columns.
 - `session.resize_layer` takes the new bounds at once and answers with
   nothing to read. The bounds must fit inside the window.
 - Not checked: how Rex.app rounds fractions to cells, and whether it draws a
@@ -451,6 +478,34 @@ Observed on 2026-12-10 with `cursor-agent` 2026.12.10-878bda3.
 - Tool permission prompts are not recorded on disk: `tool_use` is written
   before approval and no `tool_result` line is logged, so a pending approval
   looks the same on disk as a running tool.
+
+## Subscription usage
+
+Seen on 2026-12-13 with Claude Code 2.1.346, Codex 0.165.0 and agy 1.5.14.
+Each harness answers without starting a turn or spending quota.
+
+- Claude Code answers the SDK's `get_usage` control request on
+  `claude -p --input-format stream-json --output-format stream-json --verbose`,
+  in about 0.7 s, and answers even when stdin closes right after the request.
+  Its `rate_limits.limits` list has a `session` and a `weekly` group, plus a
+  weekly window per model where the plan has one (`scope.model.display_name`
+  "Fable"). `--bare` can't be used: it never reads the OAuth login, so there is
+  no subscription to report. `--setting-sources project` loads no user
+  settings or hooks, but does load the working directory's `.claude/`
+  settings and their hooks, with no trust prompt in `-p` mode, so it has to
+  run in a new directory of its own, not a shared one like `/tmp`.
+  `--no-session-persistence` leaves no transcript.
+- Codex's `codex app-server` answers `account/rateLimits/read` after
+  `initialize` and `initialized`, but quits when stdin ends without replying,
+  so stdin has to stay open until the reply. A free plan has one 30-day
+  window under limit id `codex`.
+- agy prints `/usage` as JSON with `agy -p /usage --output-format json`.
+  1.5.22 adds `agy usage --json`. It meters Gemini models and Claude and GPT
+  models apart, and the group's description lists its models. A bucket no
+  model has drawn on resets at `1970-01-01T00:00:00Z`. Every run writes a log
+  under `log/` and starts a language server (about 2 s); `--log-file
+  /dev/null` keeps the log out.
+- Cursor has no usage command that was found.
 
 ## Not checked yet
 

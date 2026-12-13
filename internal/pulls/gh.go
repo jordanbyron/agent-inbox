@@ -52,7 +52,7 @@ const prFragment = `fragment pr on PullRequest {
   } } } } } }
 }`
 
-// The five pull requests claude-inbox's gh pr list --head --state all --limit 5 got.
+// Matches claude-inbox's gh pr list --head --state all --limit 5.
 const branchArgs = `first: 5, states: [OPEN, MERGED, CLOSED], orderBy: {field: CREATED_AT, direction: DESC}`
 
 // Branch names go in as variables so none needs escaping.
@@ -73,9 +73,8 @@ func numberQuery(numbers []int) string {
 	return repositoryQuery("", fields.String())
 }
 
-// repositoryQuery wraps fields in the query runQuery reads: the viewer's
-// login, and fields of the repository $owner/$name. vars declares any
-// further variables the fields use.
+// repositoryQuery wraps fields in the query runQuery reads. vars declares any
+// variables the fields add.
 func repositoryQuery(vars, fields string) string {
 	return fmt.Sprintf("query($owner: String!, $name: String!%s) {\n  viewer { login }\n  repository(owner: $owner, name: $name) {\n%s  }\n}\n%s",
 		vars, fields, prFragment)
@@ -109,8 +108,8 @@ type actorNode struct {
 	Login    string `json:"login"`
 }
 
-// ignored reports whether activity from a should not wake an until-pr snooze:
-// GitHub bots and the viewer's own account (which agents also post as via gh).
+// ignored reports whether activity from a should not wake an until-pr snooze.
+// GitHub bots don't, and neither does the viewer, whom agents post as via gh.
 func (a *actorNode) ignored(viewer string) bool {
 	if a == nil {
 		return false
@@ -290,9 +289,8 @@ var failedChecks = map[string]bool{
 	"CANCELLED": true, "ACTION_REQUIRED": true, "STARTUP_FAILURE": true, //nolint:misspell // GitHub's spelling of the enum
 }
 
-// The rollup keeps every run of a check on the head commit, so a run a newer
-// one canceled or replaced still shows its verdict there; only the latest
-// run of each check counts.
+// The rollup keeps every run of a check on the head commit, even runs a newer
+// one canceled or replaced. Only the latest run of each check counts.
 func healthAndPending(n prNode) (triage.Health, bool) {
 	latest := map[[2]string]checkNode{}
 	for _, c := range n.checks() {
@@ -321,8 +319,7 @@ func healthAndPending(n prNode) (triage.Health, bool) {
 
 // isReady reports whether an open non-draft pull request has passed checks and
 // branch protection. On repositories without required reviews GitHub leaves
-// reviewDecision empty and reports mergeStateStatus CLEAN (or HAS_HOOKS); when
-// mergeStateStatus is absent it falls back to reviewDecision APPROVED.
+// reviewDecision empty, so mergeStateStatus decides.
 func isReady(n prNode, h triage.Health, pending bool) bool {
 	if n.IsDraft || h != triage.HealthClean || pending {
 		return false

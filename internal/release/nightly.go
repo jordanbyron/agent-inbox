@@ -5,6 +5,8 @@ import (
 	"io"
 	"strings"
 	"time"
+
+	"github.com/jordanbyron/agent-inbox/internal/upgrade"
 )
 
 // NightlyLabel marks the open pull requests the nightly channel builds.
@@ -13,7 +15,7 @@ const NightlyLabel = "nightly"
 // SignoffContext is the commit status bin/ci sets on a pushed head it passed.
 const SignoffContext = "signoff"
 
-// NightlyBranch is rebuilt from main and the labeled pull requests on every run, and force-pushed.
+// NightlyBranch is main plus the labeled pull requests, rebuilt each run and force-pushed when its tree changes.
 const NightlyBranch = "next"
 
 // Candidate is an open pull request labeled for nightly.
@@ -148,7 +150,7 @@ func Nightly(env NightlyEnv, out io.Writer, dryRun bool) error {
 	if err != nil {
 		return err
 	}
-	version := NightlyVersion(tag, env.Now(), commit)
+	version := upgrade.NightlyVersion(tag, env.Now(), commit)
 	return publishNightly(env, out, b, nightlyNotes(b, base, tag), commit, version, dryRun)
 }
 
@@ -219,8 +221,7 @@ func mergeAll(ws Workspace, base string, candidates []Candidate, checkEach Check
 	return b, nil
 }
 
-// blame runs when main with every candidate fails the checks: it checks main alone,
-// then adds the candidates back one at a time, leaving out each that fails.
+// blame adds the candidates to main one at a time and leaves out each that fails the checks.
 func blame(env NightlyEnv, base string, candidates []Candidate) (build, error) {
 	if err := env.Workspace.Reset(base); err != nil {
 		return build{}, err

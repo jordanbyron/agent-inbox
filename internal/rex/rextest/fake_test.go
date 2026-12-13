@@ -90,10 +90,8 @@ func TestFakeEvents(t *testing.T) {
 	require.NoError(t, fake.ExitBlock(session, block))
 
 	require.Equal(t, rex.Event{Type: rex.EventStatusChanged, SessionID: session, BlockID: block, Record: blocked}, next(t, events))
-	require.Equal(t, rex.Event{Type: rex.EventActiveWindowChanged, SessionID: session, WindowID: other}, next(t, events))
 	require.Equal(t, rex.EventViewChanged, next(t, events).Type)
 	require.Equal(t, rex.Event{Type: rex.EventStatusRemoved, SessionID: session, BlockID: block, RecordIDs: []string{""}}, next(t, events))
-	require.Equal(t, rex.Event{Type: rex.EventProgramExited, SessionID: session, BlockID: block}, next(t, events))
 	require.Equal(t, rex.Event{Type: rex.EventBlockClosed, SessionID: session, BlockID: block}, next(t, events))
 	require.Equal(t, rex.Event{Type: rex.EventWindowClosed, SessionID: session, WindowID: window}, next(t, events))
 

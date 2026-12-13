@@ -12,16 +12,18 @@
  ● ✗ nightly import                            1h 
  ● ? sync the team calendar                    2h 
                                                   
- ▎ ACTIVE ──────────────────────────────────── 6  
-   · claude                                       
-   ⠋ Explain why the flaky spec in spec/poller_s… 
-   ◌ deploy preview                               
- ● ✓ 🚀 launch checklist for the mobile …  #230 ≠ 
+ ▎ MERGED OR CLOSED ────────────────────────── 1  
    ✓ bump dependencies                       #940 
+ ▎ PR TO FIX ───────────────────────────────── 1  
+ ● ✓ 🚀 launch checklist for the mobile …  #230 ≠ 
+ ▎ IN REVIEW ───────────────────────────────── 1  
    ■ triage github issues                      PR 
                                                   
- ▎ WORKING ─────────────────────────────────── 1  
- ▶ ⠋ index the monorepo                           
+ ▎ WORKING ─────────────────────────────────── 4  
+ ▶ · claude                                       
+   ⠋ Explain why the flaky spec in spec/poller_s… 
+   ◌ deploy preview                               
+   ⠋ index the monorepo                           
                                                   
  ▎ SNOOZED ─────────────────────────────────── 2  
    z review the API feedback                  #55 
@@ -31,8 +33,6 @@
    ◦ update the README                       #950 
    ◦ spike: websocket client                   #3 
    ◦ flaky deploy script                          
-                                                  
-                                                  
                                                   
                                                   
                                                   

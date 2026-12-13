@@ -1,0 +1,650 @@
+{
+  "written_at": 1789600000,
+  "body": {
+    "version": "v0.1.0-fixture",
+    "sections": [
+      {
+        "name": "pinned",
+        "rows": [
+          {
+            "key": "k01",
+            "label": "release 4.2 checklist",
+            "harness": "claude",
+            "status": "done",
+            "detail": "Checklist is in docs/release-4.2.md",
+            "dir": "/home/dev/code/shop-web/.claude/worktrees/release-4.2-checklist",
+            "repo": "/home/dev/code/shop-web",
+            "rex_session": "s1",
+            "rex_window": "w1",
+            "rex_block": "b1",
+            "read": true,
+            "pinned_at": 1789592800,
+            "can_snooze_pr": true,
+            "state_since": 1789598500,
+            "began": 1789589200,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/shop-web/pull/1190",
+                "number": 1190,
+                "title": "Release 4.2",
+                "state": "OPEN",
+                "health": "CLEAN",
+                "ready": true,
+                "source": "branch"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "needs_you",
+        "rows": [
+          {
+            "key": "k02",
+            "label": "fix the login redirect",
+            "harness": "claude",
+            "status": "blocked",
+            "kind": "permission",
+            "detail": "approve Bash: npm run e2e -- --grep login",
+            "dir": "/home/dev/code/shop-web/.claude/worktrees/fix-the-login-redirect",
+            "repo": "/home/dev/code/shop-web",
+            "rex_session": "s1",
+            "rex_window": "w2",
+            "rex_block": "b2",
+            "unread": true,
+            "state_since": 1789599960,
+            "began": 1789598800,
+            "launched": true
+          },
+          {
+            "key": "k03",
+            "label": "move payouts to the new ledger",
+            "harness": "claude",
+            "status": "done",
+            "detail": "Opened #420, waiting on CI",
+            "dir": "/home/dev/code/payments-api/.claude/worktrees/move-payouts-to-the-new-",
+            "repo": "/home/dev/code/payments-api",
+            "rex_session": "s1",
+            "rex_window": "w3",
+            "rex_block": "b3",
+            "unread": true,
+            "can_snooze_pr": true,
+            "state_since": 1789599280,
+            "began": 1789585600,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/payments-api/pull/420",
+                "number": 420,
+                "title": "Payouts on the new ledger",
+                "state": "OPEN",
+                "health": "FAILING",
+                "source": "branch"
+              }
+            ]
+          },
+          {
+            "key": "k04",
+            "label": "nightly export",
+            "harness": "agy",
+            "status": "error",
+            "detail": "exit status 1: warehouse timed out",
+            "dir": "/home/dev/code/data-pipeline/.claude/worktrees/nightly-export",
+            "repo": "/home/dev/code/data-pipeline",
+            "rex_session": "s1",
+            "rex_window": "w4",
+            "rex_block": "b4",
+            "unread": true,
+            "state_since": 1789597000,
+            "began": 1789592800,
+            "launched": true
+          }
+        ]
+      },
+      {
+        "name": "active",
+        "rows": [
+          {
+            "key": "k11",
+            "label": "rotate staging secrets",
+            "harness": "claude",
+            "status": "blocked",
+            "kind": "permission",
+            "detail": "approve Bash: vault kv put staging/stripe",
+            "dir": "/home/dev/code/infra/.claude/worktrees/rotate-staging-secrets",
+            "repo": "/home/dev/code/infra",
+            "rex_session": "s1",
+            "rex_window": "w11",
+            "rex_block": "b11",
+            "read": true,
+            "state_since": 1789599520,
+            "began": 1789596400,
+            "launched": true
+          },
+          {
+            "key": "k21",
+            "label": "backfill order totals",
+            "harness": "claude",
+            "status": "working",
+            "detail": "Waiting on 1 background shell",
+            "dir": "/home/dev/code/data-pipeline/.claude/worktrees/backfill-order-totals",
+            "repo": "/home/dev/code/data-pipeline",
+            "rex_session": "s1",
+            "rex_window": "w21",
+            "rex_block": "b21",
+            "waiting_on_work": true,
+            "state_since": 1789599160,
+            "began": 1789596400,
+            "launched": true
+          },
+          {
+            "key": "k09",
+            "label": "fix the flaky checkout spec",
+            "harness": "claude",
+            "status": "done",
+            "detail": "Waits on the stub now, 50 green runs",
+            "dir": "/home/dev/code/shop-web/.claude/worktrees/fix-the-flaky-checkout-s",
+            "repo": "/home/dev/code/shop-web",
+            "rex_session": "s1",
+            "rex_window": "w9",
+            "rex_block": "b9",
+            "unread": true,
+            "can_snooze_pr": true,
+            "state_since": 1789598920,
+            "began": 1789592800,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/shop-web/pull/1203",
+                "number": 1203,
+                "title": "Stabilise checkout spec",
+                "state": "OPEN",
+                "health": "CLEAN",
+                "ready": true,
+                "source": "branch"
+              }
+            ]
+          },
+          {
+            "key": "k17",
+            "label": "write the Q1 migration plan",
+            "harness": "claude",
+            "status": "done",
+            "detail": "Plan in docs/q1-migration.md",
+            "dir": "/home/dev/code/docs-site/.claude/worktrees/write-the-Q1-migration-p",
+            "repo": "/home/dev/code/docs-site",
+            "rex_session": "s1",
+            "rex_window": "w17",
+            "rex_block": "b17",
+            "unread": true,
+            "state_since": 1789597300,
+            "began": 1789592800,
+            "launched": true
+          },
+          {
+            "key": "k16",
+            "label": "why is p95 slow on /orders",
+            "harness": "claude",
+            "status": "idle",
+            "detail": "N+1 on line items, fix sketched in notes.md",
+            "dir": "/home/dev/code/payments-api",
+            "rex_session": "s1",
+            "rex_window": "w16",
+            "rex_block": "b16",
+            "read": true,
+            "state_since": 1789592800,
+            "began": 1789589200,
+            "launched": true
+          },
+          {
+            "key": "k10",
+            "label": "bump the aws provider",
+            "harness": "claude",
+            "status": "done",
+            "detail": "Plan shows no changes",
+            "dir": "/home/dev/code/infra/.claude/worktrees/bump-the-aws-provider",
+            "repo": "/home/dev/code/infra",
+            "rex_session": "s1",
+            "rex_window": "w10",
+            "rex_block": "b10",
+            "read": true,
+            "can_snooze_pr": true,
+            "state_since": 1789592800,
+            "began": 1789582000,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/infra/pull/77",
+                "number": 77,
+                "title": "aws provider 6.x",
+                "state": "OPEN",
+                "health": "CLEAN",
+                "ready": true,
+                "source": "branch"
+              }
+            ]
+          },
+          {
+            "key": "k18",
+            "label": "why the nightly export is empty",
+            "harness": "codex",
+            "status": "done",
+            "detail": "Upstream table renamed on Tuesday",
+            "dir": "/home/dev/code/data-pipeline",
+            "rex_session": "s1",
+            "rex_window": "w18",
+            "rex_block": "b18",
+            "read": true,
+            "state_since": 1789585600,
+            "began": 1789582000,
+            "launched": true
+          },
+          {
+            "key": "k05",
+            "label": "split the invoice service",
+            "harness": "claude",
+            "status": "done",
+            "detail": "Invoices now live in their own package",
+            "dir": "/home/dev/code/payments-api/.claude/worktrees/split-the-invoice-servic",
+            "repo": "/home/dev/code/payments-api",
+            "rex_session": "s1",
+            "rex_window": "w5",
+            "rex_block": "b5",
+            "read": true,
+            "can_snooze_pr": true,
+            "state_since": 1789598200,
+            "began": 1789578400,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/payments-api/pull/415",
+                "number": 415,
+                "title": "Split invoices out",
+                "state": "OPEN",
+                "health": "CLEAN",
+                "ready": true,
+                "source": "branch"
+              }
+            ]
+          },
+          {
+            "key": "k06",
+            "label": "review: invoice split",
+            "harness": "claude",
+            "status": "done",
+            "detail": "No blocking findings, two nits",
+            "dir": "/home/dev/code/payments-api/.claude/worktrees/review",
+            "repo": "/home/dev/code/payments-api",
+            "rex_session": "s1",
+            "rex_window": "w6",
+            "rex_block": "b6",
+            "read": true,
+            "parent": "k05",
+            "state_since": 1789597900,
+            "began": 1789597000,
+            "launched": true
+          },
+          {
+            "key": "k14",
+            "label": "offline cart sync",
+            "harness": "claude",
+            "status": "done",
+            "detail": "Draft up, conflict rules in the PR body",
+            "dir": "/home/dev/code/mobile-app/.claude/worktrees/offline-cart-sync",
+            "repo": "/home/dev/code/mobile-app",
+            "rex_session": "s1",
+            "rex_window": "w14",
+            "rex_block": "b14",
+            "unread": true,
+            "can_snooze_pr": true,
+            "state_since": 1789596400,
+            "began": 1789574800,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/mobile-app/pull/229",
+                "number": 229,
+                "title": "Offline cart",
+                "state": "DRAFT",
+                "health": "CLEAN",
+                "source": "branch"
+              }
+            ]
+          },
+          {
+            "key": "k19",
+            "label": "add webhook retries",
+            "harness": "claude",
+            "status": "done",
+            "detail": "Opened #418",
+            "dir": "/home/dev/code/payments-api/.claude/worktrees/add-webhook-retries",
+            "repo": "/home/dev/code/payments-api",
+            "rex_session": "s1",
+            "rex_window": "w19",
+            "rex_block": "b19",
+            "read": true,
+            "can_snooze_pr": true,
+            "state_since": 1789596400,
+            "began": 1789571200,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/payments-api/pull/418",
+                "number": 418,
+                "title": "Webhook retries",
+                "state": "OPEN",
+                "health": "CLEAN",
+                "source": "branch"
+              }
+            ]
+          },
+          {
+            "key": "k07",
+            "label": "add rate limit headers",
+            "harness": "claude",
+            "status": "done",
+            "detail": "Merged, nothing left",
+            "dir": "/home/dev/code/payments-api/.claude/worktrees/add-rate-limit-headers",
+            "repo": "/home/dev/code/payments-api",
+            "rex_session": "s1",
+            "rex_window": "w7",
+            "rex_block": "b7",
+            "read": true,
+            "state_since": 1789589200,
+            "began": 1789567600,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/payments-api/pull/412",
+                "number": 412,
+                "title": "Rate limit headers",
+                "state": "MERGED",
+                "resolved_at": 1789597600,
+                "source": "branch"
+              }
+            ]
+          },
+          {
+            "key": "k08",
+            "label": "drop the legacy coupon table",
+            "harness": "claude",
+            "status": "idle",
+            "detail": "Closed: we keep the table",
+            "dir": "/home/dev/code/shop-web/.claude/worktrees/drop-the-legacy-coupon-t",
+            "repo": "/home/dev/code/shop-web",
+            "rex_session": "s1",
+            "rex_window": "w8",
+            "rex_block": "b8",
+            "read": true,
+            "state_since": 1789582000,
+            "began": 1789513600,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/shop-web/pull/1188",
+                "number": 1188,
+                "title": "Drop coupons_v1",
+                "state": "CLOSED",
+                "resolved_at": 1789592800,
+                "source": "branch"
+              }
+            ]
+          },
+          {
+            "key": "k12",
+            "label": "dark mode for settings",
+            "harness": "claude",
+            "status": "done",
+            "detail": "Pushed the first round of fixes",
+            "dir": "/home/dev/code/shop-web/.claude/worktrees/dark-mode-for-settings",
+            "repo": "/home/dev/code/shop-web",
+            "rex_session": "s1",
+            "rex_window": "w12",
+            "rex_block": "b12",
+            "read": true,
+            "can_snooze_pr": true,
+            "state_since": 1789589200,
+            "began": 1789513600,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/shop-web/pull/1198",
+                "number": 1198,
+                "title": "Dark mode: settings",
+                "state": "OPEN",
+                "health": "CHANGES_REQUESTED",
+                "source": "branch"
+              }
+            ]
+          },
+          {
+            "key": "k13",
+            "label": "upgrade react native",
+            "harness": "codex",
+            "status": "idle",
+            "detail": "Builds on iOS, Android left",
+            "dir": "/home/dev/code/mobile-app/.claude/worktrees/upgrade-react-native",
+            "repo": "/home/dev/code/mobile-app",
+            "rex_session": "s1",
+            "rex_window": "w13",
+            "rex_block": "b13",
+            "read": true,
+            "can_snooze_pr": true,
+            "state_since": 1789578400,
+            "began": 1789427200,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/mobile-app/pull/233",
+                "number": 233,
+                "title": "React Native 0.80",
+                "state": "OPEN",
+                "health": "CONFLICTING",
+                "source": "branch"
+              }
+            ]
+          },
+          {
+            "key": "k15",
+            "label": "search page rewrite",
+            "harness": "claude",
+            "status": "idle",
+            "detail": "Draft, needs the facet API",
+            "dir": "/home/dev/code/shop-web/.claude/worktrees/search-page-rewrite",
+            "repo": "/home/dev/code/shop-web",
+            "rex_session": "s1",
+            "rex_window": "w15",
+            "rex_block": "b15",
+            "read": true,
+            "can_snooze_pr": true,
+            "state_since": 1789528000,
+            "began": 1789427200,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/shop-web/pull/1210",
+                "number": 1210,
+                "title": "Search page v2",
+                "state": "DRAFT",
+                "health": "CLEAN",
+                "source": "branch"
+              }
+            ]
+          },
+          {
+            "key": "k20",
+            "label": "new onboarding copy",
+            "harness": "claude",
+            "status": "idle",
+            "detail": "Opened #96 for the team",
+            "dir": "/home/dev/code/docs-site/.claude/worktrees/new-onboarding-copy",
+            "repo": "/home/dev/code/docs-site",
+            "rex_session": "s1",
+            "rex_window": "w20",
+            "rex_block": "b20",
+            "read": true,
+            "can_snooze_pr": true,
+            "state_since": 1789506400,
+            "began": 1789427200,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/docs-site/pull/96",
+                "number": 96,
+                "title": "Onboarding copy",
+                "state": "OPEN",
+                "health": "CLEAN",
+                "source": "branch"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "working",
+        "rows": [
+          {
+            "key": "k23",
+            "label": "generate the API reference",
+            "harness": "codex",
+            "status": "working",
+            "detail": "Running make docs",
+            "dir": "/home/dev/code/docs-site/.claude/worktrees/generate-the-API-referen",
+            "repo": "/home/dev/code/docs-site",
+            "rex_session": "s1",
+            "rex_window": "w23",
+            "rex_block": "b23",
+            "state_since": 1789599460,
+            "began": 1789598500,
+            "launched": true
+          },
+          {
+            "key": "k22",
+            "label": "passkeys for sign in",
+            "harness": "claude",
+            "status": "working",
+            "detail": "Editing app/auth/passkeys.ts",
+            "dir": "/home/dev/code/shop-web/.claude/worktrees/passkeys-for-sign-in",
+            "repo": "/home/dev/code/shop-web",
+            "rex_session": "s1",
+            "rex_window": "w22",
+            "rex_block": "b22",
+            "state_since": 1789599820,
+            "began": 1789597600,
+            "launched": true
+          }
+        ]
+      },
+      {
+        "name": "snoozed",
+        "rows": [
+          {
+            "key": "k24",
+            "label": "vendor contract diff",
+            "harness": "claude",
+            "status": "done",
+            "dir": "/home/dev/code/docs-site/.claude/worktrees/vendor-contract-diff",
+            "repo": "/home/dev/code/docs-site",
+            "rex_session": "s1",
+            "rex_window": "w24",
+            "rex_block": "b24",
+            "snooze": {
+              "kind": "until_woken"
+            },
+            "read": true,
+            "state_since": 1789582000,
+            "began": 1789513600,
+            "launched": true
+          },
+          {
+            "key": "k25",
+            "label": "wait on the design review",
+            "harness": "claude",
+            "status": "idle",
+            "dir": "/home/dev/code/shop-web/.claude/worktrees/wait-on-the-design-revie",
+            "repo": "/home/dev/code/shop-web",
+            "rex_session": "s1",
+            "rex_window": "w25",
+            "rex_block": "b25",
+            "snooze": {
+              "kind": "until_pr"
+            },
+            "read": true,
+            "state_since": 1789513600,
+            "began": 1789340800,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/shop-web/pull/1199",
+                "number": 1199,
+                "title": "Checkout redesign",
+                "state": "OPEN",
+                "health": "CLEAN",
+                "source": "branch"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "settled",
+        "rows": [
+          {
+            "key": "k26",
+            "label": "cache the product feed",
+            "harness": "claude",
+            "status": "done",
+            "dir": "/home/dev/code/shop-web/.claude/worktrees/cache-the-product-feed",
+            "repo": "/home/dev/code/shop-web",
+            "state_since": 1789589200,
+            "began": 1789582000,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/shop-web/pull/1201",
+                "number": 1201,
+                "title": "",
+                "state": "MERGED",
+                "resolved_at": 1789589200,
+                "source": "branch"
+              }
+            ]
+          },
+          {
+            "key": "k27",
+            "label": "terraform state cleanup",
+            "harness": "claude",
+            "status": "done",
+            "dir": "/home/dev/code/infra/.claude/worktrees/terraform-state-cleanup",
+            "repo": "/home/dev/code/infra",
+            "state_since": 1789513600,
+            "began": 1789506400,
+            "launched": true,
+            "pull_requests": [
+              {
+                "url": "https://github.com/acme/infra/pull/75",
+                "number": 75,
+                "title": "",
+                "state": "MERGED",
+                "resolved_at": 1789513600,
+                "source": "branch"
+              }
+            ]
+          },
+          {
+            "key": "k28",
+            "label": "spike: graphql gateway",
+            "harness": "claude",
+            "status": "done",
+            "dir": "/home/dev/code/payments-api/.claude/worktrees/spike",
+            "repo": "/home/dev/code/payments-api",
+            "state_since": 1789340800,
+            "began": 1789333600,
+            "launched": true
+          }
+        ]
+      }
+    ]
+  }
+}

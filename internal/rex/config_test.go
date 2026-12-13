@@ -18,8 +18,7 @@ func TestCheckConfig(t *testing.T) {
 		config, err := client.CheckConfig(t.Context(), "/tmp/candidate.lua")
 		require.NoError(t, err)
 		require.Equal(t, rex.Config{
-			Path:   "/Users/me/.config/rex/init.lua",
-			Exists: true,
+			Path: "/Users/me/.config/rex/init.lua",
 			Errors: []string{
 				"init.lua:3: attempt to call a non-function object",
 				"/Users/me/.config/rex/init.lua at EOF:   syntax error",

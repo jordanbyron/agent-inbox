@@ -56,23 +56,8 @@ func (c *Client) Sessions(ctx context.Context) ([]Session, error) {
 
 // View returns a session's windows and their blocks.
 func (c *Client) View(ctx context.Context, sessionID string) (View, error) {
-	var out struct {
-		SessionID string `json:"session_id"`
-		Revision  int    `json:"revision"`
-		Windows   []struct {
-			ID             string `json:"window_id"`
-			Label          string `json:"label"`
-			FocusedBlockID string `json:"focused_block_id"`
-			Layers         []struct {
-				State  string `json:"state"`
-				Blocks []struct {
-					ID    string `json:"block_id"`
-					Label string `json:"label"`
-				} `json:"blocks"`
-			} `json:"layers"`
-		} `json:"windows"`
-	}
-	if err := c.call(ctx, sessionID, "session.view", nil, &out); err != nil {
+	out, err := c.sessionView(ctx, sessionID)
+	if err != nil {
 		return View{}, err
 	}
 	view := View{
@@ -112,6 +97,38 @@ func (c *Client) View(ctx context.Context, sessionID string) (View, error) {
 		view.Detached = append(view.Detached, Block{ID: b.ID, Label: b.Label})
 	}
 	return view, nil
+}
+
+// viewReply is the wire shape of Rex's session.view reply.
+type viewReply struct {
+	SessionID string `json:"session_id"`
+	Revision  int    `json:"revision"`
+	Windows   []struct {
+		ID             string `json:"window_id"`
+		Label          string `json:"label"`
+		FocusedBlockID string `json:"focused_block_id"`
+		Layers         []struct {
+			ID     string     `json:"layer_id"`
+			Kind   string     `json:"kind"`
+			State  string     `json:"state"`
+			Bounds [4]float64 `json:"bounds"`
+			Layout layoutNode `json:"layout"`
+			Blocks []struct {
+				ID    string `json:"block_id"`
+				Label string `json:"label"`
+			} `json:"blocks"`
+		} `json:"layers"`
+	} `json:"windows"`
+}
+
+// sessionView fetches the one session.view reply that View, FloatingLayer and
+// TabColumns each read their part of.
+func (c *Client) sessionView(ctx context.Context, sessionID string) (viewReply, error) {
+	var out viewReply
+	if err := c.call(ctx, sessionID, "session.view", nil, &out); err != nil {
+		return viewReply{}, err
+	}
+	return out, nil
 }
 
 // Status returns the program status records a block holds, root first.

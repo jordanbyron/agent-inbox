@@ -41,11 +41,8 @@ func TestEventsDecodesWhatRexPrints(t *testing.T) {
 		{Type: rex.EventWindowCreated, SessionID: session, WindowID: zshWin},
 		{Type: rex.EventViewChanged, SessionID: session, Revision: 16},
 		{Type: rex.EventClientDisconnected, SessionID: session, ClientID: cliInSession},
-		{Type: rex.EventProgramExited, SessionID: session, BlockID: exited},
 		{Type: rex.EventBlockClosed, SessionID: session, BlockID: exited},
 		{Type: rex.EventWindowClosed, SessionID: session, WindowID: "window:01a20b3b-2baf-7849-886b-a3bc4fdd3945"},
-		{Type: rex.EventSessionLabelChanged, SessionID: session},
-		{Type: rex.EventActiveWindowChanged, SessionID: session, WindowID: "window:01a20b3e-5257-7975-ab27-6e9bf86256f9"},
 		{
 			Type: rex.EventStatusChanged, SessionID: session, BlockID: agent,
 			Record: rex.StatusRecord{
