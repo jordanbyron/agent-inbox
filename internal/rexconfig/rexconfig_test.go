@@ -41,8 +41,7 @@ func (f *fakeRex) CheckConfig(_ context.Context, path string) (rex.Config, error
 		}
 	}
 	config := rex.Config{Path: path}
-	data, err := os.ReadFile(path)
-	config.Exists = err == nil
+	data, _ := os.ReadFile(path)
 	if strings.Contains(string(data), "BROKEN") {
 		config.Errors = []string{filepath.Base(path) + ":1: syntax error"}
 	}
