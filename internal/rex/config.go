@@ -11,8 +11,7 @@ import (
 // Config is what Rex made of a config file.
 type Config struct {
 	// Path is the file, which need not exist.
-	Path   string
-	Exists bool
+	Path string
 	// Errors are what loading it complained about, warnings left out.
 	Errors []string
 }
@@ -56,7 +55,6 @@ func (c *Client) CheckConfig(ctx context.Context, path string) (Config, error) {
 	}
 	var out struct {
 		Path        string       `json:"path"`
-		Exists      bool         `json:"exists"`
 		Diagnostics []diagnostic `json:"diagnostics"`
 	}
 	if err := json.Unmarshal(stdout.Bytes(), &out); err != nil || out.Path == "" {
@@ -65,7 +63,7 @@ func (c *Client) CheckConfig(ctx context.Context, path string) (Config, error) {
 		}
 		return Config{}, fmt.Errorf("decoding the result of rex config check: %w", err)
 	}
-	return Config{Path: out.Path, Exists: out.Exists, Errors: errorsIn(out.Diagnostics)}, nil
+	return Config{Path: out.Path, Errors: errorsIn(out.Diagnostics)}, nil
 }
 
 // ReloadConfig makes the server read its config file again and tells every
