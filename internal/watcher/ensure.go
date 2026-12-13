@@ -30,7 +30,8 @@ type Launch struct {
 }
 
 // EnsureRunning makes sure a live watcher of this version is writing the
-// snapshot, starting one detached from the caller if not.
+// snapshot. If none is, it starts one detached from the caller and waits
+// briefly for its first snapshot.
 func EnsureRunning(ctx context.Context, l Launch) error {
 	store := state.New(l.StateDir)
 	if running(store, l.Version) {
@@ -94,6 +95,7 @@ func start(l Launch) error {
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("starting the watcher: %w", err)
 	}
+	// Nothing waits for it. When it exits is the watcher's own business.
 	if err := cmd.Process.Release(); err != nil {
 		return fmt.Errorf("starting the watcher: %w", err)
 	}
