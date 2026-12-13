@@ -15,7 +15,6 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/list"
 	"github.com/jordanbyron/agent-inbox/internal/luasnippet"
-	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/rexconfig"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/upgrade"
@@ -96,11 +95,11 @@ func newLuaCommand() *cobra.Command {
 }
 
 func newInstaller() (rexconfig.Installer, error) {
-	bin, err := findRexBinary()
+	r, err := findRex()
 	if err != nil {
 		return rexconfig.Installer{}, err
 	}
-	return installerFor(rex.New(bin))
+	return installerFor(r)
 }
 
 // installerFor is the installer of this binary's actions into r's config.

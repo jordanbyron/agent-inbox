@@ -17,20 +17,20 @@ type server struct {
 	dir string
 }
 
-func findRexBinary() (string, error) {
+// findRex is a client for this machine's Rex, found as rex.FindBinary finds it.
+func findRex() (*rex.Client, error) {
 	bin, err := rex.FindBinary(os.Getenv)
 	if err != nil {
-		return "", fmt.Errorf("agent-inbox needs Rex: %w", err)
+		return nil, fmt.Errorf("agent-inbox needs Rex: %w", err)
 	}
-	return bin, nil
+	return rex.New(bin), nil
 }
 
 func findServer(ctx context.Context) (server, error) {
-	bin, err := findRexBinary()
+	client, err := findRex()
 	if err != nil {
 		return server{}, err
 	}
-	client := rex.New(bin)
 	srv, err := client.Server(ctx)
 	if err != nil {
 		return server{}, fmt.Errorf("cannot reach the Rex server: %w", err)
