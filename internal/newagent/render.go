@@ -155,10 +155,12 @@ func (m Model) title(width int) string {
 	return title
 }
 
-// usageLine is the chosen harness's subscription usage, 5h 12% · 7d 41%
-// used, with a window near its limit in a warning color.
+// usageLine is the subscription usage that limits the chosen runner,
+// 5h 12% · 7d 41% · Fable 7d 6% used, with a window near its limit in a
+// warning color.
 func (m Model) usageLine() string {
-	windows := m.usage[m.harness().Name]
+	h := m.harness()
+	windows := harness.UsageFor(m.opts.Usage[h.Name], m.modelID(h), m.opts.Now())
 	if len(windows) == 0 {
 		return ""
 	}
@@ -173,9 +175,19 @@ func (m Model) usageLine() string {
 		default:
 			percent = theme.Dim(percent)
 		}
-		parts[i] = theme.Dim(spanName(w.Span)+" ") + percent
+		parts[i] = theme.Dim(strings.TrimSpace(w.Scope+" "+spanName(w.Span))+" ") + percent
 	}
 	return strings.Join(parts, theme.Dim(" · ")) + theme.Dim(" used")
+}
+
+// modelID is the chosen model as fully as the form knows it, or "" when the
+// harness's default is not known.
+func (m Model) modelID(h harness.Harness) string {
+	model := m.runner.parts[partModel].value()
+	if isDefault(model) {
+		model = m.defaults[h.Name].Model
+	}
+	return cmp.Or(m.opts.ModelIDs[h.Name][model], model)
 }
 
 // spanName names a window by its length, as a harness's own usage screen

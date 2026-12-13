@@ -97,18 +97,10 @@ says what the list's colors mean.
 
 ### Subscription usage
 
-The form's title row shows how much of its subscription the chosen harness
-has used, `5h 12% · 7d 41% used`, from what it last reported. Codex writes
-it in its session logs. Claude Code hands it only to its status line, so
-save it from your status line script for the form to read:
-
-```bash
-input=$(cat)
-limits=$(echo "$input" | jq -c '.rate_limits // empty')
-[ -n "$limits" ] && echo "$limits" > ~/.claude/rate_limits.json.tmp && mv ~/.claude/rate_limits.json.tmp ~/.claude/rate_limits.json
-```
-
-agy and Cursor keep no record of it, so the row stays empty for them.
+The form's title row shows how much of its subscription the chosen runner has
+used, `5h 12% · 7d 41% used`, with a model's own limit after it, such as
+`Fable 7d 6%`. The watcher asks Claude Code, Codex and agy every five
+minutes, so the form opens without waiting on them. Cursor can't be asked.
 
 ## Config
 

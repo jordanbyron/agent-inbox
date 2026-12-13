@@ -43,14 +43,15 @@ func untrustedRoot(s *screen) {
 }
 
 func usage(s *screen) {
-	s.opts.Usage = func(r harness.Harness) []harness.Window {
-		switch r.Name {
-		case "claude":
-			return []harness.Window{{Span: 5 * time.Hour, UsedPercent: 12}, {Span: 7 * 24 * time.Hour, UsedPercent: 92}}
-		case "codex":
-			return []harness.Window{{Span: 30 * 24 * time.Hour, UsedPercent: 6}}
-		}
-		return nil
+	const week = 7 * 24 * time.Hour
+	s.opts.Usage = map[string][]harness.Window{
+		"claude": {
+			{Span: 5 * time.Hour, UsedPercent: 12},
+			{Span: week, UsedPercent: 78},
+			{Span: week, UsedPercent: 92, Scope: "Fable", Models: []string{"Fable"}},
+		},
+		"codex": {{Span: 30 * 24 * time.Hour, UsedPercent: 6}},
+		"agy":   {{Span: 5 * time.Hour, UsedPercent: 7, Scope: "Gemini Models", Models: []string{"Gemini 4 Neon"}}},
 	}
 }
 
@@ -107,7 +108,9 @@ var frames = []struct {
 	{name: "not_a_repo", configure: notInRepo},
 	{name: "usage", configure: usage, drive: func(s *screen) { s.typing("fix it") }},
 	{name: "usage_codex", configure: usage, drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "left", "down") }},
-	{name: "usage_none", configure: usage, drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "left", "down", "down") }},
+	{name: "usage_agy", configure: usage, drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "left", "down", "down") }},
+	{name: "usage_opus", configure: usage, drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "down", "down", "enter") }},
+	{name: "usage_none", configure: usage, drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "left", "up", "enter") }},
 	{name: "runner", drive: func(s *screen) { s.typing("fix it").to("Runner") }},
 	{name: "runner_changed", drive: func(s *screen) {
 		s.typing("fix it").to("Runner").press("enter", "right", "down", "down", "down", "enter", "tab")

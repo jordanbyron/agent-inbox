@@ -104,9 +104,7 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 		Defaults: func(r harness.Harness, dir string) harness.Default {
 			return r.DefaultIn(where(dir), ids[r.Name])
 		},
-		Usage: func(r harness.Harness) []harness.Window {
-			return r.UsageIn(where(""), time.Now())
-		},
+		Usage:           usage(inbox),
 		Harnesses:       preferred(installed, req),
 		Runners:         runners(st, installed),
 		Sessions:        sessions,
@@ -133,6 +131,17 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 		DirUses:    dirUses,
 		RunnerUses: runnerUses(st),
 	}, nil
+}
+
+// usage is what the watcher last heard of each harness's subscription
+// usage. A form without it still works, so a snapshot it can't read is no
+// error.
+func usage(inbox *verbs.Inbox) map[string][]harness.Window {
+	if inbox.Snapshot == nil {
+		return nil
+	}
+	snap, _ := inbox.Snapshot()
+	return snap.Usage
 }
 
 func lastDir(st *state.State) string {

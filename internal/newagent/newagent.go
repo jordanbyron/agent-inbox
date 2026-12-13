@@ -45,9 +45,9 @@ type Options struct {
 	// Defaults tells what a harness starts on in dir when given no model or
 	// effort. Nil tells nothing, and the form says "default model".
 	Defaults func(r harness.Harness, dir string) harness.Default
-	// Usage tells how much of its subscription a harness has used, read once
-	// when the form opens. Nil tells nothing.
-	Usage func(r harness.Harness) []harness.Window
+	// Usage is how much of its subscription each harness has used, by
+	// harness name.
+	Usage map[string][]harness.Window
 	// Sessions are the Rex sessions offered besides a new one.
 	Sessions []Session
 	// CurrentSession is the id of the session the form starts on; with
@@ -186,8 +186,6 @@ type Model struct {
 	// defaults are what each harness starts on in the chosen directory, by
 	// harness name, read again when the directory changes.
 	defaults map[string]harness.Default
-	// usage is each harness's subscription usage, by harness name.
-	usage map[string][]harness.Window
 
 	find finder
 	// siblingList are the repositories found beside the directories picked
@@ -247,7 +245,6 @@ func New(opts Options) Model {
 		m.runner.parts[partHarness].values = append(m.runner.parts[partHarness].values, r.Name)
 	}
 	m.chooseHarness()
-	m.readUsage()
 	m.refresh()
 	if opts.Again != nil {
 		m.again(*opts.Again)
@@ -343,16 +340,6 @@ func (m *Model) readDefaults(dir string) {
 	m.defaults = map[string]harness.Default{}
 	for _, r := range m.opts.Harnesses {
 		m.defaults[r.Name] = m.opts.Defaults(r, dir)
-	}
-}
-
-func (m *Model) readUsage() {
-	if m.opts.Usage == nil {
-		return
-	}
-	m.usage = map[string][]harness.Window{}
-	for _, r := range m.opts.Harnesses {
-		m.usage[r.Name] = m.opts.Usage(r)
 	}
 }
 

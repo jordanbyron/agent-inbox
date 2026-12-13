@@ -4,17 +4,17 @@
   │                                                         
   │                                                         
                                                             
-  In ~/code/app, start ▲ agy default effort as “Fix it”     
+  In ~/code/app, start ◆ cursor as “Fix it”                 
   in this session, with default permissions,                
   on a new worktree fix.                      [ Start ] ^S  
                                                             
-  ▸ Runner       harness    effort                          
-                 ✳ claude   default                         
-                 ◎ codex    low                             
-                 ▲ agy      medium                          
-                 ◆ cursor   high                            
-                            xhigh                           
-                            max                             
+  ▸ Runner   ◆ cursor   ✳ default · default   ⏎ change      
                                                             
                                                             
-  ↑↓ choose  ← → harness, model, effort  ⏎ done  ^S start   
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+                                                            
+  ^S start  ⇥ next field  ← → recent  type find  ⏎ change   
