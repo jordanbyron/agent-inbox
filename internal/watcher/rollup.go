@@ -1,7 +1,10 @@
 package watcher
 
 import (
+	"strings"
+
 	"github.com/jordanbyron/agent-inbox/internal/rex"
+	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
 
@@ -13,6 +16,7 @@ type rolled struct {
 	kind          string
 	msg           string
 	title         string
+	openWork      []snapshot.Work
 }
 
 // rollUp sums a block's status records into one row's status. Rex does no
@@ -31,6 +35,9 @@ func rollUp(records []rex.StatusRecord) rolled {
 
 	var needsYou *rex.StatusRecord
 	for i, rec := range records {
+		if rec.ID != "" && isOpen(rec) {
+			r.openWork = append(r.openWork, snapshot.Work{What: workKind(rec), Title: rec.Title, Status: statusOf(rec)})
+		}
 		switch statusOf(rec) {
 		case triage.StatusWorking:
 			r.anyWorking = true
@@ -52,6 +59,30 @@ func rollUp(records []rex.StatusRecord) rolled {
 		r.status = triage.StatusWorking
 	}
 	return r
+}
+
+// isOpen is whether a child record stands for work still under way. Claude
+// Code removes a child's record when its work ends, so a done, idle or
+// failed child is another harness's, and finished.
+func isOpen(rec rex.StatusRecord) bool {
+	s := statusOf(rec)
+	return s == triage.StatusWorking || s == triage.StatusBlocked
+}
+
+// workKind reads what a Claude Code child record stands for from its id,
+// the only thing that tells them apart: a sub-agent's is "a" and 16 hex
+// digits, a background shell's "b" and 8 characters.
+func workKind(rec rex.StatusRecord) snapshot.WorkKind {
+	switch {
+	case rec.EffectiveApp != "claude-code":
+		return snapshot.WorkTask
+	case len(rec.ID) == 17 && strings.HasPrefix(rec.ID, "a"):
+		return snapshot.WorkAgent
+	case len(rec.ID) == 9 && strings.HasPrefix(rec.ID, "b"):
+		return snapshot.WorkShell
+	default:
+		return snapshot.WorkTask
+	}
 }
 
 func outranks(rec, other rex.StatusRecord) bool {

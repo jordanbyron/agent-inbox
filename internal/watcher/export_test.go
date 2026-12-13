@@ -6,6 +6,7 @@ import (
 
 	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
+	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
@@ -27,11 +28,12 @@ type Rolled struct {
 	Kind          string
 	Msg           string
 	Title         string
+	OpenWork      []snapshot.Work
 }
 
 func RollUp(records []rex.StatusRecord) Rolled {
 	r := rollUp(records)
-	return Rolled{Status: r.status, WaitingOnWork: r.waitingOnWork, Kind: r.kind, Msg: r.msg, Title: r.title}
+	return Rolled{Status: r.status, WaitingOnWork: r.waitingOnWork, Kind: r.kind, Msg: r.msg, Title: r.title, OpenWork: r.openWork}
 }
 
 var Label = label

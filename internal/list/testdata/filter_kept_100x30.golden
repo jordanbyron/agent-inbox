@@ -8,7 +8,7 @@
  ● ? fix the login redirect loop            needs you: permission · 12s · #901 open · ✗ checks  app 
        ↳ Bash: rm -rf node_modules && npm ci                                                        
                                                                                                     
- ▎ ACTIVE ────────────────────────────────────────────────────────────────────────────────────── 1  
+ ▎ MERGED OR CLOSED · close the tab ──────────────────────────────────────────────────────────── 1  
    ✓ bump dependencies                                            done · 3h · #940 merged · +1  app 
        ↳ ~/code/app                                                                                 
                                                                                                     
