@@ -93,7 +93,7 @@ func TestTheSnapshotCarriesTheHarnessesUsage(t *testing.T) {
 		tw.waitSnapshot(sessionUsed(4))
 	})
 
-	t.Run("an answer goes once it's half an hour old", func(t *testing.T) {
+	t.Run("an answer goes once it's half an hour old", func(*testing.T) {
 		asker.set(0, errors.New("not logged in"))
 		for range 7 {
 			tw.clock.Advance(5 * time.Minute)
