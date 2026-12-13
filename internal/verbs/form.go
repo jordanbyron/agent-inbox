@@ -54,8 +54,8 @@ func (in *Inbox) Tab(ctx context.Context) (string, error) {
 	return tab.WindowID, err
 }
 
-// The layer has to name the pane's own window: the session's active window
-// is the server's idea, which an app switching tabs doesn't change.
+// The layer names the pane's own window because the session's active window
+// is the server's idea, and an app switching tabs doesn't change it.
 func (in *Inbox) currentTab(ctx context.Context) (rex.Tab, bool, error) {
 	own, ok, err := in.ownBlock(ctx)
 	if err != nil || !ok {
@@ -98,10 +98,9 @@ type LayerFitter interface {
 }
 
 // FitForm shrinks the floating layer the form runs in to columns by rows,
-// centered, as a dialog, where its window has room to spare. It leaves
-// alone a form in a pane, in a layer it shares, or outside Rex. Rex gives a
-// layer's bounds only as fractions of its window, so the window's size in
-// cells comes from the layer's own size and bounds.
+// centered, where its window has room to spare. It leaves alone a form in a
+// pane, in a layer it shares, or outside Rex. docs/rex-quirks.md says how it
+// measures the window.
 func (in *Inbox) FitForm(ctx context.Context, columns, rows int) error {
 	pane, ok := rex.PaneFromEnv(in.Getenv)
 	if !ok || in.Layers == nil {
