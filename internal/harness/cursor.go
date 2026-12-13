@@ -42,7 +42,7 @@ func (CursorSessions) FindSessionID(_ context.Context, q SessionQuery) (string, 
 
 	// Fall back to scanning every workspace hash when meta.json recorded a
 	// differently spelled path (for instance through a symlink).
-	all, err := filepath.Glob(filepath.Join(q.Home, ".cursor", "chats", "*", "*", "meta.json"))
+	all, err := filepath.Glob(cursorMetaPath(q.Home, "*", "*"))
 	if err != nil {
 		return "", false, fmt.Errorf("listing Cursor sessions: %w", err)
 	}
@@ -51,7 +51,6 @@ func (CursorSessions) FindSessionID(_ context.Context, q SessionQuery) (string, 
 }
 
 func cursorHashMetaPaths(home, dir string) []string {
-	chatsRoot := filepath.Join(home, ".cursor", "chats")
 	hashes := []string{md5Hex(filepath.Clean(dir))}
 	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
 		if h := md5Hex(filepath.Clean(resolved)); !slices.Contains(hashes, h) {
@@ -60,7 +59,7 @@ func cursorHashMetaPaths(home, dir string) []string {
 	}
 	var paths []string
 	for _, h := range hashes {
-		matches, err := filepath.Glob(filepath.Join(chatsRoot, h, "*", "meta.json"))
+		matches, err := filepath.Glob(cursorMetaPath(home, h, "*"))
 		if err == nil {
 			paths = append(paths, matches...)
 		}
@@ -100,6 +99,12 @@ func readCursorMeta(path string) (cursorChatMeta, bool) {
 	return meta, meta.CreatedAtMs > 0
 }
 
+// cursorMetaPath is where Cursor keeps a chat's meta.json, under the md5Hex
+// of its workspace cwd and then the chat id. Either may be "*" to glob.
+func cursorMetaPath(home, cwdHash, chatID string) string {
+	return filepath.Join(home, ".cursor", "chats", cwdHash, chatID, "meta.json")
+}
+
 // Cursor keys ~/.cursor/chats directories by the hex MD5 of the workspace cwd.
 func md5Hex(s string) string {
 	sum := md5.Sum([]byte(s))
@@ -115,7 +120,7 @@ func (CursorTitles) FindTitle(_ context.Context, q TitleQuery) (string, bool, er
 	if !safeSessionID(q.SessionID) || q.Home == "" {
 		return "", false, nil
 	}
-	paths, err := filepath.Glob(filepath.Join(q.Home, ".cursor", "chats", "*", q.SessionID, "meta.json"))
+	paths, err := filepath.Glob(cursorMetaPath(q.Home, "*", q.SessionID))
 	if err != nil {
 		return "", false, fmt.Errorf("finding Cursor chat metadata: %w", err)
 	}
