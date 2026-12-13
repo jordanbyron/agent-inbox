@@ -77,8 +77,8 @@ func (m Model) render() string {
 	lines := append(make([]string, margin), top...)
 	lines = append(lines, "")
 	lines = append(lines, launch...)
-	if panel := m.usagePanel(width, body-len(lines)-1); len(panel) > 0 {
-		for len(lines) < body-len(panel) {
+	if panel := m.usagePanel(width, body-len(lines)-2); len(panel) > 0 {
+		for len(lines) < body-len(panel)-1 {
 			lines = append(lines, "")
 		}
 		lines = append(lines, panel...)
