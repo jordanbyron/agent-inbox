@@ -13,8 +13,8 @@ var sourceRank = map[Source]int{
 }
 
 // mergePullRequests adds what was just found for one agent to what it
-// remembers, new ones last. One found again keeps its resolved-at, and
-// linked outranks branch, which outranks capture, as its source.
+// remembers, new ones last. One found again keeps its resolved-at and the
+// higher-ranked source.
 func mergePullRequests(remembered, found []PullRequest) []PullRequest {
 	merged := make([]PullRequest, 0, len(remembered)+len(found))
 	index := map[string]int{}
@@ -47,8 +47,8 @@ func combinePullRequest(old, found PullRequest) PullRequest {
 	return pr
 }
 
-// EffectivePullRequests returns the pull requests that speak for key: the
-// linked ones if it has any, or else all of them.
+// EffectivePullRequests returns key's linked pull requests if it has any,
+// or else all of them.
 func (s *State) EffectivePullRequests(key string) []PullRequest {
 	prs := s.PullRequests[key]
 	var linked []PullRequest
@@ -78,9 +78,8 @@ func (s *State) FamilyPullRequests(key string) []triage.PullRequest {
 }
 
 // WatchablePullRequests returns the pull requests an until-pr snooze on key's
-// family watches: every launched member's effective pull requests for a
-// launched family, or the root's own effective pull requests for a found
-// agent, deduplicated by URL.
+// family watches, deduplicated by URL. A launched family watches its launched
+// members' effective pull requests, and a found agent only its own.
 func (s *State) WatchablePullRequests(key string) []PullRequest {
 	root := s.Root(key)
 	_, rootLaunched := s.Records[root]
@@ -118,8 +117,7 @@ func (s *State) WatchableOpenPRs(key string) []PullRequest {
 	return open
 }
 
-// MergePullRequests merges found into key's remembered pull requests and
-// deletes the map entry if none remain.
+// MergePullRequests merges found into key's remembered pull requests.
 func (s *State) MergePullRequests(key string, found []PullRequest) {
 	s.setPullRequests(key, mergePullRequests(s.PullRequests[key], found))
 }
