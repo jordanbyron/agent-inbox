@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -147,7 +148,43 @@ func (m Model) title(width int) string {
 	if m.dir.IsOpen() {
 		title += theme.Dim(" · choose a directory")
 	}
+	usage := m.usageLine()
+	if gap := width - theme.Width(title) - theme.Width(usage); usage != "" && gap >= 2 {
+		title += strings.Repeat(" ", gap) + usage
+	}
 	return title
+}
+
+// usageLine is the chosen harness's subscription usage, 5h 12% · 7d 41%
+// used, with a window near its limit in a warning color.
+func (m Model) usageLine() string {
+	windows := m.usage[m.harness().Name]
+	if len(windows) == 0 {
+		return ""
+	}
+	parts := make([]string, len(windows))
+	for i, w := range windows {
+		percent := fmt.Sprintf("%d%%", w.UsedPercent)
+		switch {
+		case w.UsedPercent >= 90:
+			percent = theme.Red.Render(percent)
+		case w.UsedPercent >= 75:
+			percent = theme.Yellow.Render(percent)
+		default:
+			percent = theme.Dim(percent)
+		}
+		parts[i] = theme.Dim(spanName(w.Span)+" ") + percent
+	}
+	return strings.Join(parts, theme.Dim(" · ")) + theme.Dim(" used")
+}
+
+// spanName names a window by its length, as a harness's own usage screen
+// does: 5h, 7d.
+func spanName(span time.Duration) string {
+	if span < 24*time.Hour {
+		return fmt.Sprintf("%dh", int(span.Round(time.Hour).Hours()))
+	}
+	return fmt.Sprintf("%dd", int(span.Round(24*time.Hour).Hours()/24))
 }
 
 func (m Model) cursor() editor.Paint {

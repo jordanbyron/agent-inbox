@@ -95,6 +95,21 @@ past picks first.
 [docs/keybindings.md](docs/keybindings.md) lists them all, the form's too, and
 says what the list's colors mean.
 
+### Subscription usage
+
+The form's title row shows how much of its subscription the chosen harness
+has used, `5h 12% · 7d 41% used`, from what it last reported. Codex writes
+it in its session logs. Claude Code hands it only to its status line, so
+save it from your status line script for the form to read:
+
+```bash
+input=$(cat)
+limits=$(echo "$input" | jq -c '.rate_limits // empty')
+[ -n "$limits" ] && echo "$limits" > ~/.claude/rate_limits.json.tmp && mv ~/.claude/rate_limits.json.tmp ~/.claude/rate_limits.json
+```
+
+agy and Cursor keep no record of it, so the row stays empty for them.
+
 ## Config
 
 `~/.config/agent-inbox/config.toml`:

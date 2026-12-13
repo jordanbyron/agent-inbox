@@ -104,6 +104,9 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 		Defaults: func(r harness.Harness, dir string) harness.Default {
 			return r.DefaultIn(where(dir), ids[r.Name])
 		},
+		Usage: func(r harness.Harness) []harness.Window {
+			return r.UsageIn(where(""), time.Now())
+		},
 		Harnesses:       preferred(installed, req),
 		Runners:         runners(st, installed),
 		Sessions:        sessions,

@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jordanbyron/agent-inbox/internal/golden"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
@@ -38,6 +39,18 @@ func untrustedRoot(s *screen) {
 			return ""
 		}
 		return dir
+	}
+}
+
+func usage(s *screen) {
+	s.opts.Usage = func(r harness.Harness) []harness.Window {
+		switch r.Name {
+		case "claude":
+			return []harness.Window{{Span: 5 * time.Hour, UsedPercent: 12}, {Span: 7 * 24 * time.Hour, UsedPercent: 92}}
+		case "codex":
+			return []harness.Window{{Span: 30 * 24 * time.Hour, UsedPercent: 6}}
+		}
+		return nil
 	}
 }
 
@@ -92,6 +105,9 @@ var frames = []struct {
 		s.typing("done")
 	}},
 	{name: "not_a_repo", configure: notInRepo},
+	{name: "usage", configure: usage, drive: func(s *screen) { s.typing("fix it") }},
+	{name: "usage_codex", configure: usage, drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "left", "down") }},
+	{name: "usage_none", configure: usage, drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "left", "down", "down") }},
 	{name: "runner", drive: func(s *screen) { s.typing("fix it").to("Runner") }},
 	{name: "runner_changed", drive: func(s *screen) {
 		s.typing("fix it").to("Runner").press("enter", "right", "down", "down", "down", "enter", "tab")
