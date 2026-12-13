@@ -49,14 +49,14 @@ func usage(s *screen) {
 	thirdParty := []string{"Claude Opus 5.5", "Claude Sonnet 5.5"}
 	s.opts.Usage = map[string][]harness.Window{
 		"claude": {
-			{Span: 5 * time.Hour, UsedPercent: 12},
-			{Span: week, UsedPercent: 78},
-			{Span: week, UsedPercent: 92, Scope: "Fable", Models: []string{"Fable"}},
+			{Span: 5 * time.Hour, UsedPercent: 12, Resets: now.Add(4*time.Hour + 54*time.Minute)},
+			{Span: week, UsedPercent: 78, Resets: now.Add(2*24*time.Hour + time.Hour)},
+			{Span: week, UsedPercent: 92, Resets: now.Add(6 * 24 * time.Hour), Scope: "Fable", Models: []string{"Fable"}},
 		},
-		"codex": {{Span: 30 * 24 * time.Hour, UsedPercent: 6}},
+		"codex": {{Span: 30 * 24 * time.Hour, UsedPercent: 6, Resets: now.Add(12 * time.Minute)}},
 		"agy": {
-			{Span: week, UsedPercent: 24, Scope: "Gemini", Models: gemini},
-			{Span: 5 * time.Hour, UsedPercent: 7, Scope: "Gemini", Models: gemini},
+			{Span: week, UsedPercent: 24, Resets: now.Add(6*24*time.Hour + 6*time.Hour), Scope: "Gemini", Models: gemini},
+			{Span: 5 * time.Hour, UsedPercent: 7, Resets: now.Add(4*time.Hour + 55*time.Minute), Scope: "Gemini", Models: gemini},
 			{Span: 5 * time.Hour, UsedPercent: 3, Scope: "Claude and GPT", Models: thirdParty},
 			{Span: week, UsedPercent: 1, Scope: "Claude and GPT", Models: thirdParty},
 		},

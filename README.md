@@ -97,9 +97,10 @@ says what the list's colors mean.
 
 ### Subscription usage
 
-The form's title row shows how much of its subscription the chosen runner has
-used, `5h 12% · 7d 41% used`, with a model's own limit after it, such as
-`Fable 7d 6%`. The watcher asks Claude Code, Codex and agy every five
+The form's foot shows how much of its subscription the chosen runner has
+used: a row for each window, such as `5h` or `7d`, with a bar, the share used
+and the time until it resets, and a model's own limit after them, such as
+`Fable 7d`. The watcher asks Claude Code, Codex and agy every five
 minutes, so the form opens without waiting on them. Cursor can't be asked.
 
 ## Config

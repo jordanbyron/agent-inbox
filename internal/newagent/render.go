@@ -77,6 +77,12 @@ func (m Model) render() string {
 	lines := append(make([]string, margin), top...)
 	lines = append(lines, "")
 	lines = append(lines, launch...)
+	if panel := m.usagePanel(width, body-len(lines)-1); len(panel) > 0 {
+		for len(lines) < body-len(panel) {
+			lines = append(lines, "")
+		}
+		lines = append(lines, panel...)
+	}
 	indent := strings.Repeat(" ", left)
 	for i, line := range lines {
 		lines[i] = indent + line
@@ -148,52 +154,87 @@ func (m Model) title(width int) string {
 	if m.dir.IsOpen() {
 		title += theme.Dim(" · choose a directory")
 	}
-	if usage := m.usageLine(width - theme.Width(title) - 2); usage != "" {
-		title += strings.Repeat(" ", width-theme.Width(title)-theme.Width(usage)) + usage
-	}
 	return title
 }
 
-// usageLine is the subscription usage that limits the chosen runner, in
-// room: 5h 12% · 7d 41% · Fable 7d 6% used, with a window near its limit in
-// a warning color. A model's own limits come last, named once, and are the
-// first left out when the line is too long for room.
-func (m Model) usageLine(room int) string {
+// usagePanel is the subscription usage that limits the chosen runner, a
+// row a window with a bar, the share used and the time until it resets, in
+// width and at most rows. A window near its limit takes a warning color. A
+// model's own limits come last, and are the first left out when rows is
+// short; the panel is nil when even one window won't fit.
+func (m Model) usagePanel(width, rows int) []string {
 	h := m.harness()
-	type group struct{ scope, text string }
-	var groups []group
-	for _, w := range harness.UsageFor(m.opts.Usage[h.Name], m.modelID(h), m.opts.Now()) {
-		window := theme.Dim(spanName(w.Span)+" ") + usedPercent(w.UsedPercent)
-		if last := len(groups) - 1; w.Scope != "" && last >= 0 && groups[last].scope == w.Scope {
-			groups[last].text += " " + window
-			continue
-		}
-		if w.Scope != "" {
-			window = theme.Dim(w.Scope+" ") + window
-		}
-		groups = append(groups, group{scope: w.Scope, text: window})
+	now := m.opts.Now()
+	windows := harness.UsageFor(m.opts.Usage[h.Name], m.modelID(h), now)
+	windows = windows[:min(len(windows), max(rows-1, 0))]
+	if len(windows) == 0 {
+		return nil
 	}
-	for ; len(groups) > 0; groups = groups[:len(groups)-1] {
-		texts := make([]string, len(groups))
-		for i, g := range groups {
-			texts[i] = g.text
-		}
-		if line := strings.Join(texts, theme.Dim(" · ")) + theme.Dim(" used"); theme.Width(line) <= room {
-			return line
-		}
+	const percentW, gap = len("100%"), "  "
+	labels := make([]string, len(windows))
+	resets := make([]string, len(windows))
+	// The bars start where the drawer's values do, so they hold still as
+	// the harness changes, unless a group's name is too long for that.
+	labelW, resetW := labelWidth+gutterWidth-len(gap), 0
+	for i, w := range windows {
+		labels[i] = strings.TrimSpace(w.Scope + " " + spanName(w.Span))
+		resets[i] = untilReset(w.Resets, now)
+		labelW = max(labelW, theme.Width(labels[i]))
+		resetW = max(resetW, theme.Width(resets[i]))
 	}
-	return ""
+	barW := min(width-labelW-percentW-resetW-3*len(gap), 24)
+	lines := []string{theme.Dim("Subscription used")}
+	for i, w := range windows {
+		line := theme.Dim(theme.Pad(labels[i], labelW)) + gap
+		if barW >= 4 {
+			line += usageBar(w.UsedPercent, barW) + gap
+		}
+		percent := fmt.Sprintf("%d%%", w.UsedPercent)
+		line += strings.Repeat(" ", percentW-len(percent)) + usageStyle(w.UsedPercent).Render(percent)
+		if resetW > 0 {
+			line += gap + theme.Dim(fmt.Sprintf("%*s", resetW, resets[i]))
+		}
+		lines = append(lines, theme.Truncate(line, width))
+	}
+	return lines
 }
 
-func usedPercent(percent int) string {
-	text := fmt.Sprintf("%d%%", percent)
+// usageBar fills width cells in proportion to percent, with any use at all
+// showing as a sliver.
+func usageBar(percent, width int) string {
+	filled := min(max((percent*width+50)/100, min(percent, 1)), width)
+	return usageStyle(percent).Render(strings.Repeat("━", filled)) + theme.Dim(strings.Repeat("─", width-filled))
+}
+
+func usageStyle(percent int) lipgloss.Style {
 	switch {
 	case percent >= 90:
-		return theme.Red.Render(text)
+		return theme.Red
 	case percent >= 75:
-		return theme.Yellow.Render(text)
+		return theme.Yellow
 	}
-	return theme.Dim(text)
+	return lipgloss.NewStyle()
+}
+
+// untilReset is how long until a window resets, to the two largest units:
+// 4h 54m, 6d 6h; "" when the harness didn't say.
+func untilReset(resets, now time.Time) string {
+	if resets.IsZero() {
+		return ""
+	}
+	left := max(resets.Sub(now).Round(time.Minute), time.Minute)
+	days, hours, minutes := int(left.Hours())/24, int(left.Hours())%24, int(left.Minutes())%60
+	switch {
+	case days > 0 && hours > 0:
+		return fmt.Sprintf("%dd %dh", days, hours)
+	case days > 0:
+		return fmt.Sprintf("%dd", days)
+	case hours > 0 && minutes > 0:
+		return fmt.Sprintf("%dh %dm", hours, minutes)
+	case hours > 0:
+		return fmt.Sprintf("%dh", hours)
+	}
+	return fmt.Sprintf("%dm", minutes)
 }
 
 // modelID is the chosen model as fully as the form knows it, or "" when the
