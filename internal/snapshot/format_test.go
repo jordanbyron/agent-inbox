@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/golden"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/snapshot"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
@@ -56,6 +57,11 @@ func goldenSnapshot(t *testing.T) snapshot.Snapshot {
 	}, snapshot.SortDefault)
 	snap.Latest = "v1.3.0"
 	snap.GHMissing = true
+	window := harness.Window{
+		Span: 7 * 24 * time.Hour, UsedPercent: 6, Resets: halfPast.UTC(), Scope: "Fable", Models: []string{"Fable"},
+	}
+	snap.Usage = map[string][]harness.Window{"claude": {{Span: 5 * time.Hour, UsedPercent: 2}, window}}
+	requireEveryField(t, window)
 	requireEveryField(t, full)
 	requireEveryField(t, snap)
 	requireEveryField(t, snap.Sections[0])

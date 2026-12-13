@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/state"
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 	"github.com/jordanbyron/agent-inbox/internal/unixtime"
@@ -31,6 +32,9 @@ type Snapshot struct {
 	Latest string `json:"latest,omitempty"`
 	// GHMissing says the watcher can't find gh, so no pull request updates.
 	GHMissing bool `json:"gh_missing,omitempty"`
+	// Usage is how much of its subscription each harness has used, by
+	// harness name, as the watcher last asked.
+	Usage map[string][]harness.Window `json:"usage,omitempty"`
 	// Sections are in Order, each with its rows already sorted.
 	Sections []Section `json:"sections"`
 }

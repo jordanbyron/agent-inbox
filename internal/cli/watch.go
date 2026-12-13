@@ -2,11 +2,13 @@ package cli
 
 import (
 	"log/slog"
+	"os"
 	"os/signal"
 	"syscall"
 
 	"github.com/spf13/cobra"
 
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/pulls"
 	"github.com/jordanbyron/agent-inbox/internal/upgrade"
 	"github.com/jordanbyron/agent-inbox/internal/watcher"
@@ -52,6 +54,7 @@ func newWatchCommand() *cobra.Command {
 				Deleter:  inbox,
 				Reopener: inbox,
 				Releases: upgrade.For(version()),
+				Asker:    harness.Programs{Dir: os.TempDir()},
 			})
 		},
 	}

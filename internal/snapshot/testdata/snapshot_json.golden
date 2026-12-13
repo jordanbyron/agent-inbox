@@ -4,6 +4,23 @@
     "version": "v1.2.3",
     "latest": "v1.3.0",
     "gh_missing": true,
+    "usage": {
+      "claude": [
+        {
+          "span": 18000000000000,
+          "used_percent": 2
+        },
+        {
+          "span": 604800000000000,
+          "used_percent": 6,
+          "resets": "2026-09-21T14:13:20.5Z",
+          "scope": "Fable",
+          "models": [
+            "Fable"
+          ]
+        }
+      ]
+    },
     "sections": [
       {
         "name": "pinned",

@@ -22,6 +22,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/config"
+	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/reap"
 	"github.com/jordanbyron/agent-inbox/internal/rex"
 	"github.com/jordanbyron/agent-inbox/internal/rex/rextest"
@@ -240,6 +241,8 @@ type testWatcher struct {
 	beforeClose func()
 	// releases, when set, answers the watcher's asks for the latest release.
 	releases watcher.Releases
+	// asker, when set, answers the watcher's asks for the harnesses' usage.
+	asker harness.Asker
 }
 
 func newTestWatcher(t *testing.T) *testWatcher {
@@ -345,6 +348,7 @@ func (tw *testWatcher) start() {
 		Deleter:  tw.deleter,
 		Reopener: tw.reopener,
 		Releases: tw.releases,
+		Asker:    tw.asker,
 	}
 	go func() { tw.done <- watcher.Run(ctx, opts) }()
 	tw.t.Cleanup(func() {
