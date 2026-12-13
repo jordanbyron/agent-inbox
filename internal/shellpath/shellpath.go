@@ -1,6 +1,5 @@
-// Package shellpath learns the user's interactive login shell PATH and
-// caches it in the state directory so blocks started without a shell still
-// find harnesses, git hook tools and gh.
+// Package shellpath caches the user's interactive login shell PATH so blocks
+// started without a shell still find harnesses, git hook tools and gh.
 package shellpath
 
 import (
@@ -40,11 +39,9 @@ type Options struct {
 	StateDir string
 	Home     string
 	Shell    string
-	// Getenv reads environment variables such as ZDOTDIR and XDG_CONFIG_HOME.
-	// Nil defaults to os.Getenv.
+	// Getenv reads ZDOTDIR and XDG_CONFIG_HOME. Nil means os.Getenv.
 	Getenv func(string) string
-	// Prober runs the shell when the cache is missing or stale.
-	// Nil defaults to ExecProber{}.
+	// Prober runs the shell on a cache miss. Nil means ExecProber{}.
 	Prober Prober
 }
 
@@ -55,10 +52,9 @@ type cacheEntry struct {
 	Failed      bool   `json:"failed,omitempty"`
 }
 
-// Resolve returns the user's interactive login shell PATH, reading a cached
-// result from opts.StateDir when the shell and its startup files are
-// unchanged. When probing fails, the failure is cached for that fingerprint
-// so later calls do not stall until a startup file changes.
+// Resolve returns the user's interactive login shell PATH, cached in
+// opts.StateDir until the shell or its startup files change. A failed or empty
+// probe is cached too, so later calls don't wait on the shell again.
 func Resolve(ctx context.Context, opts Options) (string, error) {
 	getenv := opts.Getenv
 	if getenv == nil {
@@ -116,10 +112,9 @@ func pickShell(requested, cached string) string {
 	return ""
 }
 
-// Merge returns current when it already contains every directory in shell, so
-// overrides from an interactive terminal stay first. Otherwise it puts shell
-// first and appends any extra directories from current, preserving entries
-// such as REX_BIN_DIR.
+// Merge returns current when it already holds every directory in shell, so
+// an interactive terminal's overrides stay first. Otherwise it puts shell
+// first and keeps current's extra directories, such as REX_BIN_DIR, after it.
 func Merge(current, shell string) string {
 	shellEntries := dedup(filepath.SplitList(shell))
 	if len(shellEntries) == 0 {
@@ -162,8 +157,8 @@ func dedup(dirs []string) []string {
 	return out
 }
 
-// ExecProber runs the user's shell as an interactive login shell to read its
-// PATH, discarding any banner or prompt output around the result.
+// ExecProber reads PATH from an interactive login shell, ignoring any banner
+// or prompt text its startup files print.
 type ExecProber struct {
 	// Timeout limits how long the shell may take. Non-positive defaults to 3s.
 	Timeout time.Duration
