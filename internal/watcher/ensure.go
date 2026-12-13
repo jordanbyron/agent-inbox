@@ -29,10 +29,9 @@ type Launch struct {
 	Command []string
 }
 
-// EnsureRunning makes sure a watcher of this version is writing the
-// snapshot. If the snapshot is fresh, of this version, and its watcher is
-// still alive, it does nothing; otherwise it starts the watcher, detached
-// from the caller, and waits briefly for a fresh snapshot from it.
+// EnsureRunning makes sure a live watcher of this version is writing the
+// snapshot. If none is, it starts one detached from the caller and waits
+// briefly for its first snapshot.
 func EnsureRunning(ctx context.Context, l Launch) error {
 	store := state.New(l.StateDir)
 	if running(store, l.Version) {
@@ -55,8 +54,6 @@ func EnsureRunning(ctx context.Context, l Launch) error {
 	return nil
 }
 
-// running reports whether the snapshot is fresh and of this version, and
-// the watcher in the lock is still alive.
 func running(store *state.Store, version string) bool {
 	var snap snapshot.Snapshot
 	writtenAt, err := store.ReadSnapshot(&snap)
@@ -64,9 +61,8 @@ func running(store *state.Store, version string) bool {
 	return fresh && holderAlive(store)
 }
 
-// holderAlive reports whether the watcher written into the lock is still
-// running. A watcher that just exited leaves a snapshot that looks fresh
-// for a while yet.
+// holderAlive checks the lock's PID because a watcher that just exited
+// leaves a snapshot that looks fresh for a while yet.
 func holderAlive(store *state.Store) bool {
 	held, err := store.WatcherHolder()
 	if err != nil || held.PID <= 0 {
@@ -99,7 +95,7 @@ func start(l Launch) error {
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("starting the watcher: %w", err)
 	}
-	// Nothing waits for it: it is the watcher's own business when it exits.
+	// Nothing waits for it. When it exits is the watcher's own business.
 	if err := cmd.Process.Release(); err != nil {
 		return fmt.Errorf("starting the watcher: %w", err)
 	}
