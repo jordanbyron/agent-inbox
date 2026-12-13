@@ -10,8 +10,7 @@ import (
 	"strings"
 )
 
-// GitWorkspace is a detached worktree of origin/main beside the maintainer's checkout,
-// which it leaves on whatever branch it was.
+// GitWorkspace is a detached worktree of origin/main, so the maintainer's checkout keeps its branch.
 type GitWorkspace struct {
 	sh  Shell
 	dir string
@@ -51,8 +50,7 @@ func (w *GitWorkspace) LatestTag() (string, error) {
 	return latestTag(w.git)
 }
 
-// latestTag is the newest stable vX.Y.Z tag, or "" before the first release,
-// asking git as the caller runs it.
+// latestTag is LatestTag, running git however the caller does.
 func latestTag(git func(args ...string) (string, error)) (string, error) {
 	tags, err := git("tag", "--list", "v*", "--sort=-v:refname")
 	if err != nil {
@@ -67,9 +65,7 @@ func (w *GitWorkspace) Head() (string, error) {
 	return w.git("rev-parse", "HEAD")
 }
 
-// Merge fetches the pull request and merges the candidate's Head with a merge commit,
-// aborting on a conflict. It fails when the pull request has moved off that commit,
-// since only that commit was seen signed off.
+// Merge fails if the pull request moved off the candidate's Head, since only Head was seen signed off.
 func (w *GitWorkspace) Merge(c Candidate) ([]string, error) {
 	if _, err := w.git("fetch", "--quiet", "origin", "refs/pull/"+strconv.Itoa(c.Number)+"/head"); err != nil {
 		return nil, err
@@ -82,8 +78,7 @@ func (w *GitWorkspace) Merge(c Candidate) ([]string, error) {
 		return nil, fmt.Errorf("#%d moved from %s to %s while the nightly was being built: run it again", c.Number, c.Head, head)
 	}
 	message := fmt.Sprintf("Merge #%d %s (%s)", c.Number, c.Branch, c.Title)
-	// A conflict rerere remembers resolving still has to skip the pull request, not
-	// leave a resolution no one reviewed on next.
+	// A conflict rerere could resolve still skips the pull request, so no unreviewed resolution lands on next.
 	_, mergeErr := w.git("-c", "rerere.enabled=false", "merge", "--no-ff", "--no-edit", "--quiet", "--message", message, head)
 	if mergeErr == nil {
 		return nil, nil
