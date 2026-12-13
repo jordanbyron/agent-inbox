@@ -4,11 +4,11 @@ local terminal = "com.superlogical.terminal"
 local shell = terminal .. ".shell"
 local beside_label = "agent-inbox-beside"
 -- The parked inbox takes parked_width of a tab, widened to
--- parked_min_columns but never past parked_max_width, as ParkedFraction
--- does in Go.
+-- parked_min_columns, as ParkedFraction does in Go. A tab measured
+-- narrower than parked_min_tab_columns is a phone's view of it.
 local parked_width = 0.2
 local parked_min_columns = 40
-local parked_max_width = 0.5
+local parked_min_tab_columns = 100
 local modal_label = "agent-inbox-modal"
 
 local function running(command, label)
@@ -131,7 +131,8 @@ local function parked_fraction(ctx, window)
   end
   if size == nil or size.columns == nil or size.columns <= 0 or share == nil or share <= 0 then return parked_width end
   local columns = size.columns / share
-  return math.min(math.max(parked_width, parked_min_columns / columns), parked_max_width)
+  if columns < parked_min_tab_columns then return parked_width end
+  return math.max(parked_width, parked_min_columns / columns)
 end
 
 local function toggle_beside(ctx)

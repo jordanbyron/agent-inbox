@@ -181,21 +181,24 @@ func (in *Inbox) Starting(ctx context.Context, req StartRequest) string {
 }
 
 // The parked inbox takes ParkedWidth of an agent's tab, widened to
-// ParkedMinColumns but never past ParkedMaxWidth. The init.lua snippet
-// parks by the same rule.
+// ParkedMinColumns. A tab measured narrower than ParkedMinTabColumns is
+// taken for a phone's view of it and gets ParkedWidth: the iOS app sizes a
+// block it owns to its own screen, and the ratio it would yield is the
+// desktop's too. The init.lua snippet parks by the same rule.
 const (
-	ParkedWidth      = 0.2
-	ParkedMinColumns = 40
-	ParkedMaxWidth   = 0.5
+	ParkedWidth         = 0.2
+	ParkedMinColumns    = 40
+	ParkedMinTabColumns = 100
 )
 
 // ParkedFraction is the share of a tab tabColumns wide that the parked
-// inbox takes. With tabColumns unknown, zero, it is ParkedWidth.
+// inbox takes, at most ParkedMinColumns/ParkedMinTabColumns. With
+// tabColumns unknown (zero) or too narrow to trust, it is ParkedWidth.
 func ParkedFraction(tabColumns int) float64 {
-	if tabColumns <= 0 {
+	if tabColumns < ParkedMinTabColumns {
 		return ParkedWidth
 	}
-	return min(max(ParkedWidth, float64(ParkedMinColumns)/float64(tabColumns)), ParkedMaxWidth)
+	return max(ParkedWidth, float64(ParkedMinColumns)/float64(tabColumns))
 }
 
 // park opens the inbox on the left of a tab just made for an agent, when

@@ -135,7 +135,9 @@ func TestParkedFraction(t *testing.T) {
 		{"a wide tab", 300, verbs.ParkedWidth},
 		{"exactly the minimum at 20%", 200, verbs.ParkedWidth},
 		{"a tab too narrow for 20% to fit 40 columns", 160, 0.25},
-		{"a tab so narrow the minimum is capped", 60, verbs.ParkedMaxWidth},
+		{"the narrowest tab trusted", 100, 0.4},
+		{"a phone-sized tab", 99, verbs.ParkedWidth},
+		{"a block not yet shown, at Rex's default 80 columns", 80, verbs.ParkedWidth},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
