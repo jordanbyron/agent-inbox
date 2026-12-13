@@ -16,23 +16,20 @@ type EventType string
 
 // The events Events delivers. Rex sends more, which are dropped.
 const (
-	EventStatusChanged       EventType = "program_status_changed"
-	EventStatusRemoved       EventType = "program_status_removed"
-	EventProgramExited       EventType = "child_exited"
-	EventBlockCreated        EventType = "block_created"
-	EventBlockClosed         EventType = "block_closed"
-	EventWindowCreated       EventType = "window_created"
-	EventWindowClosed        EventType = "window_closed"
-	EventWindowLabelChanged  EventType = "window_label_changed"
-	EventActiveWindowChanged EventType = "active_window_changed"
-	EventViewChanged         EventType = "session_view_changed"
-	EventSessionCreated      EventType = "session_created"
-	EventSessionDestroyed    EventType = "session_destroyed"
-	EventSessionLabelChanged EventType = "session_label_changed"
-	EventClientJoined        EventType = "client_joined"
-	EventClientLeft          EventType = "client_left"
-	EventClientConnected     EventType = "client_connected"
-	EventClientDisconnected  EventType = "client_disconnected"
+	EventStatusChanged      EventType = "program_status_changed"
+	EventStatusRemoved      EventType = "program_status_removed"
+	EventBlockCreated       EventType = "block_created"
+	EventBlockClosed        EventType = "block_closed"
+	EventWindowCreated      EventType = "window_created"
+	EventWindowClosed       EventType = "window_closed"
+	EventWindowLabelChanged EventType = "window_label_changed"
+	EventViewChanged        EventType = "session_view_changed"
+	EventSessionCreated     EventType = "session_created"
+	EventSessionDestroyed   EventType = "session_destroyed"
+	EventClientJoined       EventType = "client_joined"
+	EventClientLeft         EventType = "client_left"
+	EventClientConnected    EventType = "client_connected"
+	EventClientDisconnected EventType = "client_disconnected"
 	// EventBlockSized is Rex's size_changed. An app sizes every block it
 	// displays, each time it displays it, so this is how a watcher learns
 	// which tab an app shows: Rex has no call that says.
@@ -198,7 +195,7 @@ func decodeSessionEvent(sessionID string, inner wireEvent) (Event, bool, error) 
 		event.ClientID = fields.ClientID
 		return event, true, nil
 	case EventBlockCreated, EventBlockClosed, EventWindowCreated, EventWindowClosed,
-		EventWindowLabelChanged, EventActiveWindowChanged, EventViewChanged, EventSessionLabelChanged:
+		EventWindowLabelChanged, EventViewChanged:
 		return event, true, nil
 	case "block_event":
 		return decodeBlockEvent(sessionID, fields)
@@ -208,7 +205,7 @@ func decodeSessionEvent(sessionID string, inner wireEvent) (Event, bool, error) 
 
 func decodeBlockEvent(sessionID string, block wireFields) (Event, bool, error) {
 	switch block.Name {
-	case EventStatusChanged, EventStatusRemoved, EventProgramExited, EventBlockSized:
+	case EventStatusChanged, EventStatusRemoved, EventBlockSized:
 	default:
 		return Event{}, false, nil
 	}
