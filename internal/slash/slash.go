@@ -1,7 +1,7 @@
-// Package slash finds the slash commands a harness offers at its own
-// prompt: its skills and commands, read from the directories its harness
-// names. Built-in commands live inside the harness and are not listed;
-// typing one still works, since the prompt goes to the harness verbatim.
+// Package slash finds the skills and commands a harness offers at its
+// prompt, read from the directories it names. Built-in commands live inside
+// the harness and are not listed; typing one still works, since the prompt
+// goes to the harness verbatim.
 package slash
 
 import (
@@ -142,7 +142,7 @@ func qualify(prefix, name string) string {
 }
 
 // installed_plugins.json maps "name@marketplace" to where the plugin was
-// unpacked: one entry, or a list of them, one per install scope.
+// unpacked, as one entry or a list with one per install scope.
 type installedPlugins struct {
 	Plugins map[string]json.RawMessage `json:"plugins"`
 }
@@ -219,8 +219,8 @@ func synced(home string) []Command {
 	return out
 }
 
-// A settings file that is missing or broken counts as empty, as it does
-// for Claude Code.
+// A missing or broken file counts as empty, as a settings file does for
+// Claude Code.
 func readJSON(path string, v any) {
 	data, err := os.ReadFile(path)
 	if err == nil {
@@ -232,9 +232,9 @@ var frontmatterKey = regexp.MustCompile(`^([\w-]+):\s*(.*)$`)
 
 const frontmatterLines = 60
 
-// frontmatter reads the YAML front matter's scalar keys without a YAML
-// parser: enough for description and user-invocable. A folded or quoted
-// description is read up to its first line.
+// frontmatter reads the front matter's scalar keys without a YAML parser,
+// which is enough for description and user-invocable. A folded or quoted
+// description keeps only its first line.
 func frontmatter(path string) map[string]string {
 	out := map[string]string{}
 	f, err := os.Open(path)
