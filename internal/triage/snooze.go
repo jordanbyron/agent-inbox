@@ -49,12 +49,8 @@ func (b PRBaseline) MarshalJSON() ([]byte, error) {
 
 // BaselineOf captures pr's current state as a PRBaseline.
 func BaselineOf(pr PullRequest) PRBaseline {
-	health := pr.Health
-	if health == HealthClean {
-		health = HealthUnknown
-	}
 	return PRBaseline{
-		Health:           health,
+		Health:           storedHealth(pr.Health),
 		Ready:            pr.Ready,
 		ReviewActivityAt: unixtime.At(pr.ReviewActivityAt),
 	}

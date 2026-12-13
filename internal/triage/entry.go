@@ -100,10 +100,7 @@ func (e *Entry) Observe(a Agent, now time.Time) {
 		e.StateSince = at
 	}
 	if pr, ok := a.Headline(); ok && healthChanged(e.PRHealth, pr.Health) {
-		e.PRHealth = pr.Health
-		if pr.Health == HealthClean {
-			e.PRHealth = HealthUnknown
-		}
+		e.PRHealth = storedHealth(pr.Health)
 		e.StateSince = at
 	}
 	if e.SnoozeExpired(now) {
@@ -286,8 +283,15 @@ func (e Entry) unchangedSince(at unixtime.Time) bool {
 	return !at.IsZero() && !e.StateSince.After(at.Time)
 }
 
-// healthChanged says whether now is news against a stored health, which
-// is empty while nothing is wrong.
+// storedHealth is h as an Entry or PRBaseline keeps it: empty while nothing is wrong.
+func storedHealth(h Health) Health {
+	if h == HealthClean {
+		return HealthUnknown
+	}
+	return h
+}
+
+// healthChanged says whether now is news against a health storedHealth kept.
 func healthChanged(stored, now Health) bool {
 	if stored == HealthUnknown {
 		stored = HealthClean
