@@ -10,6 +10,7 @@ import (
 	"github.com/jordanbyron/agent-inbox/internal/golden"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
 	"github.com/jordanbyron/agent-inbox/internal/newagent"
+	"github.com/stretchr/testify/require"
 )
 
 func skills(s *screen) {
@@ -57,8 +58,8 @@ func usage(s *screen) {
 		"agy": {
 			{Span: week, UsedPercent: 24, Resets: now.Add(6*24*time.Hour + 6*time.Hour), Scope: "Gemini", Models: gemini},
 			{Span: 5 * time.Hour, UsedPercent: 7, Resets: now.Add(4*time.Hour + 55*time.Minute), Scope: "Gemini", Models: gemini},
-			{Span: 5 * time.Hour, UsedPercent: 3, Scope: "Claude and GPT", Models: thirdParty},
-			{Span: week, UsedPercent: 1, Scope: "Claude and GPT", Models: thirdParty},
+			{Span: 5 * time.Hour, UsedPercent: 3, Resets: now.Add(2*time.Hour + 10*time.Minute), Scope: "Claude and GPT", Models: thirdParty},
+			{Span: week, UsedPercent: 1, Resets: now.Add(5 * 24 * time.Hour), Scope: "Claude and GPT", Models: thirdParty},
 		},
 	}
 }
@@ -170,4 +171,15 @@ func TestGoldenFrames(t *testing.T) {
 			})
 		}
 	}
+}
+
+func TestUsageOutOfRange(t *testing.T) {
+	s := newScreen(t, 100, 30, func(s *screen) {
+		s.opts.Usage = map[string][]harness.Window{"claude": {
+			{Span: 5 * time.Hour, UsedPercent: 1500},
+			{Span: 7 * 24 * time.Hour, UsedPercent: -5},
+		}}
+	})
+	require.Contains(t, s.frame(), "1500%")
+	require.Contains(t, s.frame(), "-5%")
 }

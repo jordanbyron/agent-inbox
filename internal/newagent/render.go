@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -159,14 +160,14 @@ func (m Model) title(width int) string {
 
 // usagePanel is the subscription usage that limits the chosen runner, a
 // row a window with a bar, the share used and the time until it resets, in
-// width and at most rows. A window near its limit takes a warning color. A
-// model's own limits come last, and are the first left out when rows is
-// short; the panel is nil when even one window won't fit.
+// width and at most rows. A window near its limit takes a warning color.
+// When rows is short the windows furthest from their limits are left out;
+// the panel is nil when even one window won't fit.
 func (m Model) usagePanel(width, rows int) []string {
 	h := m.harness()
 	now := m.opts.Now()
 	windows := harness.UsageFor(m.opts.Usage[h.Name], m.modelID(h), now)
-	windows = windows[:min(len(windows), max(rows-1, 0))]
+	windows = nearestLimits(windows, rows-1)
 	if len(windows) == 0 {
 		return nil
 	}
@@ -190,7 +191,7 @@ func (m Model) usagePanel(width, rows int) []string {
 			line += usageBar(w.UsedPercent, barW) + gap
 		}
 		percent := fmt.Sprintf("%d%%", w.UsedPercent)
-		line += strings.Repeat(" ", percentW-len(percent)) + usageStyle(w.UsedPercent).Render(percent)
+		line += strings.Repeat(" ", max(percentW-len(percent), 0)) + usageStyle(w.UsedPercent).Render(percent)
 		if resetW > 0 {
 			line += gap + theme.Dim(fmt.Sprintf("%*s", resetW, resets[i]))
 		}
@@ -199,9 +200,33 @@ func (m Model) usagePanel(width, rows int) []string {
 	return lines
 }
 
+// nearestLimits keeps the n windows closest to their limits, in the order
+// given, so a short layer still shows the one that will stop a run.
+func nearestLimits(windows []harness.Window, n int) []harness.Window {
+	if n <= 0 {
+		return nil
+	}
+	if len(windows) <= n {
+		return windows
+	}
+	order := make([]int, len(windows))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return windows[b].UsedPercent - windows[a].UsedPercent })
+	order = order[:n]
+	slices.Sort(order)
+	kept := make([]harness.Window, n)
+	for i, k := range order {
+		kept[i] = windows[k]
+	}
+	return kept
+}
+
 // usageBar fills width cells in proportion to percent, with any use at all
 // showing as a sliver.
 func usageBar(percent, width int) string {
+	percent = min(max(percent, 0), 100)
 	filled := min(max((percent*width+50)/100, min(percent, 1)), width)
 	return usageStyle(percent).Render(strings.Repeat("━", filled)) + theme.Dim(strings.Repeat("─", width-filled))
 }
