@@ -4,8 +4,10 @@ import (
 	"cmp"
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -76,6 +78,12 @@ func (m Model) render() string {
 	lines := append(make([]string, margin), top...)
 	lines = append(lines, "")
 	lines = append(lines, launch...)
+	if panel := m.usagePanel(width, body-len(lines)-2); len(panel) > 0 {
+		for len(lines) < body-len(panel)-1 {
+			lines = append(lines, "")
+		}
+		lines = append(lines, panel...)
+	}
 	indent := strings.Repeat(" ", left)
 	for i, line := range lines {
 		lines[i] = indent + line
@@ -148,6 +156,129 @@ func (m Model) title(width int) string {
 		title += theme.Dim(" · choose a directory")
 	}
 	return title
+}
+
+// usagePanel is the subscription usage that limits the chosen runner, a
+// row a window with a bar, the share used and the time until it resets, in
+// width and at most rows. A window near its limit takes a warning color.
+// When rows is short the windows furthest from their limits are left out;
+// the panel is nil when even one window won't fit.
+func (m Model) usagePanel(width, rows int) []string {
+	h := m.harness()
+	now := m.opts.Now()
+	windows := harness.UsageFor(m.opts.Usage[h.Name], m.modelID(h), now)
+	windows = nearestLimits(windows, rows-1)
+	if len(windows) == 0 {
+		return nil
+	}
+	const percentW, gap = len("100%"), "  "
+	labels := make([]string, len(windows))
+	resets := make([]string, len(windows))
+	// The bars start where the drawer's values do, so they hold still as
+	// the harness changes, unless a group's name is too long for that.
+	labelW, resetW := labelWidth+gutterWidth-len(gap), 0
+	for i, w := range windows {
+		labels[i] = strings.TrimSpace(w.Scope + " " + spanName(w.Span))
+		resets[i] = untilReset(w.Resets, now)
+		labelW = max(labelW, theme.Width(labels[i]))
+		resetW = max(resetW, theme.Width(resets[i]))
+	}
+	barW := min(width-labelW-percentW-resetW-3*len(gap), 24)
+	lines := []string{theme.Dim("Subscription used")}
+	for i, w := range windows {
+		line := theme.Dim(theme.Pad(labels[i], labelW)) + gap
+		if barW >= 4 {
+			line += usageBar(w.UsedPercent, barW) + gap
+		}
+		percent := fmt.Sprintf("%d%%", w.UsedPercent)
+		line += strings.Repeat(" ", max(percentW-len(percent), 0)) + usageStyle(w.UsedPercent).Render(percent)
+		if resetW > 0 {
+			line += gap + theme.Dim(fmt.Sprintf("%*s", resetW, resets[i]))
+		}
+		lines = append(lines, theme.Truncate(line, width))
+	}
+	return lines
+}
+
+// nearestLimits keeps the n windows closest to their limits, in the order
+// given, so a short layer still shows the one that will stop a run.
+func nearestLimits(windows []harness.Window, n int) []harness.Window {
+	if n <= 0 {
+		return nil
+	}
+	if len(windows) <= n {
+		return windows
+	}
+	order := make([]int, len(windows))
+	for i := range order {
+		order[i] = i
+	}
+	slices.SortStableFunc(order, func(a, b int) int { return windows[b].UsedPercent - windows[a].UsedPercent })
+	order = order[:n]
+	slices.Sort(order)
+	kept := make([]harness.Window, n)
+	for i, k := range order {
+		kept[i] = windows[k]
+	}
+	return kept
+}
+
+// usageBar fills width cells in proportion to percent, with any use at all
+// showing as a sliver.
+func usageBar(percent, width int) string {
+	percent = min(max(percent, 0), 100)
+	filled := min(max((percent*width+50)/100, min(percent, 1)), width)
+	return usageStyle(percent).Render(strings.Repeat("━", filled)) + theme.Dim(strings.Repeat("─", width-filled))
+}
+
+func usageStyle(percent int) lipgloss.Style {
+	switch {
+	case percent >= 90:
+		return theme.Red
+	case percent >= 75:
+		return theme.Yellow
+	}
+	return lipgloss.NewStyle()
+}
+
+// untilReset is how long until a window resets, to the two largest units:
+// 4h 54m, 6d 6h; "" when the harness didn't say.
+func untilReset(resets, now time.Time) string {
+	if resets.IsZero() {
+		return ""
+	}
+	left := max(resets.Sub(now).Round(time.Minute), time.Minute)
+	days, hours, minutes := int(left.Hours())/24, int(left.Hours())%24, int(left.Minutes())%60
+	switch {
+	case days > 0 && hours > 0:
+		return fmt.Sprintf("%dd %dh", days, hours)
+	case days > 0:
+		return fmt.Sprintf("%dd", days)
+	case hours > 0 && minutes > 0:
+		return fmt.Sprintf("%dh %dm", hours, minutes)
+	case hours > 0:
+		return fmt.Sprintf("%dh", hours)
+	}
+	return fmt.Sprintf("%dm", minutes)
+}
+
+// modelID is the chosen model as fully as the form knows it, or "" when the
+// harness's default is not known.
+func (m Model) modelID(h harness.Harness) string {
+	model := m.runner.parts[partModel].value()
+	if isDefault(model) {
+		model = m.defaults[h.Name].Model
+	}
+	return cmp.Or(m.opts.ModelIDs[h.Name][model], model)
+}
+
+// spanName names a window by its length, as a harness's own usage screen
+// does: 5h, 7d.
+func spanName(span time.Duration) string {
+	if span < 24*time.Hour {
+		return fmt.Sprintf("%dh", int(span.Round(time.Hour).Hours()))
+	}
+	return fmt.Sprintf("%dd", int(span.Round(24*time.Hour).Hours()/24))
 }
 
 func (m Model) cursor() editor.Paint {

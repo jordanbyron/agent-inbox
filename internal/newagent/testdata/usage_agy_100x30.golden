@@ -1,0 +1,30 @@
+                                                                                                    
+      ▌ New agent                                                                                   
+                                                                                                    
+      │  fix it                                                                                     
+      │                                                                                             
+      │                                                                                             
+                                                                                                    
+      In ~/code/app, start ▲ agy default effort as “Fix it” in this session,                        
+      with default permissions, on a new worktree fix.                            [ Start ] ^S      
+                                                                                                    
+      ▸ Runner       harness    effort                                                              
+                     ✳ claude   default                                                             
+                     ◎ codex    low                                                                 
+                     ▲ agy      medium                                                              
+                     ◆ cursor   high                                                                
+                                xhigh                                                               
+                                max                                                                 
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+                                                                                                    
+      Subscription used                                                                             
+      Gemini 5h          ━━──────────────────────    7%  4h 55m                                     
+      Gemini 7d          ━━━━━━──────────────────   24%   6d 6h                                     
+      Claude and GPT 5h  ━───────────────────────    3%  2h 10m                                     
+      Claude and GPT 7d  ━───────────────────────    1%      5d                                     
+                                                                                                    
+      ↑↓ choose  ← → harness, model, effort  ⏎ done  ^S start                                       

@@ -45,6 +45,9 @@ type Options struct {
 	// Defaults tells what a harness starts on in dir when given no model or
 	// effort. Nil tells nothing, and the form says "default model".
 	Defaults func(r harness.Harness, dir string) harness.Default
+	// Usage is how much of its subscription each harness has used, by
+	// harness name.
+	Usage map[string][]harness.Window
 	// Sessions are the Rex sessions offered besides a new one.
 	Sessions []Session
 	// CurrentSession is the id of the session the form starts on; with

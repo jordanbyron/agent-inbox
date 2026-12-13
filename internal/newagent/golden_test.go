@@ -5,6 +5,9 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/golden"
 	"github.com/jordanbyron/agent-inbox/internal/harness"
@@ -38,6 +41,27 @@ func untrustedRoot(s *screen) {
 			return ""
 		}
 		return dir
+	}
+}
+
+func usage(s *screen) {
+	const week = 7 * 24 * time.Hour
+	// As AgyUsage reads agy's /usage, with both groups drawn on.
+	gemini := []string{"Gemini 4 Neon", "Gemini 4 Carbon", "Gemini 4 Hydrogen", "Orchestrator (Neon)"}
+	thirdParty := []string{"Claude Opus 5.5", "Claude Sonnet 5.5"}
+	s.opts.Usage = map[string][]harness.Window{
+		"claude": {
+			{Span: 5 * time.Hour, UsedPercent: 12, Resets: now.Add(4*time.Hour + 54*time.Minute)},
+			{Span: week, UsedPercent: 78, Resets: now.Add(2*24*time.Hour + time.Hour)},
+			{Span: week, UsedPercent: 92, Resets: now.Add(6 * 24 * time.Hour), Scope: "Fable", Models: []string{"Fable"}},
+		},
+		"codex": {{Span: 30 * 24 * time.Hour, UsedPercent: 6, Resets: now.Add(12 * time.Minute)}},
+		"agy": {
+			{Span: week, UsedPercent: 24, Resets: now.Add(6*24*time.Hour + 6*time.Hour), Scope: "Gemini", Models: gemini},
+			{Span: 5 * time.Hour, UsedPercent: 7, Resets: now.Add(4*time.Hour + 55*time.Minute), Scope: "Gemini", Models: gemini},
+			{Span: 5 * time.Hour, UsedPercent: 3, Resets: now.Add(2*time.Hour + 10*time.Minute), Scope: "Claude and GPT", Models: thirdParty},
+			{Span: week, UsedPercent: 1, Resets: now.Add(5 * 24 * time.Hour), Scope: "Claude and GPT", Models: thirdParty},
+		},
 	}
 }
 
@@ -92,6 +116,11 @@ var frames = []struct {
 		s.typing("done")
 	}},
 	{name: "not_a_repo", configure: notInRepo},
+	{name: "usage", configure: usage, drive: func(s *screen) { s.typing("fix it") }},
+	{name: "usage_codex", configure: usage, drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "left", "down") }},
+	{name: "usage_agy", configure: usage, drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "left", "down", "down") }},
+	{name: "usage_opus", configure: usage, drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "down", "down", "enter") }},
+	{name: "usage_none", configure: usage, drive: func(s *screen) { s.typing("fix it").to("Runner").press("enter", "left", "up", "enter") }},
 	{name: "runner", drive: func(s *screen) { s.typing("fix it").to("Runner") }},
 	{name: "runner_changed", drive: func(s *screen) {
 		s.typing("fix it").to("Runner").press("enter", "right", "down", "down", "down", "enter", "tab")
@@ -143,4 +172,15 @@ func TestGoldenFrames(t *testing.T) {
 			})
 		}
 	}
+}
+
+func TestUsageOutOfRange(t *testing.T) {
+	s := newScreen(t, 100, 30, func(s *screen) {
+		s.opts.Usage = map[string][]harness.Window{"claude": {
+			{Span: 5 * time.Hour, UsedPercent: 1500},
+			{Span: 7 * 24 * time.Hour, UsedPercent: -5},
+		}}
+	})
+	require.Contains(t, s.frame(), "1500%")
+	require.Contains(t, s.frame(), "-5%")
 }
