@@ -17,9 +17,12 @@ const (
 	FormulaPath = "Formula/agent-inbox.rb"
 )
 
+// repoURL is the program's repository on GitHub, whose tarballs the formulas build.
+const repoURL = "https://github.com/jordanbyron/agent-inbox"
+
 // ArchiveURL is the source tarball GitHub serves for tag, which the formula builds.
 func ArchiveURL(tag string) string {
-	return "https://github.com/jordanbyron/agent-inbox/archive/refs/tags/" + tag + ".tar.gz"
+	return repoURL + "/archive/refs/tags/" + tag + ".tar.gz"
 }
 
 var (
