@@ -17,19 +17,8 @@ type Floating struct {
 // FloatingLayer returns the floating layer that holds a block, and false
 // when the block is in the window's tiled layer or in no window.
 func (c *Client) FloatingLayer(ctx context.Context, sessionID, blockID string) (Floating, bool, error) {
-	var out struct {
-		Windows []struct {
-			Layers []struct {
-				ID     string     `json:"layer_id"`
-				Kind   string     `json:"kind"`
-				Bounds [4]float64 `json:"bounds"`
-				Blocks []struct {
-					ID string `json:"block_id"`
-				} `json:"blocks"`
-			} `json:"layers"`
-		} `json:"windows"`
-	}
-	if err := c.call(ctx, sessionID, "session.view", nil, &out); err != nil {
+	out, err := c.sessionView(ctx, sessionID)
+	if err != nil {
 		return Floating{}, false, err
 	}
 	for _, w := range out.Windows {
@@ -79,14 +68,8 @@ func (c *Client) TabColumns(ctx context.Context, sessionID, blockID string) (int
 	if columns <= 0 {
 		return 0, nil
 	}
-	var out struct {
-		Windows []struct {
-			Layers []struct {
-				Layout layoutNode `json:"layout"`
-			} `json:"layers"`
-		} `json:"windows"`
-	}
-	if err := c.call(ctx, sessionID, "session.view", nil, &out); err != nil {
+	out, err := c.sessionView(ctx, sessionID)
+	if err != nil {
 		return 0, err
 	}
 	for _, w := range out.Windows {
