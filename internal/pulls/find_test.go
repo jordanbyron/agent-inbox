@@ -114,6 +114,60 @@ func TestFindInText(t *testing.T) {
 		{name: "an issue", text: "https://github.com/o/r/issues/12", want: nil},
 		{name: "another host", text: "https://gitlab.com/o/r/-/merge_requests/3413", want: nil},
 		{name: "a number running into a word", text: "https://github.com/o/r/pull/12abc", want: nil},
+		{
+			name: "an OSC 8 hyperlink with a hidden destination",
+			text: "Opened \x1b[0m\x1b[38;5;6m\x1b]8;;https://github.com/jordanbyron/parks_genie/pull/1156\x1b\\PR #1156\x1b[0m\x1b]8;;\x1b\\ for review.\r\n",
+			want: []state.PullRequest{link("jordanbyron/parks_genie", 1156)},
+		},
+		{
+			name: "an OSC 8 hyperlink terminated by BEL",
+			text: "See \x1b]8;;https://github.com/o/r/pull/5\x07PR #5\x1b]8;;\x07",
+			want: []state.PullRequest{link("o/r", 5)},
+		},
+		{
+			name: "an OSC 8 hyperlink with params and a trailing path",
+			text: "\x1b]8;id=abc;https://github.com/o/r/pull/6/files?a=1&b=2#diff-1\x1b\\PR #6\x1b]8;;\x1b\\",
+			want: []state.PullRequest{link("o/r", 6)},
+		},
+		{
+			name: "interleaved plain URLs and OSC 8 hyperlinks, deduplicated in order",
+			text: "https://github.com/o/r/pull/13 and \x1b]8;;https://github.com/o/r/pull/14\x1b\\PR #14\x1b]8;;\x1b\\ and " +
+				"\x1b]8;;https://github.com/o/r/pull/13\x1b\\again\x1b]8;;\x1b\\ and https://github.com/o/r/pull/15",
+			want: []state.PullRequest{link("o/r", 13), link("o/r", 14), link("o/r", 15)},
+		},
+		{
+			name: "an OSC 8 hyperlink whose visible text is the same URL",
+			text: "\x1b]8;;https://github.com/o/r/pull/10\x1b\\https://github.com/o/r/pull/10\x1b]8;;\x1b\\",
+			want: []state.PullRequest{link("o/r", 10)},
+		},
+		{
+			name: "an OSC 8 hyperlink whose visible text names another pull request",
+			text: "\x1b]8;;https://github.com/o/r/pull/11\x1b\\https://github.com/o/r/pull/12\x1b]8;;\x1b\\",
+			want: []state.PullRequest{link("o/r", 11), link("o/r", 12)},
+		},
+		{
+			name: "a plain URL split by SGR styling",
+			text: "https://github.com/o/\x1b[0m\x1b[38;5;1mr\x1b[0m/pull/7",
+			want: []state.PullRequest{link("o/r", 7)},
+		},
+		{
+			name: "a plain URL separated from the next word by cursor movement",
+			text: "https://github.com/o/r/pull/22\x1b[4Cword",
+			want: []state.PullRequest{link("o/r", 22)},
+		},
+		{
+			name: "non-pull OSC 8 links and other OSC sequences are ignored",
+			text: "\x1b]0;https://github.com/o/r/pull/99\x07" +
+				"\x1b]8;;https://github.com/o/r/issues/12\x1b\\issue\x1b]8;;\x1b\\ " +
+				"\x1b]8;;https://example.com/?next=https://github.com/o/r/pull/98\x1b\\redirect\x1b]8;;\x1b\\ " +
+				"\x1b]8;https://github.com/o/r/pull/97\x1b\\missing-second-semicolon\x1b]8;;\x1b\\",
+			want: nil,
+		},
+		{
+			name: "an unterminated OSC 8 sequence",
+			text: "\x1b]8;;https://github.com/o/r/pull/44",
+			want: nil,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

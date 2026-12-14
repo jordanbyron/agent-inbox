@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/jordanbyron/agent-inbox/internal/state"
 )
 
@@ -61,11 +63,11 @@ func FindByBranch(ctx context.Context, gh Runner, dir string, branches []string)
 }
 
 // FindInText returns the GitHub pull request links in text, such as a
-// terminal capture, in the order they first appear.
+// plain or VT terminal capture, in the order they first appear.
 func FindInText(text string) []state.PullRequest {
 	var found []state.PullRequest
 	seen := map[string]bool{}
-	for _, m := range pullURL.FindAllStringSubmatch(text, -1) {
+	for _, m := range pullURL.FindAllStringSubmatch(searchableText(text), -1) {
 		pr, ok := linkTo(m[1], m[2], m[3], state.SourceCapture)
 		if ok && !seen[pr.URL] {
 			seen[pr.URL] = true
@@ -73,6 +75,63 @@ func FindInText(text string) []state.PullRequest {
 		}
 	}
 	return found
+}
+
+// searchableText strips terminal styling while splicing OSC 8 pull request
+// destinations at the point they appear and turning cursor-movement gaps
+// into spaces so word boundaries hold.
+func searchableText(text string) string {
+	if !strings.Contains(text, "\x1b") {
+		return text
+	}
+	var b strings.Builder
+	b.Grow(len(text))
+	p := ansi.NewParser()
+	p.SetHandler(ansi.Handler{
+		Print: func(r rune) { b.WriteRune(r) },
+		Execute: func(c byte) {
+			switch c {
+			case '\n', '\r', '\t':
+				b.WriteByte(c)
+			default:
+				b.WriteByte(' ')
+			}
+		},
+		HandleCsi: func(cmd ansi.Cmd, _ ansi.Params) {
+			// SGR styles can split a plain URL without breaking the word;
+			// cursor movement such as CUF stands in for empty cells.
+			if cmd != 'm' {
+				b.WriteByte(' ')
+			}
+		},
+		HandleOsc: func(cmd int, data []byte) {
+			if uri, ok := oscHyperlinkURI(cmd, data); ok && linkURL.MatchString(uri) {
+				b.WriteByte(' ')
+				b.WriteString(uri)
+				b.WriteByte(' ')
+			}
+		},
+	})
+	for i := range len(text) {
+		p.Advance(text[i])
+	}
+	return b.String()
+}
+
+func oscHyperlinkURI(cmd int, data []byte) (string, bool) {
+	if cmd != 8 {
+		return "", false
+	}
+	// OSC 8 payloads have the form "8;params;URI".
+	_, rest, ok := strings.Cut(string(data), ";")
+	if !ok {
+		return "", false
+	}
+	_, uri, ok := strings.Cut(rest, ";")
+	if !ok || uri == "" {
+		return "", false
+	}
+	return uri, true
 }
 
 // Link reads a pull request typed by hand: a link, owner/repo#n, or #n or n

@@ -39,6 +39,13 @@ date to anything new.
   found`, with no code, and also exits 3.
 - `rex capture --unwrap` joins soft-wrapped lines, so a long link comes back
   on one line.
+- `rex capture` defaults to `--format=text`, which strips OSC 8 hyperlink
+  targets and returns only the visible label (so a rendered Markdown link like
+  `PR #1156` loses its URL). `--format=vt` with `--trim --unwrap` keeps
+  soft-wrapped lines unwrapped, normalizes both BEL- and ST-terminated OSC 8
+  hyperlinks to ST (`ESC ] 8 ; params ; URI ESC \`), and emits CSI
+  cursor-forward (`ESC [ N C`) for unwritten cell gaps where `--format=text`
+  emits spaces. Seen 2026-12-14 with 0.1.0-preview.25 (API revision 24).
 - `rex capture --format=html` closes an OSC 8 link's `</a>` inside the first
   span of the next line, so a browser underlines that line's leading spaces
   too. Moving each `</a>` back before the `</div>` ahead of it fixes the

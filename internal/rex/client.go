@@ -377,10 +377,11 @@ func (c *Client) Show(ctx context.Context, sessionID, blockID string) error {
 	return errors.Join(errs...)
 }
 
-// Capture returns a block's screen and scrollback as text, with
-// soft-wrapped lines joined so a long link comes back whole.
+// Capture returns a block's screen and scrollback as VT output, with
+// soft-wrapped lines joined so a long link comes back whole and OSC 8
+// hyperlinks kept intact.
 func (c *Client) Capture(ctx context.Context, sessionID, blockID string) (string, error) {
-	out, err := c.run(ctx, "capture", "capture", "-s", sessionID, "-b", blockID, "--trim", "--unwrap")
+	out, err := c.run(ctx, "capture", "capture", "-s", sessionID, "-b", blockID, "--trim", "--unwrap", "--format=vt")
 	return string(out), err
 }
 

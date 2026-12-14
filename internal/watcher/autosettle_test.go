@@ -41,6 +41,52 @@ func mergedAgent(t *testing.T) (tw *testWatcher, app, work, editor, tab string) 
 	return tw, app, work, editor, tab
 }
 
+func TestAutoSettleDiscoversHiddenHyperlinkInSharedCheckout(t *testing.T) {
+	cases := []struct {
+		name     string
+		closedAt time.Time
+		settles  bool
+	}{
+		{name: "merged after the agent began", closedAt: t0, settles: true},
+		{name: "merged before the agent began stays a mention", closedAt: t0.Add(-2 * time.Hour), settles: false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			tw := newTestWatcher(t)
+			work := tw.rex.AddSession("work")
+			editor, _ := tw.tab(work, "")
+			tab, block := tw.tab(work, "agent-inbox:a1")
+			app := tw.rex.AddApp("Rex", work)
+			tw.edit(func(st *state.State) { st.Records["a1"] = launched(work, "/r/app") })
+			tw.gh.set(1156, ghPR{state: "MERGED", closedAt: c.closedAt}, "")
+			tw.rex.SetCapture(block, "Opened \x1b[0m\x1b[38;5;6m\x1b]8;;"+prURL(1156)+"\x1b\\PR #1156\x1b[0m\x1b]8;;\x1b\\ for review.\r\n")
+			tw.start()
+			require.NoError(t, tw.rex.Display(app, work, editor))
+			tw.waitLog(heardApp)
+
+			tw.status(work, block, working)
+			tw.waitRow("a1", hasStatus(triage.StatusWorking))
+			tw.status(work, block, idle)
+			tw.waitRow("a1", func(r snapshot.Row) bool { return len(r.PullRequests) == 1 })
+			tw.clock.Advance(time.Second)
+
+			if c.settles {
+				row := tw.waitSection("a1", settled)
+				require.Equal(t, 1156, row.PullRequests[0].Number)
+				require.Equal(t, state.SourceCapture, row.PullRequests[0].Source)
+				require.Equal(t, []string{tab}, tw.rex.ClosedWindows())
+				return
+			}
+			row, section := tw.waitRow("a1", headline(state.PRStateMerged))
+			require.Equal(t, active, section)
+			require.Equal(t, 1156, row.PullRequests[0].Number)
+			require.Equal(t, state.SourceCapture, row.PullRequests[0].Source)
+			tw.heartbeat()
+			require.Empty(t, tw.rex.ClosedWindows())
+		})
+	}
+}
+
 func TestAutoSettleHeldWhileTabShown(t *testing.T) {
 	tw, app, work, editor, tab := mergedAgent(t)
 	require.NoError(t, tw.rex.Display(app, work, tab))
