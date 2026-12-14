@@ -142,7 +142,8 @@ func (i Installer) Status(ctx context.Context) (Status, error) {
 	_, mine := i.binToKeep(c.runs())
 	s.Foreign = s.Bin != "" && !mine
 	if s.State == Installed {
-		s.Current = c.ModuleBefore == luasnippet.Module(s.Bin) && c.Before == c.survey.installed()
+		c.installRunning(s.Bin)
+		s.Current = !c.Changed()
 	}
 	return s, nil
 }
@@ -154,6 +155,11 @@ func (c *config) runs() string {
 		return strings.Join(c.survey.lines[c.survey.from:c.survey.to], "")
 	}
 	return c.ModuleBefore
+}
+
+// installRunning sets c to become an install whose module runs bin.
+func (c *config) installRunning(bin string) {
+	c.After, c.ModuleAfter = c.survey.installed(), luasnippet.Module(bin)
 }
 
 // Install puts the block in init.lua and writes the module to run this
@@ -187,7 +193,7 @@ func (i Installer) plan(c *config) error {
 	if installed, ok := luasnippet.ModuleBin(c.runs()); ok && sameFile(installed, i.Bin) {
 		bin = installed
 	}
-	c.After, c.ModuleAfter = c.survey.installed(), luasnippet.Module(bin)
+	c.installRunning(bin)
 	return nil
 }
 
@@ -213,7 +219,7 @@ func (i Installer) Auto(ctx context.Context) (Change, error) {
 		if !mine {
 			return c.Change, nil
 		}
-		c.After, c.ModuleAfter = c.survey.installed(), luasnippet.Module(bin)
+		c.installRunning(bin)
 		return c.apply(ctx, i.Rex, false)
 	case Absent, Pasted:
 		if !i.Unattended || i.remembered().Declined || c.survey.state == Pasted && !mine {
