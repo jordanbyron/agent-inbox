@@ -18,13 +18,13 @@ func newHoldFocusCommand() *cobra.Command {
 		Hidden: true,
 		Args:   cobra.ExactArgs(3),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			bin, err := findRexBinary()
+			r, err := findRex()
 			if err != nil {
 				return err
 			}
 			ctx, cancel := context.WithTimeout(cmd.Context(), holdFocusTimeout)
 			defer cancel()
-			return rex.HoldFocus(ctx, rex.New(bin), args[0], args[1], args[2])
+			return rex.HoldFocus(ctx, r, args[0], args[1], args[2])
 		},
 	}
 }
