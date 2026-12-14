@@ -105,9 +105,9 @@ func searchableText(text string) string {
 			}
 		},
 		HandleOsc: func(cmd int, data []byte) {
-			if uri, ok := oscHyperlinkURI(cmd, data); ok && linkURL.MatchString(uri) {
+			if url, ok := oscHyperlinkPullURL(cmd, data); ok {
 				b.WriteByte(' ')
-				b.WriteString(uri)
+				b.WriteString(url)
 				b.WriteByte(' ')
 			}
 		},
@@ -118,7 +118,7 @@ func searchableText(text string) string {
 	return b.String()
 }
 
-func oscHyperlinkURI(cmd int, data []byte) (string, bool) {
+func oscHyperlinkPullURL(cmd int, data []byte) (string, bool) {
 	if cmd != 8 {
 		return "", false
 	}
@@ -128,10 +128,18 @@ func oscHyperlinkURI(cmd int, data []byte) (string, bool) {
 		return "", false
 	}
 	_, uri, ok := strings.Cut(rest, ";")
-	if !ok || uri == "" {
+	if !ok {
 		return "", false
 	}
-	return uri, true
+	m := linkURL.FindStringSubmatch(uri)
+	if m == nil {
+		return "", false
+	}
+	pr, ok := linkTo(m[1], m[2], m[3], state.SourceCapture)
+	if !ok {
+		return "", false
+	}
+	return pr.URL, true
 }
 
 // Link reads a pull request typed by hand: a link, owner/repo#n, or #n or n

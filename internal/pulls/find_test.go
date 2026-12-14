@@ -130,6 +130,11 @@ func TestFindInText(t *testing.T) {
 			want: []state.PullRequest{link("o/r", 6)},
 		},
 		{
+			name: "an OSC 8 hyperlink with another pull request URL in its query string",
+			text: "See \x1b]8;;https://github.com/o/r/pull/12?ref=https://github.com/other/project/pull/88\x1b\\PR #12\x1b]8;;\x1b\\ and https://github.com/o/r/pull/15",
+			want: []state.PullRequest{link("o/r", 12), link("o/r", 15)},
+		},
+		{
 			name: "interleaved plain URLs and OSC 8 hyperlinks, deduplicated in order",
 			text: "https://github.com/o/r/pull/13 and \x1b]8;;https://github.com/o/r/pull/14\x1b\\PR #14\x1b]8;;\x1b\\ and " +
 				"\x1b]8;;https://github.com/o/r/pull/13\x1b\\again\x1b]8;;\x1b\\ and https://github.com/o/r/pull/15",
