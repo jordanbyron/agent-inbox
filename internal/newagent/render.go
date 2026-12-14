@@ -817,7 +817,7 @@ func (m Model) drawerValue(key fieldKey, width int) string {
 	switch key {
 	case fieldName:
 		if m.name.Empty() {
-			hint := theme.Dim(theme.Truncate(worktree.NameFromPrompt(m.prompt.Expand(m.harness().MentionFile)), width-1))
+			hint := theme.Dim(theme.Truncate(m.nameShown(), width-1))
 			return m.cursor().Cursor(" ") + hint
 		}
 		return m.name.Row(width, m.cursor())
