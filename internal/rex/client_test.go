@@ -351,7 +351,7 @@ func TestCapture(t *testing.T) {
 	text, err := client.Capture(t.Context(), testSession, testBlock)
 	require.NoError(t, err)
 	require.Equal(t, "https://github.com/example/repo/pull/12\n", text)
-	require.Equal(t, []string{"capture -s " + testSession + " -b " + testBlock + " --trim --unwrap"}, calls())
+	require.Equal(t, []string{"capture -s " + testSession + " -b " + testBlock + " --trim --unwrap --format=vt"}, calls())
 }
 
 func TestCallHonorsContext(t *testing.T) {
