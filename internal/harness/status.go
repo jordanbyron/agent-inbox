@@ -28,6 +28,5 @@ type StatusRecord struct {
 	ID    string
 	State string
 	Kind  string
-	Title string
 	Msg   string
 }

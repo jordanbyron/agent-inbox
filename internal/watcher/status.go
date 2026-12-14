@@ -78,7 +78,6 @@ func (j statusJob) run(ctx context.Context, f *finder) finding {
 			Kind:         rec.Kind,
 			App:          j.app,
 			EffectiveApp: j.app,
-			Title:        rec.Title,
 			Msg:          rec.Msg,
 		}
 	}
