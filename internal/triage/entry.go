@@ -173,7 +173,13 @@ func wakeNudge(base PRBaseline, pr PullRequest) string {
 
 // SetSnooze applies s, replacing any previous snooze.
 func (e *Entry) SetSnooze(s Snooze) {
+	e.clearSnooze()
 	e.Snooze = s.clone()
+}
+
+// clearSnooze drops the snooze and the pull request wake and nudge it left.
+func (e *Entry) clearSnooze() {
+	e.Snooze = Snooze{}
 	e.PRWokeAt = unixtime.Time{}
 	e.PRNudge = ""
 }
@@ -181,9 +187,7 @@ func (e *Entry) SetSnooze(s Snooze) {
 // Revive ends a snooze, a settle and a shelving, and holds off auto-settle
 // until a pull request resolves that had not resolved by now.
 func (e *Entry) Revive(a Agent, now time.Time) {
-	e.Snooze = Snooze{}
-	e.PRWokeAt = unixtime.Time{}
-	e.PRNudge = ""
+	e.clearSnooze()
 	e.SettledAt = unixtime.Time{}
 	e.ShelvedAt = unixtime.Time{}
 	e.RevivedAt = unixtime.At(now)
@@ -200,9 +204,7 @@ func (e *Entry) Revive(a Agent, now time.Time) {
 func (e *Entry) Settle(now time.Time) {
 	e.SettledAt = unixtime.At(now)
 	e.ShelvedAt = unixtime.Time{}
-	e.Snooze = Snooze{}
-	e.PRWokeAt = unixtime.Time{}
-	e.PRNudge = ""
+	e.clearSnooze()
 	e.RevivedAt = unixtime.Time{}
 	e.RevivedPRs = nil
 }
