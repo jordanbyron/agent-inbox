@@ -81,22 +81,24 @@ func Resolve(ctx context.Context, opts Options) (string, error) {
 		return cached.Path, nil
 	}
 
-	probed, err := prober.Probe(ctx, shell)
-	if err != nil {
-		if ctx.Err() == nil && opts.StateDir != "" {
-			_ = writeCache(cachePath, cacheEntry{Shell: shell, Fingerprint: fp, Failed: true})
+	// No StateDir means no cache to keep.
+	save := func(e cacheEntry) {
+		if opts.StateDir != "" {
+			_ = writeCache(cachePath, e)
 		}
-		return "", fmt.Errorf("probing %s PATH: %w", shell, err)
 	}
-	if probed == "" {
-		if ctx.Err() == nil && opts.StateDir != "" {
-			_ = writeCache(cachePath, cacheEntry{Shell: shell, Fingerprint: fp, Failed: true})
+	probed, err := prober.Probe(ctx, shell)
+	if err != nil || probed == "" {
+		// A canceled caller says nothing about the shell, so it isn't cached.
+		if ctx.Err() == nil {
+			save(cacheEntry{Shell: shell, Fingerprint: fp, Failed: true})
+		}
+		if err != nil {
+			return "", fmt.Errorf("probing %s PATH: %w", shell, err)
 		}
 		return "", nil
 	}
-	if opts.StateDir != "" {
-		_ = writeCache(cachePath, cacheEntry{Shell: shell, Fingerprint: fp, Path: probed})
-	}
+	save(cacheEntry{Shell: shell, Fingerprint: fp, Path: probed})
 	return probed, nil
 }
 
