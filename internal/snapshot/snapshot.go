@@ -105,7 +105,8 @@ const (
 	KindAuth       Kind = "auth"
 )
 
-// Work is a sub-agent or shell an agent started, from a child status record.
+// Work is a sub-agent, shell or other task an agent started, from a child
+// status record.
 type Work struct {
 	What   WorkKind      `json:"what"`
 	Title  string        `json:"title,omitempty"`
@@ -127,7 +128,7 @@ type Row struct {
 	// Key is the agent id of a launched agent, or the block id of a found one.
 	Key string `json:"key"`
 	// Label is what the row is called: the alias if one is set, else the
-	// agent's name.
+	// agent's title or name, else its directory or harness.
 	Label   string        `json:"label"`
 	Alias   string        `json:"alias,omitempty"`
 	Harness string        `json:"harness"`
