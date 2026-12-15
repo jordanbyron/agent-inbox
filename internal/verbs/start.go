@@ -40,6 +40,11 @@ type StartRequest struct {
 	Show     bool
 }
 
+// name is what the agent is called: Name, or one drawn from the prompt.
+func (r StartRequest) name() string {
+	return cmp.Or(r.Name, worktree.NameFromPrompt(r.Prompt))
+}
+
 // Start writes the new agent's record, makes its worktree and starts it in
 // a new Rex tab, in that order. A failure undoes the steps before it. When
 // only trusting the worktree, parking the inbox or showing the tab fails,
@@ -69,15 +74,12 @@ func (in *Inbox) Start(ctx context.Context, req StartRequest) (Agent, error) {
 	}
 	rec := state.Record{
 		Harness:    r.Name,
-		Name:       req.Name,
+		Name:       req.name(),
 		Dir:        dir,
 		Model:      req.Model,
 		Parent:     parent,
 		RexSession: sessionID,
 		Began:      unixtime.At(in.Now()),
-	}
-	if rec.Name == "" {
-		rec.Name = worktree.NameFromPrompt(req.Prompt)
 	}
 	if r.TakesSessionID() {
 		rec.SessionID = harness.NewSessionID()
@@ -173,7 +175,7 @@ func (in *Inbox) WorktreeByDefault(harnessName string) (bool, error) {
 // it: the agent's name, and whether origin is fetched first for its
 // worktree.
 func (in *Inbox) Starting(ctx context.Context, req StartRequest) string {
-	name := cmp.Or(req.Name, worktree.NameFromPrompt(req.Prompt))
+	name := req.name()
 	if req.Worktree && in.Config.Worktree.Base == config.BaseFresh && worktree.InRepo(ctx, in.Git, req.Dir) {
 		return "starting " + name + ": fetching origin…"
 	}
