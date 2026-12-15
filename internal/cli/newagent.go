@@ -198,8 +198,7 @@ func modelIDs(harnesses harness.Set, where harness.Where, st *state.State) map[s
 	if st == nil {
 		return nil
 	}
-	records := slices.Collect(maps.Values(st.Records))
-	slices.SortFunc(records, func(a, b state.Record) int { return b.Began.Compare(a.Began.Time) })
+	records := newestFirst(st)
 	out := map[string]map[string]string{}
 	for _, r := range harnesses {
 		var started []harness.Started
@@ -261,8 +260,7 @@ func recentDirs(ctx context.Context, git worktree.Git, st *state.State) ([]strin
 	if st == nil {
 		return nil, nil
 	}
-	records := slices.Collect(maps.Values(st.Records))
-	slices.SortFunc(records, func(a, b state.Record) int { return b.Began.Compare(a.Began.Time) })
+	records := newestFirst(st)
 	var dirs []string
 	uses := map[string]fuzzy.Use{}
 	for _, r := range records {
@@ -296,6 +294,12 @@ func recentDirs(ctx context.Context, git worktree.Git, st *state.State) ([]strin
 		uses[d.Dir] = u
 	}
 	return dirs, uses
+}
+
+func newestFirst(st *state.State) []state.Record {
+	records := slices.Collect(maps.Values(st.Records))
+	slices.SortFunc(records, func(a, b state.Record) int { return b.Began.Compare(a.Began.Time) })
+	return records
 }
 
 // offered is the harnesses installed here, so one the user can't run stays
