@@ -17,11 +17,10 @@ var typeLabels = []struct{ prefix, label string }{
 }
 
 // PullRequestFields is the --json gh pr view needs to fill a PullRequest.
-const PullRequestFields = "number,title,labels,commits"
+const PullRequestFields = "title,labels,commits"
 
 // PullRequest is a pull request merged since the last release.
 type PullRequest struct {
-	Number         int
 	Title          string
 	LabelNames     []string
 	CommitSubjects []string
@@ -30,7 +29,6 @@ type PullRequest struct {
 // ParsePullRequest reads gh pr view's JSON for PullRequestFields.
 func ParsePullRequest(data []byte) (PullRequest, error) {
 	var raw struct {
-		Number  int
 		Title   string
 		Labels  []struct{ Name string }
 		Commits []struct{ MessageHeadline string }
@@ -38,7 +36,7 @@ func ParsePullRequest(data []byte) (PullRequest, error) {
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return PullRequest{}, fmt.Errorf("reading pull request: %w", err)
 	}
-	pr := PullRequest{Number: raw.Number, Title: raw.Title}
+	pr := PullRequest{Title: raw.Title}
 	for _, l := range raw.Labels {
 		pr.LabelNames = append(pr.LabelNames, l.Name)
 	}

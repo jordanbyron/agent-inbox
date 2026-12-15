@@ -10,13 +10,13 @@ import (
 
 func TestParsePullRequest(t *testing.T) {
 	pr, err := release.ParsePullRequest([]byte(`{
-		"number": 29, "title": "Add a Start button",
+		"title": "Add a Start button",
 		"labels": [{"name": "ai-generated"}],
 		"commits": [{"messageHeadline": "feat: add a Start button"}]
 	}`))
 	require.NoError(t, err)
 	require.Equal(t, release.PullRequest{
-		Number: 29, Title: "Add a Start button",
+		Title:      "Add a Start button",
 		LabelNames: []string{"ai-generated"}, CommitSubjects: []string{"feat: add a Start button"},
 	}, pr)
 }
