@@ -52,8 +52,8 @@ const (
 	serverProbes = 5
 )
 
-// The finder's gh and git calls and each reap sweep get a deadline, since
-// one that hung would stop the finder or the loop for good. A rex call
+// Each finder job, reap sweep, release check and usage ask gets a deadline,
+// since one that hung would stall whatever waits on it for good. A rex call
 // needs none: the rex CLI gives up on its own after 10 seconds.
 var (
 	findTimeout = time.Minute
@@ -68,7 +68,8 @@ type Options struct {
 	Clock Clock
 	// StateDir is the Rex server's state directory, from state.Dir.
 	StateDir string
-	// Home holds the harnesses' own files, where their titles are read.
+	// Home holds the harnesses' own files, where their sessions, statuses
+	// and titles are read.
 	Home   string
 	Config config.Config
 	// Version is this binary's, written into the lock and the snapshot.
