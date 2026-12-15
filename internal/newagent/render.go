@@ -32,6 +32,8 @@ const (
 	maxNameWidth  = 36
 	gutterWidth   = 3
 	labelWidth    = 12
+	// Below this width the drawers drop their label column.
+	narrowDrawer = 60
 	// Past this many rows the sentence takes a shorter phrasing, so a
 	// narrow layer keeps rows for the prompt.
 	maxSentenceRows = 3
@@ -782,7 +784,7 @@ func (m Model) drawer(width, rows int) []string {
 		return nil
 	case m.focus == fieldStart:
 		indent := labelWidth + 2
-		if width < 60 {
+		if width < narrowDrawer {
 			indent = 2
 		}
 		return []string{theme.Pad("", indent) + theme.Hint("⏎", "start it") + "   " + theme.Hint("^O", "start it and show its tab")}
@@ -805,7 +807,7 @@ func (m Model) drawerLabel(width int) string {
 		style = theme.Red.Bold(true)
 	}
 	label := fieldLabels[m.focus]
-	if width >= 60 {
+	if width >= narrowDrawer {
 		label = theme.Pad(label, labelWidth)
 	} else {
 		label += "  "
@@ -855,7 +857,7 @@ func (m Model) drawerValue(key fieldKey, width int) string {
 func (m Model) dirDrawer(width, rows int) []string {
 	label := m.drawerLabel(width)
 	indent := labelWidth
-	if width < 60 {
+	if width < narrowDrawer {
 		indent = 0
 	}
 	lines := []string{label + m.dir.Input(width-theme.Width(label)-1)}
