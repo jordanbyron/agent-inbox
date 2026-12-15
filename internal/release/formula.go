@@ -9,13 +9,12 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/jordanbyron/agent-inbox/internal/upgrade"
 )
 
-// The tap Homebrew installs agent-inbox from: brew install jordanbyron/tap/agent-inbox.
-const (
-	TapRepo     = "jordanbyron/homebrew-tap"
-	FormulaPath = "Formula/agent-inbox.rb"
-)
+// FormulaPath is the stable formula in upgrade.TapRepo: brew install jordanbyron/tap/agent-inbox.
+const FormulaPath = "Formula/agent-inbox.rb"
 
 // repoURL is the program's repository on GitHub, whose tarballs the formulas build.
 const repoURL = "https://github.com/jordanbyron/agent-inbox"
@@ -58,7 +57,7 @@ func UpdateTap(sh Shell, out io.Writer, tag string) error {
 	if err := tap.Publish(map[string]string{FormulaPath: bumped}, "agent-inbox "+tag); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(out, "%s now installs %s\n", TapRepo, tag)
+	_, err = fmt.Fprintf(out, "%s now installs %s\n", upgrade.TapRepo, tag)
 	return err
 }
 
@@ -103,7 +102,7 @@ func (t *ShellTap) clone() (string, error) {
 	}
 	t.dir = dir
 	tap := filepath.Join(dir, "tap")
-	if _, err := t.sh.Run("gh", "repo", "clone", TapRepo, tap, "--", "--quiet", "--depth=1"); err != nil {
+	if _, err := t.sh.Run("gh", "repo", "clone", upgrade.TapRepo, tap, "--", "--quiet", "--depth=1"); err != nil {
 		return "", err
 	}
 	return tap, nil

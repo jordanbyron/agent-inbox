@@ -103,7 +103,7 @@ func Nightly(env NightlyEnv, out io.Writer, dryRun bool) error {
 	if err != nil {
 		return err
 	}
-	published, err := env.Tap.Read(NightlyFormulaPath)
+	published, err := env.Tap.Read(upgrade.NightlyFormulaPath)
 	if err != nil {
 		return err
 	}
@@ -260,7 +260,7 @@ func publishNightly(env NightlyEnv, out io.Writer, b build, notes, commit, versi
 			return fmt.Errorf("%s is pushed but the formula still installs the last nightly: %w", NightlyBranch, err)
 		}
 	}
-	files := map[string]string{NightlyFormulaPath: NightlyFormula(commit, version, sha256)}
+	files := map[string]string{upgrade.NightlyFormulaPath: NightlyFormula(commit, version, sha256)}
 	if stableWithConflict != stable {
 		files[FormulaPath] = stableWithConflict
 	}
@@ -268,9 +268,9 @@ func publishNightly(env NightlyEnv, out io.Writer, b build, notes, commit, versi
 	w := &reportWriter{w: out}
 	if dryRun {
 		w.printf("would force-push %s to origin %s\n", commit, NightlyBranch)
-		for _, path := range []string{NightlyFormulaPath, FormulaPath} {
+		for _, path := range []string{upgrade.NightlyFormulaPath, FormulaPath} {
 			if text, ok := files[path]; ok {
-				w.printf("would write %s in %s:\n\n%s\n", path, TapRepo, text)
+				w.printf("would write %s in %s:\n\n%s\n", path, upgrade.TapRepo, text)
 			}
 		}
 		w.printf("would replace the GitHub release %s with %q:\n\n%s\n", NightlyTag, "Nightly "+version, notes)
@@ -278,7 +278,7 @@ func publishNightly(env NightlyEnv, out io.Writer, b build, notes, commit, versi
 		if err := env.Tap.Publish(files, "agent-inbox-nightly "+version); err != nil {
 			return fmt.Errorf("%s is pushed but the formula still installs the last nightly: %w", NightlyBranch, err)
 		}
-		w.printf("%s now installs %s\n", TapRepo, version)
+		w.printf("%s now installs %s\n", upgrade.TapRepo, version)
 		url, err := env.Releases.Replace(NightlyTag, commit, "Nightly "+version, notes)
 		if err != nil {
 			return fmt.Errorf("%s is out but has no GitHub release: %w", version, err)

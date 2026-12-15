@@ -6,6 +6,8 @@ import (
 	"io"
 	"strconv"
 	"strings"
+
+	"github.com/jordanbyron/agent-inbox/internal/upgrade"
 )
 
 // Shell runs a command and returns its trimmed standard output.
@@ -74,7 +76,7 @@ func Cut(sh Shell, ci CI, out io.Writer, opts Options) error {
 		return err
 	}
 	if opts.DryRun {
-		_, err := fmt.Fprintf(out, "would release %s: %s, and move %s to it\n", tag, reason, TapRepo)
+		_, err := fmt.Fprintf(out, "would release %s: %s, and move %s to it\n", tag, reason, upgrade.TapRepo)
 		return err
 	}
 	if err := publish(sh, out, tag, head, last); err != nil {
