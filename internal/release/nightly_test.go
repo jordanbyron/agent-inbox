@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/jordanbyron/agent-inbox/internal/release"
+	"github.com/jordanbyron/agent-inbox/internal/upgrade"
 )
 
 type fakeWorkspace struct {
@@ -260,7 +261,7 @@ func TestNightly(t *testing.T) {
 			require.Equal(t, []string{commit}, r.ws.pushed)
 			require.Equal(t, []string{release.CommitArchiveURL(commit)}, r.hashed)
 			version := "0.13.2-nightly.20261204.0930." + commit[:7]
-			require.Equal(t, release.NightlyFormula(commit, version, "fff"), r.tap.published[release.NightlyFormulaPath])
+			require.Equal(t, release.NightlyFormula(commit, version, "fff"), r.tap.published[upgrade.NightlyFormulaPath])
 			require.Contains(t, r.tap.published[release.FormulaPath], `conflicts_with "agent-inbox-nightly"`)
 			for _, line := range append(append(c.wantIn, c.wantSkip...), "commit:  "+commit, "version: "+version, "brew install jordanbyron/tap/agent-inbox-nightly") {
 				require.Contains(t, r.out.String(), line)
@@ -317,7 +318,7 @@ func TestNightlyWithAnUnchangedTreeDoesNothing(t *testing.T) {
 			if c.name == "same merges" {
 				published = r.commitOf(11, 12, 13)
 			}
-			r.tap.files[release.NightlyFormulaPath] = release.NightlyFormula(published, "0.13.2-nightly.20261203.1200."+published[:7], "eee")
+			r.tap.files[upgrade.NightlyFormulaPath] = release.NightlyFormula(published, "0.13.2-nightly.20261203.1200."+published[:7], "eee")
 			if c.setup != nil {
 				c.setup(r)
 			}

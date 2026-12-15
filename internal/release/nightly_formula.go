@@ -6,9 +6,6 @@ import (
 	"strings"
 )
 
-// NightlyFormulaPath is the nightly formula: brew install jordanbyron/tap/agent-inbox-nightly.
-const NightlyFormulaPath = "Formula/agent-inbox-nightly.rb"
-
 // CommitArchiveURL is the source tarball GitHub serves for a commit.
 func CommitArchiveURL(commit string) string {
 	return repoURL + "/archive/" + commit + ".tar.gz"

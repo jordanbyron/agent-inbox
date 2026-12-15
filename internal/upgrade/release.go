@@ -15,9 +15,15 @@ import (
 	"time"
 )
 
+// TapRepo is the Homebrew tap agent-inbox's formulas live in.
+const TapRepo = "jordanbyron/homebrew-tap"
+
+// NightlyFormulaPath is the nightly formula in TapRepo, which Tap reads.
+const NightlyFormulaPath = "Formula/agent-inbox-nightly.rb"
+
 const (
 	latestReleaseURL  = "https://api.github.com/repos/jordanbyron/agent-inbox/releases/latest"
-	nightlyFormulaURL = "https://raw.githubusercontent.com/jordanbyron/homebrew-tap/main/Formula/agent-inbox-nightly.rb"
+	nightlyFormulaURL = "https://raw.githubusercontent.com/" + TapRepo + "/main/" + NightlyFormulaPath
 )
 
 // Releases says what the newest build on one channel is.
