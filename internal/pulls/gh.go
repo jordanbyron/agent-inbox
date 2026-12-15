@@ -59,8 +59,9 @@ const branchArgs = `first: 5, states: [OPEN, MERGED, CLOSED], orderBy: {field: C
 func branchQuery(branches int) string {
 	var vars, fields strings.Builder
 	for i := range branches {
-		fmt.Fprintf(&vars, ", $b%d: String!", i)
-		fmt.Fprintf(&fields, "    b%d: pullRequests(headRefName: $b%d, %s) { nodes { ...pr } }\n", i, i, branchArgs)
+		alias := branchAlias(i)
+		fmt.Fprintf(&vars, ", $%s: String!", alias)
+		fmt.Fprintf(&fields, "    %s: pullRequests(headRefName: $%s, %s) { nodes { ...pr } }\n", alias, alias, branchArgs)
 	}
 	return repositoryQuery(vars.String(), fields.String())
 }
@@ -78,6 +79,10 @@ func numberQuery(numbers []int) string {
 func repositoryQuery(vars, fields string) string {
 	return fmt.Sprintf("query($owner: String!, $name: String!%s) {\n  viewer { login }\n  repository(owner: $owner, name: $name) {\n%s  }\n}\n%s",
 		vars, fields, prFragment)
+}
+
+func branchAlias(i int) string {
+	return "b" + strconv.Itoa(i)
 }
 
 func numberAlias(n int) string {
