@@ -263,7 +263,7 @@ func (m *Model) again(r Result) {
 	m.choices[fieldSession].choose(r.Session)
 	m.choices[fieldPermissions].choose(r.Permissions)
 	m.refresh()
-	m.choices[fieldWorktree].pick = boolIndex(r.Worktree)
+	m.chooseWorktree(r.Worktree)
 }
 
 func sessionChoice(sessions []Session, current string) *choice {
@@ -315,7 +315,7 @@ func (m *Model) refresh() {
 		m.inRepo = m.opts.InRepo(dir)
 		m.readDefaults(dir)
 		if m.inRepo && !was {
-			m.choices[fieldWorktree].pick = boolIndex(m.opts.WorktreeDefault)
+			m.chooseWorktree(m.opts.WorktreeDefault)
 		}
 		if !m.fieldShown(m.focus) {
 			m.focus = fieldDir
@@ -343,11 +343,18 @@ func (m *Model) readDefaults(dir string) {
 	}
 }
 
-func boolIndex(b bool) int {
-	if b {
-		return 1
+// worktreeChosen says whether the worktree field is set to make one.
+func (m Model) worktreeChosen() bool {
+	return m.choices[fieldWorktree].value() == "yes"
+}
+
+// chooseWorktree sets the worktree field.
+func (m *Model) chooseWorktree(on bool) {
+	if on {
+		m.choices[fieldWorktree].choose("yes")
+	} else {
+		m.choices[fieldWorktree].choose("no")
 	}
-	return 0
 }
 
 func (m Model) harness() harness.Harness {
@@ -413,7 +420,7 @@ func (m *Model) submit(showTab bool) tea.Cmd {
 		Model:       m.runner.parts[partModel].value(),
 		Effort:      m.runner.parts[partEffort].value(),
 		Permissions: m.choices[fieldPermissions].value(),
-		Worktree:    m.fieldShown(fieldWorktree) && m.choices[fieldWorktree].value() == "yes",
+		Worktree:    m.fieldShown(fieldWorktree) && m.worktreeChosen(),
 		ShowTab:     showTab,
 	}
 	switch {

@@ -534,7 +534,7 @@ func (m Model) atoms(width, phrasing int) []atom {
 	}
 	if m.fieldShown(fieldWorktree) {
 		words(",")
-		yes := m.choices[fieldWorktree].value() == "yes"
+		yes := m.worktreeChosen()
 		changed := yes != m.opts.WorktreeDefault
 		switch {
 		case !yes:
@@ -846,7 +846,7 @@ func (m Model) drawerValue(key fieldKey, width int) string {
 	}
 	c := m.choices[key]
 	row := m.choiceRow(c, width)
-	if key == fieldWorktree && c.value() == "yes" {
+	if key == fieldWorktree && m.worktreeChosen() {
 		row = theme.Truncate(row+theme.Dim("  on branch "+m.branch()), width)
 	}
 	return row
