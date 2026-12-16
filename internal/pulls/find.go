@@ -31,7 +31,7 @@ func FindByBranch(ctx context.Context, gh Runner, dir string, branches []string)
 	// gh fills {owner} and {repo} from the repository at dir.
 	args := []string{"api", "graphql", "-F", "owner={owner}", "-F", "name={repo}"}
 	for i, b := range branches {
-		args = append(args, "-f", fmt.Sprintf("b%d=%s", i, b))
+		args = append(args, "-f", branchAlias(i)+"="+b)
 	}
 	args = append(args, "-f", "query="+branchQuery(len(branches)))
 
@@ -45,7 +45,7 @@ func FindByBranch(ctx context.Context, gh Runner, dir string, branches []string)
 		var conn struct {
 			Nodes []prNode `json:"nodes"`
 		}
-		if raw, ok := fields[fmt.Sprintf("b%d", i)]; ok {
+		if raw, ok := fields[branchAlias(i)]; ok {
 			if err := json.Unmarshal(raw, &conn); err != nil {
 				return nil, fmt.Errorf("reading pull requests for %s: %w", branches[i], err)
 			}
