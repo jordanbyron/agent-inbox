@@ -34,6 +34,20 @@ func TestCodexSessions(t *testing.T) {
 			want: "mine",
 		},
 		{
+			name: "a newer Guardian review belongs to the conversation",
+			rollouts: []rollout{
+				{id: "main", cwd: dir, created: began, source: `"vscode"`},
+				{id: "review", cwd: dir, created: began.Add(14 * time.Second), source: `{"subagent":{"other":"guardian"}}`},
+			},
+			want: "main",
+		},
+		{
+			name: "only a spawned subagent",
+			rollouts: []rollout{
+				{id: "child", cwd: dir, created: began, source: `{"subagent":{"thread_spawn":{"parent_thread_id":"main"}}}`},
+			},
+		},
+		{
 			name: "the newest of several",
 			rollouts: []rollout{
 				{id: "first", cwd: dir, created: began.Add(time.Second)},
@@ -96,6 +110,7 @@ type rollout struct {
 	cwd     string
 	created time.Time
 	partial bool
+	source  string
 }
 
 // write lays the rollout out as Codex does: in a directory for the local
@@ -106,8 +121,12 @@ func (r rollout) write(t *testing.T, home string) {
 	day := filepath.Join(home, ".codex", "sessions", local.Format("2006"), local.Format("01"), local.Format("02"))
 	require.NoError(t, os.MkdirAll(day, 0o700))
 	name := fmt.Sprintf("rollout-%s-%s.jsonl", local.Format("2006-01-02T15-04-05"), r.id)
-	meta := fmt.Sprintf(`{"timestamp":%q,"type":"session_meta","payload":{"id":%q,"timestamp":%q,"cwd":%q,"originator":"codex_cli_rs"}}`,
-		r.created.UTC().Format(time.RFC3339Nano), r.id, r.created.UTC().Format(time.RFC3339Nano), r.cwd)
+	source := ""
+	if r.source != "" {
+		source = `,"source":` + r.source
+	}
+	meta := fmt.Sprintf(`{"timestamp":%q,"type":"session_meta","payload":{"id":%q,"timestamp":%q,"cwd":%q,"originator":"codex_cli_rs"%s}}`,
+		r.created.UTC().Format(time.RFC3339Nano), r.id, r.created.UTC().Format(time.RFC3339Nano), r.cwd, source)
 	if r.partial {
 		meta = meta[:len(meta)/2]
 	}

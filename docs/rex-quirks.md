@@ -101,6 +101,11 @@ each harness writes, matched on the agent's directory and start time:
 
 - Codex writes `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`, whose first
   line holds the session's `id`, `cwd` and `timestamp`.
+- Codex 0.178.0 (2026-12-16) wrote a Guardian review rollout 14 seconds
+  after the conversation in the same directory. Its first line had
+  `payload.source` set to `{"subagent":{"other":"guardian"}}`. Picking the
+  newest rollout saved the review's id for restore. Exclude subagents
+  when looking up the conversation.
 - agy writes `~/.gemini/antigravity-cli/log/cli-YYYYMMDD_HHMMSS.log` for
   every run, named for its start in local time, with the workspace and a
   `Created conversation ID` line. Its `conversation_summaries.db` is no use:
