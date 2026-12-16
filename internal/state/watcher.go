@@ -10,6 +10,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+const watcherLockFileName = "watcher.lock"
+
 // WatcherLock is watcher.lock, held by the running watcher until it closes
 // the lock or exits.
 type WatcherLock struct {
@@ -36,7 +38,7 @@ func (e *HeldError) Error() string {
 func (s *Store) TakeWatcherLock(version string) (*WatcherLock, error) {
 	// Not truncated on open: until the flock is ours, what is in the file
 	// belongs to whoever holds it.
-	file, err := os.OpenFile(s.path("watcher.lock"), os.O_RDWR|os.O_CREATE, 0o600)
+	file, err := os.OpenFile(s.path(watcherLockFileName), os.O_RDWR|os.O_CREATE, 0o600)
 	if err != nil {
 		return nil, fmt.Errorf("opening the watcher lock: %w", err)
 	}
@@ -61,7 +63,7 @@ func (s *Store) TakeWatcherLock(version string) (*WatcherLock, error) {
 // taking the lock, so it may since have exited. With no lock file yet, the
 // error wraps fs.ErrNotExist.
 func (s *Store) WatcherHolder() (HeldError, error) {
-	data, err := os.ReadFile(s.path("watcher.lock"))
+	data, err := os.ReadFile(s.path(watcherLockFileName))
 	if err != nil {
 		return HeldError{}, fmt.Errorf("reading the watcher lock: %w", err)
 	}
