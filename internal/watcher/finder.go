@@ -172,6 +172,15 @@ func (j branchJob) run(ctx context.Context, f *finder) finding {
 	return finding{key: j.key, prs: prs}
 }
 
+// branchJob looks for a's pull requests in its worktree, if a is a live
+// agent launched into one.
+func (a sighting) branchJob() (branchJob, bool) {
+	if !a.live() || !a.launched || a.record.Worktree == "" {
+		return branchJob{}, false
+	}
+	return branchJob{key: a.key, worktree: a.record.Worktree}, true
+}
+
 // captureJob reads the pull request links on an agent's screen.
 type captureJob struct {
 	key       string
