@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"github.com/jordanbyron/agent-inbox/internal/upgrade"
 )
 
 // Bump is how far a release moves the version.
@@ -73,13 +75,11 @@ func kind(message string) Bump {
 
 // Next is the vX.Y.Z tag current becomes after bump.
 func Next(current string, bump Bump) (string, error) {
-	var major, minor, patch int
-	if _, err := fmt.Sscanf(current, "v%d.%d.%d", &major, &minor, &patch); err != nil {
-		return "", fmt.Errorf("reading tag %q: %w", current, err)
-	}
-	if want := fmt.Sprintf("v%d.%d.%d", major, minor, patch); want != current {
+	v, ok := upgrade.ParseStable(current)
+	if !ok {
 		return "", fmt.Errorf("tag %q is not a plain vX.Y.Z", current)
 	}
+	major, minor, patch := v[0], v[1], v[2]
 	switch bump {
 	case Major:
 		return fmt.Sprintf("v%d.0.0", major+1), nil

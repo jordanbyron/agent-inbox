@@ -134,18 +134,20 @@ func Newer(latest, running string) bool {
 		r, ok := nightly(running)
 		return ok && l > r
 	}
-	l, ok := parse(latest)
+	l, ok := ParseStable(latest)
 	if !ok {
 		return false
 	}
-	r, ok := parse(running)
+	r, ok := ParseStable(running)
 	if !ok {
 		return false
 	}
 	return slices.Compare(l[:], r[:]) > 0
 }
 
-func parse(tag string) ([3]int, bool) {
+// ParseStable reads a stable release tag, a plain vX.Y.Z, into its three
+// numbers. It reports false for any other tag, such as a nightly's.
+func ParseStable(tag string) ([3]int, bool) {
 	var v [3]int
 	if _, err := fmt.Sscanf(tag, "v%d.%d.%d", &v[0], &v[1], &v[2]); err != nil {
 		return v, false
