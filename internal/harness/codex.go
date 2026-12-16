@@ -17,11 +17,12 @@ type rolloutMeta struct {
 	Payload struct {
 		ID        string    `json:"id"`
 		Cwd       string    `json:"cwd"`
+		Source    any       `json:"source"`
 		Timestamp time.Time `json:"timestamp"`
 	} `json:"payload"`
 }
 
-// FindSessionID returns the newest rollout in q.Dir created at or after
+// FindSessionID returns the newest top-level rollout in q.Dir created at or after
 // q.Began.
 func (CodexSessions) FindSessionID(_ context.Context, q SessionQuery) (string, bool, error) {
 	root := filepath.Join(q.Home, ".codex", "sessions")
@@ -79,5 +80,8 @@ func readRolloutMeta(path string) (rolloutMeta, bool) {
 	if err := json.NewDecoder(f).Decode(&meta); err != nil {
 		return rolloutMeta{}, false
 	}
-	return meta, meta.Payload.ID != ""
+	// Codex uses a string for interactive sessions and an object for subagents.
+	source, _ := meta.Payload.Source.(map[string]any)
+	_, subagent := source["subagent"]
+	return meta, meta.Payload.ID != "" && !subagent
 }
