@@ -27,6 +27,12 @@ func isLive(section triage.Section) bool {
 	return slices.Contains(liveSections, section) || isPile(section)
 }
 
+// isGone reports whether row's tab is gone, settled or closed some other way,
+// which draws it quiet whatever its news.
+func isGone(row snapshot.Row, section triage.Section) bool {
+	return section == triage.SectionSettled || row.Closed
+}
+
 func (m Model) header() string {
 	brand := " " + theme.Cyan.Bold(true).Render("▌ agent-inbox")
 	right := m.headerRight(m.width - theme.Width(brand) - 3)
@@ -201,7 +207,7 @@ func (m Model) foldLine(section triage.Section, count int) string {
 func (m Model) rowLines(row snapshot.Row, section triage.Section, child bool) []string {
 	live := isLive(section) && !row.Closed
 	selected := m.selected == rowStop(row.Key)
-	quiet := section == triage.SectionSettled || row.Closed || (live && row.Read)
+	quiet := isGone(row, section) || (live && row.Read)
 	unread := live && row.Unread
 	marker := " "
 	switch {
@@ -333,7 +339,7 @@ func (m Model) glyph(row snapshot.Row, section triage.Section) string {
 	switch {
 	case section == triage.SectionSnoozed:
 		return theme.Purple.Render("z")
-	case section == triage.SectionSettled || row.Closed:
+	case isGone(row, section):
 		return theme.Dim("◦")
 	}
 	switch row.Status {
@@ -397,7 +403,7 @@ func (m Model) compactBadge(row snapshot.Row, section triage.Section) string {
 	if !ok {
 		return ""
 	}
-	quiet := section == triage.SectionSettled || row.Closed
+	quiet := isGone(row, section)
 	hue, named := prStateStyles[pr.State]
 	if quiet || !named {
 		hue = theme.Faint
@@ -421,7 +427,7 @@ func (m Model) pullRequestBadge(row snapshot.Row, section triage.Section) string
 	if !ok {
 		return ""
 	}
-	badge := prBadge(pr, prName(pr), section == triage.SectionSettled || row.Closed)
+	badge := prBadge(pr, prName(pr), isGone(row, section))
 	if more := len(row.PullRequests) - 1; more > 0 {
 		badge += theme.Dim(" · +" + strconv.Itoa(more))
 	}
