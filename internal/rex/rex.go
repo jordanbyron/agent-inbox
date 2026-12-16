@@ -25,12 +25,14 @@ type Session struct {
 	Label string
 }
 
-// View is a session's windows, the app's tabs.
+// View is a session's windows (the app's tabs) and detached blocks.
 type View struct {
 	SessionID string
 	// Revision goes up with every change; compare it only within one session.
 	Revision int
 	Windows  []Window
+	// Detached holds live blocks in the session that are not in any window.
+	Detached []Block
 }
 
 // Window is one tab of a session.
@@ -105,6 +107,16 @@ type ParkOptions struct {
 	SessionID     string
 	BlockID       string
 	Command       []string
+	WidthFraction float64
+}
+
+// AttachOptions says which detached block Client.Attach places in a new tab
+// and whether to park the inbox beside it.
+type AttachOptions struct {
+	SessionID     string
+	BlockID       string
+	WindowLabel   string
+	Parked        []string
 	WidthFraction float64
 }
 

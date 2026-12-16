@@ -24,6 +24,10 @@ func (a sighting) live() bool {
 	return a.block != nil
 }
 
+func (a sighting) placed() bool {
+	return a.block != nil && a.block.windowID != ""
+}
+
 func (a sighting) anyWorking() bool {
 	return a.live() && a.status.anyWorking
 }

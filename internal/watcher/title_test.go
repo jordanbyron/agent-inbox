@@ -169,7 +169,11 @@ func TestShelvedAgentWithoutTitleFinderKeepsPersistedOSCTitle(t *testing.T) {
 	tw.entry("a1", func(e *triage.Entry) { e.SetSnooze(triage.SnoozeFor(t0.Add(time.Hour))) })
 	require.Eventually(t, func() bool { return tw.state().Entries["a1"].Shelved() }, waitFor, time.Millisecond)
 	row := tw.waitSection("a1", snoozed)
-	require.Empty(t, row.RexBlock)
+	require.Empty(t, row.RexWindow)
+	require.Equal(t, "Review acme/widgets#9 - Fix it", row.Label)
+
+	require.NoError(t, tw.rex.ExitBlock(work, block))
+	row, _ = tw.waitRow("a1", func(r snapshot.Row) bool { return r.RexBlock == "" })
 	require.Equal(t, "Review acme/widgets#9 - Fix it", row.Label)
 }
 

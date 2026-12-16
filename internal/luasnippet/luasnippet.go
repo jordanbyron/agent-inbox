@@ -64,6 +64,7 @@ local agent_inbox_loaded, agent_inbox = pcall(require, "` + ModuleName + `")
 if not agent_inbox_loaded then
   local why = "agent-inbox: " .. tostring(agent_inbox)
   rex.action{ name = "agent_inbox_menu", title = "Agent Inbox", run = function() error(why, 0) end }
+  rex.action{ name = "agent_inbox_close", title = "Agent Inbox: Hide Agent or Close Pane", run = function() rex.client.queue("client.close") end }
   agent_inbox = { left_arrow = function() return false end }
 end
 ` + Close + "\n"
@@ -87,6 +88,8 @@ func Keys(bindMenu bool) string {
 -- Or a key each:
 -- rex.bind("cmd+shift+i", "agent_inbox_modal")
 -- rex.bind("cmd+shift+n", "agent_inbox_new")
+-- Hide a focused agent in the background on Cmd+W instead of killing it:
+-- rex.bind("cmd+w", "agent_inbox_close")
 
 ` + LeftArrow(false)
 }

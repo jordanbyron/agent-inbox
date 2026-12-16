@@ -72,18 +72,21 @@ stops the installs and the updates.
 agent-inbox                 the list
 agent-inbox --modal         the list, closes on Esc or when you pick an agent
 agent-inbox new             the new-agent form, or flags for scripts
-agent-inbox open|snooze|wake|pin|settle|restore|alias|link|pr|delete [AGENT]
+agent-inbox open|detach|snooze|wake|pin|settle|restore|alias|link|pr|delete [AGENT]
 agent-inbox ls --json       the rows, for other tools
 agent-inbox reap [--dry-run]
 agent-inbox lua install     Rex actions, in init.lua and kept current
 agent-inbox watch           the watcher; other commands start it for you
 ```
 
-A verb with no agent acts on the agent in the current Rex block. Settling or
-snoozing closes an agent's tab, and waking or restoring brings it back. Only
-a settle moves an agent to Settled: one whose tab closes any other way, by
-hand or with its Rex session, stays where it was, marked closed, until you
-open it again or settle it.
+A verb with no agent acts on the agent in the current Rex block. Detaching
+or snoozing hides an agent's tab while keeping its process running in the
+background; opening or waking it re-attaches that live block into a new tab
+beside the parked inbox (and binds `cmd+w` to `agent_inbox_close` if you
+want closing an agent pane in Rex to detach it instead of killing it).
+Settling closes the block for good. Only a settle moves an agent to Settled:
+one whose block exits any other way, by hand or with its Rex session, stays
+where it was, marked closed, until you open it again or settle it.
 
 ## Keys
 
