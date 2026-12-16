@@ -407,8 +407,8 @@ func (w *watcher) queueTurnEnds() {
 		now := a.status.status
 		statuses[a.key] = now
 		prev, had := w.statuses[a.key]
-		between := now != triage.StatusWorking && now != triage.StatusStarting
-		if between && (!had || prev == triage.StatusWorking || prev == triage.StatusStarting) {
+		between := !now.AtWork()
+		if between && (!had || prev.AtWork()) {
 			for _, j := range findJobs(a) {
 				w.enqueue(j)
 			}

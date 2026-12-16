@@ -58,7 +58,7 @@ func (f Family) rolledUp() Row {
 	for _, c := range f.Children {
 		switch {
 		case !c.Agent.HasBlock:
-		case c.Agent.Status == StatusWorking, c.Agent.Status == StatusStarting:
+		case c.Agent.Status.AtWork():
 			agent.Status = StatusWorking
 		case c.Agent.Status == StatusError && agent.Status != StatusWorking:
 			agent.Status = StatusError
