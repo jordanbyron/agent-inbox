@@ -473,34 +473,35 @@ func (f *Fake) Start(ctx context.Context, opts rex.StartOptions) (rex.Started, e
 }
 
 // OpenLayer records opts and adds a block for the layer to the window.
-func (f *Fake) OpenLayer(ctx context.Context, opts rex.LayerOptions) (rex.Layer, error) {
+func (f *Fake) OpenLayer(ctx context.Context, opts rex.LayerOptions) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
-		return rex.Layer{}, err
+		return err
 	}
 	s, w, err := f.window(opts.SessionID, opts.WindowID)
 	if err != nil {
-		return rex.Layer{}, err
+		return err
 	}
 	f.layers = append(f.layers, opts)
-	b := f.addBlock(s, w, "", opts.Dir)
-	return rex.Layer{ID: f.newID("layer"), BlockID: b.id}, nil
+	f.addBlock(s, w, "", opts.Dir)
+	return nil
 }
 
 // Park records opts and adds the parked block to the anchor block's window.
-func (f *Fake) Park(ctx context.Context, opts rex.ParkOptions) (string, error) {
+func (f *Fake) Park(ctx context.Context, opts rex.ParkOptions) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if err := f.reachable(ctx); err != nil {
-		return "", err
+		return err
 	}
 	s, w, _, err := f.block(opts.SessionID, opts.BlockID)
 	if err != nil {
-		return "", err
+		return err
 	}
 	f.parked = append(f.parked, opts)
-	return f.addBlock(s, w, rex.ParkedLabel, "").id, nil
+	f.addBlock(s, w, rex.ParkedLabel, "")
+	return nil
 }
 
 // SetTabColumns sets how many columns wide TabColumns says blockID's tab is.

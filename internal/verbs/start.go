@@ -210,7 +210,7 @@ func (in *Inbox) park(ctx context.Context, started rex.Started, name string) err
 	if len(in.Parked) == 0 {
 		return nil
 	}
-	_, err := in.Rex.Park(ctx, rex.ParkOptions{
+	err := in.Rex.Park(ctx, rex.ParkOptions{
 		SessionID:     started.SessionID,
 		BlockID:       started.BlockID,
 		Command:       in.Parked,

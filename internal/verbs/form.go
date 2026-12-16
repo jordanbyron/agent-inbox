@@ -35,7 +35,7 @@ func (in *Inbox) OpenForm(ctx context.Context) (*exec.Cmd, error) {
 		cmd.Dir = dir
 		return cmd, nil
 	}
-	_, err = in.Rex.OpenLayer(ctx, rex.LayerOptions{
+	err = in.Rex.OpenLayer(ctx, rex.LayerOptions{
 		SessionID: tab.SessionID,
 		WindowID:  tab.WindowID,
 		Command:   in.Form,

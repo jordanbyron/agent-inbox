@@ -27,8 +27,8 @@ type Rex interface {
 	CloseBlock(ctx context.Context, sessionID, blockID string) error
 	CloseWindow(ctx context.Context, sessionID, windowID string) error
 	Show(ctx context.Context, sessionID, blockID string) error
-	OpenLayer(ctx context.Context, opts rex.LayerOptions) (rex.Layer, error)
-	Park(ctx context.Context, opts rex.ParkOptions) (string, error)
+	OpenLayer(ctx context.Context, opts rex.LayerOptions) error
+	Park(ctx context.Context, opts rex.ParkOptions) error
 	TabColumns(ctx context.Context, sessionID, blockID string) (int, error)
 }
 

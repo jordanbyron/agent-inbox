@@ -107,9 +107,3 @@ type ParkOptions struct {
 	Command       []string
 	WidthFraction float64
 }
-
-// Layer is where Client.OpenLayer put the command.
-type Layer struct {
-	ID      string
-	BlockID string
-}
