@@ -23,6 +23,9 @@ func (s Status) Finished() bool { return s == StatusDone || s == StatusIdle }
 // NeedsYou reports whether the status means the agent is blocked or in error.
 func (s Status) NeedsYou() bool { return s == StatusBlocked || s == StatusError }
 
+// AtWork reports whether the status means the agent is working or still starting up.
+func (s Status) AtWork() bool { return s == StatusWorking || s == StatusStarting }
+
 // Health is what gh last said is wrong with an open pull request.
 type Health string
 

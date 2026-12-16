@@ -25,7 +25,7 @@ var Piles = []Pile{
 // Pile says which pile of the Active section the row goes in.
 func (r Row) Pile() Pile {
 	switch {
-	case r.Agent.Status == StatusWorking, r.Agent.Status == StatusStarting:
+	case r.Agent.Status.AtWork():
 		return PileWorking
 	case r.Agent.NeedsYou():
 		return PileAsking
