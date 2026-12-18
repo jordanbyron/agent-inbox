@@ -16,6 +16,12 @@ func LogPath(dir string) string {
 	return filepath.Join(dir, "watcher.log")
 }
 
+// openLogFile opens the watcher's log at path for appending, creating it if
+// need be. The watcher and the process start launches both write to it.
+func openLogFile(path string) (*os.File, error) {
+	return os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600)
+}
+
 // LogFile is watcher.log, opened for appending. It is safe for concurrent use.
 type LogFile struct {
 	mu   sync.Mutex
@@ -34,7 +40,7 @@ func OpenLog(dir string) (*LogFile, error) {
 }
 
 func (l *LogFile) open() error {
-	file, err := os.OpenFile(l.path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600)
+	file, err := openLogFile(l.path)
 	if err != nil {
 		return fmt.Errorf("opening the watcher log: %w", err)
 	}
