@@ -27,4 +27,4 @@
                                                                                                     
                                                                                                     
                                                                                                     
-      ^S start  ⇥ next field  ← → recent  type find  ⏎ change  ^O start & show  esc cancel          
+      ^S start  ⇥ next field  ← → recent  type find  ⏎ change  ^T worktree  ^O start & show         

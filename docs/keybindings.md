@@ -67,6 +67,7 @@ until you land on them.
 |---|---|
 | `Ctrl-S` | start the agent, from any field |
 | `Ctrl-O` | start it and show its tab |
+| `Ctrl-T` | toggle Worktree from any field when the Worktree row is available |
 | `Tab` `Shift+Tab` | next / previous field |
 | `↓` `↑` | next / previous field; in the prompt, move between its rows (`↑` on the first row stays put) |
 | `←` `→` `h` `l` `Space` | change a choice; on Directory and the runner, step through recent ones |

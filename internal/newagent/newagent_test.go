@@ -171,6 +171,16 @@ func TestRunnerHiddenWhenTheHarnessOffersNothing(t *testing.T) {
 	require.Empty(t, s.result().Model)
 }
 
+func TestCtrlTTogglesWorktreeWithoutMovingFocus(t *testing.T) {
+	s := newScreen(t, 100, 30).typing("fix").press("ctrl+t")
+	require.Contains(t, s.sentence(), "without a worktree")
+	s.typing(" it").to("Name").press("ctrl+t").typing("login").press("ctrl+s")
+	got := s.result()
+	require.True(t, got.Worktree)
+	require.Equal(t, "fix it", got.Prompt)
+	require.Equal(t, "login", got.Name)
+}
+
 func TestWorktreeFollowsTheDirectory(t *testing.T) {
 	s := newScreen(t, 100, 30).typing("do it").to("Directory")
 	require.Contains(t, s.frame(), "on a new worktree")

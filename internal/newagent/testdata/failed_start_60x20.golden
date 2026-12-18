@@ -17,4 +17,4 @@
                                                             
                                                             
                                                             
-  ^S start  ⇥ next field  ⏎ newline  ^V image               
+  ^S start  ⇥ next field  ⏎ newline  ^V image  ^T worktree  
