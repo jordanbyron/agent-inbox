@@ -268,8 +268,8 @@ func (w *watcher) onTick(now time.Time) {
 	if now.Sub(w.lastScan) >= branchScanEvery {
 		w.lastScan = now
 		for _, a := range w.agents {
-			if a.live() && a.launched && a.record.Worktree != "" {
-				w.enqueue(branchJob{key: a.key, worktree: a.record.Worktree})
+			if j, ok := a.branchJob(); ok {
+				w.enqueue(j)
 			}
 		}
 	}
@@ -422,8 +422,8 @@ func (w *watcher) queueTurnEnds() {
 // matters there: an agent can open its pull request in another repository.
 func findJobs(a sighting) []job {
 	capture := captureJob{key: a.key, sessionID: a.sessionID, blockID: a.block.id}
-	if a.launched && a.record.Worktree != "" {
-		return []job{branchJob{key: a.key, worktree: a.record.Worktree}, capture}
+	if branches, ok := a.branchJob(); ok {
+		return []job{branches, capture}
 	}
 	return []job{capture}
 }
