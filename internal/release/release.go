@@ -25,7 +25,7 @@ func Cut(sh Shell, ci CI, out io.Writer, opts Options) error {
 	if opts.FormulaTag != "" {
 		return UpdateTap(sh, out, opts.FormulaTag)
 	}
-	if _, err := sh.Run("git", "fetch", "--quiet", "--tags", "origin"); err != nil {
+	if err := fetchOrigin(sh); err != nil {
 		return err
 	}
 	// Everything after this names head rather than HEAD, since bin/ci can run for

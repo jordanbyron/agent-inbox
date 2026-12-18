@@ -16,9 +16,17 @@ type GitWorkspace struct {
 	dir string
 }
 
+// fetchOrigin updates branches and version tags for both channels. The nightly
+// tag moves on every release, so fetching all tags would reject the next build.
+func fetchOrigin(sh Shell) error {
+	_, err := sh.Run("git", "fetch", "--no-tags", "origin",
+		"+refs/heads/*:refs/remotes/origin/*", "refs/tags/v*:refs/tags/v*")
+	return err
+}
+
 // OpenWorkspace fetches origin and adds a worktree at origin/main; Close removes it.
 func OpenWorkspace(sh Shell) (*GitWorkspace, error) {
-	if _, err := sh.Run("git", "fetch", "--quiet", "--tags", "origin"); err != nil {
+	if err := fetchOrigin(sh); err != nil {
 		return nil, err
 	}
 	dir, err := os.MkdirTemp("", "agent-inbox-nightly")
