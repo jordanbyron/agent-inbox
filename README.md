@@ -72,6 +72,7 @@ stops the installs and the updates.
 agent-inbox                 the list
 agent-inbox --modal         the list, closes on Esc or when you pick an agent
 agent-inbox new             the new-agent form, or flags for scripts
+agent-inbox adopt [BLOCK]   adopt a running Rex agent, or --resume an external session
 agent-inbox open|snooze|wake|pin|settle|restore|alias|link|pr|delete [AGENT]
 agent-inbox ls --json       the rows, for other tools
 agent-inbox reap [--dry-run]

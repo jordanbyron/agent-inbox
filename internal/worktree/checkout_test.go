@@ -55,3 +55,39 @@ func TestMainCheckout(t *testing.T) {
 func writeFile(body string) func(dir string) error {
 	return func(dir string) error { return os.WriteFile(filepath.Join(dir, ".git"), []byte(body), 0o600) }
 }
+
+func TestDetect(t *testing.T) {
+	repo := newRepo(t)
+	commit(t, repo, "first")
+	wtPath := filepath.Join(repo, ".worktrees", "existing")
+	run(t, repo, "worktree", "add", "--no-track", "-b", "feat/existing", wtPath, "HEAD")
+	sub := filepath.Join(wtPath, "nested", "dir")
+	require.NoError(t, os.MkdirAll(sub, 0o755))
+
+	detachedPath := filepath.Join(repo, ".worktrees", "detached")
+	run(t, repo, "worktree", "add", "--detach", detachedPath, "HEAD")
+
+	cases := []struct {
+		name   string
+		dir    string
+		ok     bool
+		branch string
+		path   string
+	}{
+		{name: "linked worktree root", dir: wtPath, ok: true, branch: "feat/existing", path: wtPath},
+		{name: "subdirectory of a linked worktree", dir: sub, ok: true, branch: "feat/existing", path: wtPath},
+		{name: "detached HEAD in a linked worktree", dir: detachedPath, ok: true, branch: "", path: detachedPath},
+		{name: "main checkout", dir: repo, ok: false},
+		{name: "outside a repository", dir: t.TempDir(), ok: false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			wt, ok, err := worktree.Detect(t.Context(), git, tc.dir)
+			require.NoError(t, err)
+			require.Equal(t, tc.ok, ok)
+			if tc.ok {
+				require.Equal(t, worktree.Worktree{Path: tc.path, Branch: tc.branch, Root: repo}, wt)
+			}
+		})
+	}
+}
