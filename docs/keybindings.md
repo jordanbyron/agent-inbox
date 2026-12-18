@@ -67,6 +67,7 @@ until you land on them.
 |---|---|
 | `Ctrl-S` | start the agent, from any field |
 | `Ctrl-O` | start it and show its tab |
+| `Ctrl-W` | toggle Worktree from any field when the Worktree row is available |
 | `Tab` `Shift+Tab` | next / previous field |
 | `↓` `↑` | next / previous field; in the prompt, move between its rows (`↑` on the first row stays put) |
 | `←` `→` `h` `l` `Space` | change a choice; on Directory and the runner, step through recent ones |
@@ -74,12 +75,12 @@ until you land on them.
 | `Esc` `Ctrl-C` | close the form, asking first when there is a prompt to lose |
 | `Ctrl-V` | paste an image from the clipboard into the prompt |
 
-In the prompt and Name, `Ctrl-A` `Ctrl-E` go to the start and end of the line,
-`Ctrl-U` `Ctrl-K` delete to them, and `Ctrl-W` deletes the word before the
-cursor. `Option-←` `Option-→` (or `Ctrl-←` `Ctrl-→`, `Meta-b` `Meta-f`) move by
+In the prompt and Name, `Ctrl-A` `Ctrl-E` go to the start and end of the line.
+`Ctrl-U` and `Ctrl-K` delete to the start and end of the line.
+`Option-←` `Option-→` (or `Ctrl-←` `Ctrl-→`, `Meta-b` `Meta-f`) move by
 word, `Option-Backspace` deletes a word, and `Meta-d` the word after it. The
 Option keys need Rex's Option key setting to send Alt; where it types special
-characters instead, use the Ctrl forms.
+characters instead, use the Ctrl forms for movement.
 
 On Directory, `←` `→` step through the directories agents started in lately.
 Typing a name finds one: a list under the sentence narrows as you type, the

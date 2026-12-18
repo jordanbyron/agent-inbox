@@ -69,6 +69,10 @@ func (m *Model) perform(key string, msg tea.KeyPressMsg) tea.Cmd {
 		m.problem = "that's option-s — ctrl-s starts it"
 	case "alt+o":
 		m.problem = "that's option-o — ctrl-o starts it and shows its tab"
+	case "ctrl+w":
+		if m.fieldShown(fieldWorktree) {
+			m.chooseWorktree(!m.worktreeChosen())
+		}
 	case "ctrl+v":
 		m.pasteClipboard()
 	case "tab":
