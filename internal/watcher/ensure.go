@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
 	"syscall"
 	"time"
@@ -84,7 +83,7 @@ func start(l Launch) error {
 	if len(l.Command) == 0 {
 		return errors.New("starting the watcher: no command")
 	}
-	logFile, err := os.OpenFile(LogPath(l.StateDir), os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o600)
+	logFile, err := openLogFile(LogPath(l.StateDir))
 	if err != nil {
 		return fmt.Errorf("starting the watcher: %w", err)
 	}
