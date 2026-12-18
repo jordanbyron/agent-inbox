@@ -25,13 +25,14 @@ type Window struct {
 	UsedPercent int           `json:"used_percent"`
 	// Resets is zero when the harness didn't say.
 	Resets time.Time `json:"resets,omitzero"`
-	// Scope names the models the window limits as the harness names them,
-	// "Fable" or "Gemini Models", and is "" for a window over every model.
+	// Scope names the models the window limits, "Fable" or "Gemini", and is
+	// "" for a window over every model.
 	Scope  string   `json:"scope,omitempty"`
 	Models []string `json:"models,omitempty"`
 }
 
-// limits counts a model that isn't known as any of them.
+// limits reports whether w limits model. A model that isn't known counts
+// as limited by every window.
 func (w Window) limits(model string) bool {
 	if w.Scope == "" || model == "" {
 		return true
