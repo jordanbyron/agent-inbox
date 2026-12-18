@@ -33,6 +33,12 @@ func isGone(row snapshot.Row, section triage.Section) bool {
 	return section == triage.SectionSettled || row.Closed
 }
 
+// isAsleep reports whether row is out of the way until u wakes it: snoozed,
+// or its tab gone.
+func isAsleep(row snapshot.Row, section triage.Section) bool {
+	return section == triage.SectionSnoozed || isGone(row, section)
+}
+
 func (m Model) header() string {
 	brand := " " + theme.Cyan.Bold(true).Render("▌ agent-inbox")
 	right := m.headerRight(m.width - theme.Width(brand) - 3)

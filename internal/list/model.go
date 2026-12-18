@@ -506,7 +506,7 @@ func (m *Model) perform(a action) tea.Cmd {
 func (m *Model) wakeTarget(key string) string {
 	asleep := func(key string) bool {
 		row, section, ok := rowOf(m.snap, key)
-		return ok && (row.Closed || section == triage.SectionSnoozed || section == triage.SectionSettled)
+		return ok && isAsleep(row, section)
 	}
 	if asleep(key) || m.lastLeft == "" || !asleep(m.lastLeft) {
 		return key
