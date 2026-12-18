@@ -7,13 +7,9 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
-	"strconv"
 
 	"golang.org/x/sys/unix"
 )
-
-var legacyPRURL = regexp.MustCompile(`^https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/pull/(\d+)(?:[/?#]\S*)?$`)
 
 const stateFileName = "state.json"
 
@@ -94,16 +90,11 @@ func migrateV1(data []byte, st *State) {
 }
 
 func parseLegacyPR(raw string) (PullRequest, bool) {
-	m := legacyPRURL.FindStringSubmatch(raw)
-	if m == nil {
+	owner, repo, number, ok := ParsePullRequestLink(raw)
+	if !ok {
 		return PullRequest{}, false
 	}
-	n, err := strconv.Atoi(m[3])
-	if err != nil || n <= 0 {
-		return PullRequest{}, false
-	}
-	url := fmt.Sprintf("https://github.com/%s/%s/pull/%d", m[1], m[2], n)
-	return PullRequest{URL: url, Number: n, Source: SourceLinked}, true
+	return GitHubPullRequest(owner, repo, number, SourceLinked)
 }
 
 // Update applies fn to the latest state and writes the result, holding
