@@ -183,7 +183,7 @@ func waitAge(d time.Duration, dark bool) string {
 // is its own business.
 func waitsOnYou(row snapshot.Row, section triage.Section) bool {
 	switch {
-	case row.Closed || section == triage.SectionSnoozed || section == triage.SectionSettled:
+	case isAsleep(row, section):
 		return false
 	case row.PRWoke || row.Status.NeedsYou():
 		return true
