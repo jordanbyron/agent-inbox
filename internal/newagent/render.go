@@ -1046,7 +1046,7 @@ func (m Model) keyHints(width int) string {
 		pairs = append(pairs, "← →", "change")
 	}
 	if m.fieldShown(fieldWorktree) {
-		pairs = append(pairs, "^T", "worktree")
+		pairs = append(pairs, "^W", "worktree")
 	}
 	pairs = append(pairs, "^O", "start & show", "esc", "cancel")
 	return m.hints(width, pairs...)

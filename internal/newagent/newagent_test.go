@@ -171,10 +171,10 @@ func TestRunnerHiddenWhenTheHarnessOffersNothing(t *testing.T) {
 	require.Empty(t, s.result().Model)
 }
 
-func TestCtrlTTogglesWorktreeWithoutMovingFocus(t *testing.T) {
-	s := newScreen(t, 100, 30).typing("fix").press("ctrl+t")
+func TestCtrlWTogglesWorktreeWithoutMovingFocus(t *testing.T) {
+	s := newScreen(t, 100, 30).typing("fix").press("ctrl+w")
 	require.Contains(t, s.sentence(), "without a worktree")
-	s.typing(" it").to("Name").press("ctrl+t").typing("login").press("ctrl+s")
+	s.typing(" it").to("Name").press("ctrl+w").typing("login").press("ctrl+s")
 	got := s.result()
 	require.True(t, got.Worktree)
 	require.Equal(t, "fix it", got.Prompt)
@@ -206,8 +206,10 @@ func TestWorktreeLeftOffInARepositoryUntilAsked(t *testing.T) {
 }
 
 func TestWorktreeNeverOutsideARepository(t *testing.T) {
-	s := newScreen(t, 100, 30, notInRepo).typing("do it").press("ctrl+s")
-	require.False(t, s.result().Worktree)
+	s := newScreen(t, 100, 30, notInRepo).typing("do it").press("ctrl+w", "ctrl+s")
+	got := s.result()
+	require.Equal(t, "do it", got.Prompt)
+	require.False(t, got.Worktree)
 }
 
 func TestWorktreeHiddenForAHarnessThatMakesItsOwnCheckout(t *testing.T) {

@@ -27,4 +27,4 @@
       7d             ━━━━━━━━━━━━━━━━━━━─────   78%   2d 1h                                         
       Fable 7d       ━━━━━━━━━━━━━━━━━━━━━━──   92%      6d                                         
                                                                                                     
-      ^S start  ⇥ next field  ⏎ newline  ^V image  ^T worktree  ^O start & show  esc cancel         
+      ^S start  ⇥ next field  ⏎ newline  ^V image  ^W worktree  ^O start & show  esc cancel         

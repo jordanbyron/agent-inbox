@@ -27,4 +27,4 @@
                                                                                                     
                                                                                                     
                                                                                                     
-      ^S start  ⇥ next field  type find  ⏎ browse  ^T worktree  ^O start & show  esc cancel         
+      ^S start  ⇥ next field  type find  ⏎ browse  ^W worktree  ^O start & show  esc cancel         

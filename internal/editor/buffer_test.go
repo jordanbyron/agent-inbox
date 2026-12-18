@@ -51,8 +51,7 @@ func TestEditing(t *testing.T) {
 			press(b, repeat("right", 5)...)
 			press(b, "delete")
 		}, "ab"},
-		{"Ctrl-W deletes a word", "one two", func(b *editor.Buffer) { press(b, "ctrl+w") }, "one "},
-		{"Ctrl-W takes the spaces before the word too", "one two  ", func(b *editor.Buffer) { press(b, "ctrl+w") }, "one "},
+		{"Option-Backspace takes the spaces before the word too", "one two  ", func(b *editor.Buffer) { press(b, "alt+backspace") }, "one "},
 		{"Option-Backspace deletes a word, as on a Mac", "one two", func(b *editor.Buffer) { press(b, "alt+backspace") }, "one "},
 		{"Option-arrows move by word", "one two three", func(b *editor.Buffer) {
 			press(b, "alt+left", "alt+left")

@@ -17,4 +17,4 @@
   In ~/code/app, start ✳ default model · default effort     
   as “Step 1: and then…” here, on a new worktree.           
                                               [ Start ] ^S  
-  ^S start  ⇥ next field  ⏎ newline  ^V image  ^T worktree  
+  ^S start  ⇥ next field  ⏎ newline  ^V image  ^W worktree  
