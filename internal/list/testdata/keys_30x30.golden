@@ -1,30 +1,30 @@
  ▌ agent-inbox                
-                              
- ▎┌ Help · v1.4.0 ─────────┐  
- ▶│  j/k    move         … │± 
-  │  gg/G   top / bottom … │  
- ▎│  ^d/^u  half page    … │  
- ●│  ^f/^b  page         … │s 
-  │  ⇥/⇧⇥   section      … │m 
- ●│  ⏎/l    show         … │m 
-  │  n      new agent    … │… 
-  │  t      pin          … │  
- ●│  s      snooze       … │h 
+  ┌ Help · v1.4.0 ─────────┐  
+ ▎│  j/k    move         … │  
+ ▶│  gg/G   top / bottom … │± 
+  │  ^d/^u  half page    … │  
+ ▎│  ^f/^b  page         … │  
+ ●│  ⇥/⇧⇥   section      … │s 
+  │  ⏎/l    show         … │m 
+ ●│  n      new agent    … │m 
+  │  t      pin          … │… 
+  │  s      snooze       … │  
  ●│  u      wake         … │h 
-  │  a      alias        … │  
- ▎│  x      settle       … │  
-  │  ^x     delete       … │0 
- ▎│  o      open PR      … │  
- ●│  y      copy PR      … │≠ 
- ▎│  P      link PR      … │  
-  │  za     fold         … │R 
-  │  zo/zc  open / close … │  
- ▎│  /      filter       … │  
+ ●│  a      alias        … │h 
+  │  x      settle       … │  
+ ▎│  ^x     delete       … │  
+  │  o      open PR      … │0 
+ ▎│  y      copy PR      … │  
+ ●│  P      link PR      … │≠ 
+ ▎│  za     fold         … │  
+  │  zo/zc  open / close … │R 
+  │  /      filter       … │  
+ ▎│  b      group by     … │  
+  │  f      only this rep… │  
   │  esc    clear filter … │  
-  │  q      quit         … │  
- ▎│                        │  
+ ▎│  q      quit         … │  
+  │                        │  
   │  ?  close              │  
-  └────────────────────────┘  
- ▎ SETTLED ─────────────── 3  
+ ▎└────────────────────────┘  
    … 3 settled                
  ? help  j/k move  ⏎ show  n …

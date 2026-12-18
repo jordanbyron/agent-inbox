@@ -1,0 +1,60 @@
+ ▌ agent-inbox                                                                                      
+                                                                                                    
+ ▎ PINNED ────────────────────────────────────────────────────────────────────────────────────── 1  
+ ▶ ✓ release 4.2 checklist                              done · 25m · #1190 open · ✓ ready  shop-web 
+       ↳ Checklist is in docs/release-4.2.md                                                        
+                                                                                                    
+ ▎ NEEDS YOU ─────────────────────────────────────────────────────────────────────────────────── 3  
+ ● ? fix the login redirect                                   needs you: permission · 40s  shop-web 
+       ↳ approve Bash: npm run e2e -- --grep login                                                  
+ ● ✓ move payouts to the new ledger                 done · 12m · #420 open · ✗ checks  payments-api 
+       ↳ Opened #420, waiting on CI                                                                 
+ ● ✗ nightly export                                               failed · agy · 50m  data-pipeline 
+       ↳ exit status 1: warehouse timed out                                                         
+                                                                                                    
+ ▎ data-pipeline ─────────────────────────────────────────────────────────────────────────────── 2  
+   ◌ backfill order totals                                                          waiting · 14m   
+       ↳ Waiting on 1 background shell                                                              
+   ✓ why the nightly export is empty                                            done · codex · 4h   
+       ↳ Upstream table renamed on Tuesday                                                          
+ ▎ docs-site ─────────────────────────────────────────────────────────────────────────────────── 2  
+ ● ✓ write the Q1 migration plan                                                       done · 45m   
+       ↳ Plan in docs/q1-migration.md                                                               
+   ■ new onboarding copy                                                     idle · 1d · #96 open   
+       ↳ Opened #96 for the team                                                                    
+ ▎ infra ─────────────────────────────────────────────────────────────────────────────────────── 2  
+   ? rotate staging secrets                                            needs you: permission · 8m   
+       ↳ approve Bash: vault kv put staging/stripe                                                  
+   ✓ bump the aws provider                                         done · 2h · #77 open · ✓ ready   
+       ↳ Plan shows no changes                                                                      
+ ▎ mobile-app ────────────────────────────────────────────────────────────────────────────────── 2  
+ ● ✓ offline cart sync                                                     done · 1h · #229 draft   
+       ↳ Draft up, conflict rules in the PR body                                                    
+   ■ upgrade react native                               idle · codex · 6h · #233 open · conflicts   
+       ↳ Builds on iOS, Android left                                                                
+ ▎ payments-api ──────────────────────────────────────────────────────────────────────────────── 5  
+   ■ why is p95 slow on /orders                                                         idle · 2h   
+       ↳ N+1 on line items, fix sketched in notes.md                                                
+   ✓ split the invoice service                                   done · 30m · #415 open · ✓ ready   
+       ↳ Invoices now live in their own package                                                     
+   ✓   review: invoice split                                                           done · 35m   
+         ↳ No blocking findings, two nits                                                           
+   ✓ add webhook retries                                                    done · 1h · #418 open   
+       ↳ Opened #418                                                                                
+   ✓ add rate limit headers                                               done · 3h · #412 merged   
+       ↳ Merged, nothing left                                                                       
+ ▎ shop-web ──────────────────────────────────────────────────────────────────────────────────── 4  
+ ● ✓ fix the flaky checkout spec                                done · 18m · #1203 open · ✓ ready   
+       ↳ Waits on the stub now, 50 green runs                                                       
+   ■ drop the legacy coupon table                                        idle · 5h · #1188 closed   
+       ↳ Closed: we keep the table                                                                  
+   ✓ dark mode for settings                            done · 3h · #1198 open · changes requested   
+       ↳ Pushed the first round of fixes                                                            
+   ■ search page rewrite                                                 idle · 20h · #1210 draft   
+       ↳ Draft, needs the facet API                                                                 
+                                                                                                    
+ ▎ WORKING ───────────────────────────────────────────────────────────────────────────────────── 2  
+   … 2 working                                                                                      
+                                                                                                    
+ ▎ SNOOZED ───────────────────────────────────────────────────────────────────────────────────── 2  
+ ? help  j/k move  ⏎ show  n new  t pin  s snooze  u wake  o PR  x settle  za fold  / filter  q quit

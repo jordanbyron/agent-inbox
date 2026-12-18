@@ -40,6 +40,7 @@ func TestLoadMissingFileIsTheDefaults(t *testing.T) {
 
 	require.NoError(t, err)
 	require.Equal(t, "default", cfg.Sort)
+	require.Equal(t, "step", cfg.GroupBy)
 	require.False(t, cfg.FoldWorking)
 	require.False(t, cfg.Reap)
 	require.True(t, cfg.RexActions)
@@ -55,6 +56,7 @@ func TestLoadMissingFileIsTheDefaults(t *testing.T) {
 func TestLoadOverrides(t *testing.T) {
 	path := write(t, `
 sort = "activity"
+group_by = "repo"
 fold_working = true
 reap = true
 rex_actions = false
@@ -69,6 +71,7 @@ base = "head"
 
 	require.NoError(t, err)
 	require.Equal(t, "activity", cfg.Sort)
+	require.Equal(t, "repo", cfg.GroupBy)
 	require.True(t, cfg.FoldWorking)
 	require.True(t, cfg.Reap)
 	require.False(t, cfg.RexActions)
@@ -146,6 +149,7 @@ func TestLoadErrors(t *testing.T) {
 		{name: "unknown worktree key", toml: "[worktree]\nroot = \"x\"", want: "unknown key worktree.root"},
 		{name: "unknown harness key", toml: "[harnesses.x]\napp = \"x\"\nstart = [\"x\"]\nresume = [\"x\"]\nbegin = []", want: "unknown key harnesses.x.begin"},
 		{name: "bad sort", toml: `sort = "newest"`, want: `sort: "newest" is not one of`},
+		{name: "bad group_by", toml: `group_by = "branch"`, want: `group_by: "branch" is not one of`},
 		{name: "bad base", toml: "[worktree]\nbase = \"main\"", want: `worktree.base: "main" is not one of`},
 		{name: "wrong type", toml: `reap = "yes"`, want: "reap"},
 		{name: "bad path placeholder", toml: "[worktree]\npath = \"{root}/{name}\"", want: "worktree.path: unknown placeholder {root}"},
