@@ -21,7 +21,7 @@ type rexAPI interface {
 	Dir(ctx context.Context, sessionID, blockID string) (string, error)
 	Apps(ctx context.Context) ([]rex.App, error)
 	Start(ctx context.Context, opts rex.StartOptions) (rex.Started, error)
-	OpenLayer(ctx context.Context, opts rex.LayerOptions) (rex.Layer, error)
+	OpenLayer(ctx context.Context, opts rex.LayerOptions) error
 	CloseBlock(ctx context.Context, sessionID, blockID string) error
 	CloseWindow(ctx context.Context, sessionID, windowID string) error
 	FocusBlock(ctx context.Context, sessionID, blockID string) error
@@ -194,14 +194,14 @@ func TestFakeOpenLayer(t *testing.T) {
 	require.NoError(t, err)
 	opts := rex.LayerOptions{SessionID: work, WindowID: window, Command: []string{"agent-inbox", "new"}, Dir: "/tmp"}
 
-	layer, err := fake.OpenLayer(t.Context(), opts)
+	err = fake.OpenLayer(t.Context(), opts)
 
 	require.NoError(t, err)
 	require.Equal(t, []rex.LayerOptions{opts}, fake.Layers())
 	view, err := fake.View(t.Context(), work)
 	require.NoError(t, err)
-	require.Equal(t, layer.BlockID, view.Windows[0].Blocks[0].ID)
-	_, err = fake.OpenLayer(t.Context(), rex.LayerOptions{SessionID: work, WindowID: "window:gone"})
+	require.Len(t, view.Windows[0].Blocks, 1)
+	err = fake.OpenLayer(t.Context(), rex.LayerOptions{SessionID: work, WindowID: "window:gone"})
 	require.ErrorIs(t, err, rex.ErrNotFound)
 }
 

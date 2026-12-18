@@ -234,7 +234,7 @@ func (c *Client) newWindow(ctx context.Context, sessionID string, opts StartOpti
 
 // OpenLayer runs a command in a new floating layer at the front of a window,
 // focused. The layer closes with its block when the command exits.
-func (c *Client) OpenLayer(ctx context.Context, opts LayerOptions) (Layer, error) {
+func (c *Client) OpenLayer(ctx context.Context, opts LayerOptions) error {
 	// The block is this call's until the CLI exits, which lets it go, so
 	// the app sizes it as soon as the call returns.
 	args := map[string]any{
@@ -244,21 +244,17 @@ func (c *Client) OpenLayer(ctx context.Context, opts LayerOptions) (Layer, error
 		"layout":    shellLayout(shellBlock{command: opts.Command, dir: opts.Dir, direct: true}),
 	}
 	var out struct {
-		LayerID  string   `json:"layer_id"`
 		BlockIDs []string `json:"block_ids"`
 	}
 	if err := c.call(ctx, opts.SessionID, "session.new_layer", args, &out); err != nil {
-		return Layer{}, err
+		return err
 	}
-	blockID, err := singleBlock("session.new_layer", out.BlockIDs)
-	if err != nil {
-		return Layer{}, err
-	}
-	return Layer{ID: out.LayerID, BlockID: blockID}, nil
+	_, err := singleBlock("session.new_layer", out.BlockIDs)
+	return err
 }
 
 // Park runs a command in a pane split off the left of a block, without taking focus.
-func (c *Client) Park(ctx context.Context, opts ParkOptions) (string, error) {
+func (c *Client) Park(ctx context.Context, opts ParkOptions) error {
 	args := map[string]any{
 		"anchor_id": opts.BlockID,
 		"direction": "horizontal",
@@ -271,9 +267,10 @@ func (c *Client) Park(ctx context.Context, opts ParkOptions) (string, error) {
 		BlockIDs []string `json:"block_ids"`
 	}
 	if err := c.call(ctx, opts.SessionID, "session.new_split", args, &out); err != nil {
-		return "", err
+		return err
 	}
-	return singleBlock("session.new_split", out.BlockIDs)
+	_, err := singleBlock("session.new_split", out.BlockIDs)
+	return err
 }
 
 type shellBlock struct {

@@ -29,8 +29,8 @@ type refusingPark struct {
 	*rextest.Fake
 }
 
-func (refusingPark) Park(context.Context, rex.ParkOptions) (string, error) {
-	return "", errors.New("no room")
+func (refusingPark) Park(context.Context, rex.ParkOptions) error {
+	return errors.New("no room")
 }
 
 func TestStartInAWorktree(t *testing.T) {
