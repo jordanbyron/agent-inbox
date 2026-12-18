@@ -116,10 +116,10 @@ type prRef struct {
 }
 
 func parseURL(url string) (prRef, bool) {
-	m := linkURL.FindStringSubmatch(url)
-	if m == nil {
+	owner, repo, number, ok := state.ParsePullRequestLink(url)
+	if !ok {
 		return prRef{}, false
 	}
-	n, err := strconv.Atoi(m[3])
-	return prRef{repo: m[1] + "/" + m[2], number: n}, err == nil
+	n, err := strconv.Atoi(number)
+	return prRef{repo: owner + "/" + repo, number: n}, err == nil
 }

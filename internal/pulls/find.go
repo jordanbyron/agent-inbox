@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/charmbracelet/x/ansi"
@@ -16,7 +15,6 @@ import (
 
 var (
 	pullURL  = regexp.MustCompile(`https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/pull/(\d+)\b`)
-	linkURL  = regexp.MustCompile(`^https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/pull/(\d+)(?:[/?#]\S*)?$`)
 	linkRef  = regexp.MustCompile(`^([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)#(\d+)$`)
 	linkBare = regexp.MustCompile(`^#?(\d+)$`)
 )
@@ -68,7 +66,7 @@ func FindInText(text string) []state.PullRequest {
 	var found []state.PullRequest
 	seen := map[string]bool{}
 	for _, m := range pullURL.FindAllStringSubmatch(searchableText(text), -1) {
-		pr, ok := linkTo(m[1], m[2], m[3], state.SourceCapture)
+		pr, ok := state.GitHubPullRequest(m[1], m[2], m[3], state.SourceCapture)
 		if ok && !seen[pr.URL] {
 			seen[pr.URL] = true
 			found = append(found, pr)
@@ -131,11 +129,11 @@ func oscHyperlinkPullURL(cmd int, data []byte) (string, bool) {
 	if !ok {
 		return "", false
 	}
-	m := linkURL.FindStringSubmatch(uri)
-	if m == nil {
+	owner, repo, number, ok := state.ParsePullRequestLink(uri)
+	if !ok {
 		return "", false
 	}
-	pr, ok := linkTo(m[1], m[2], m[3], state.SourceCapture)
+	pr, ok := state.GitHubPullRequest(owner, repo, number, state.SourceCapture)
 	if !ok {
 		return "", false
 	}
@@ -146,8 +144,8 @@ func oscHyperlinkPullURL(cmd int, data []byte) (string, bool) {
 // in the repository checked out at dir.
 func Link(ctx context.Context, gh Runner, dir, input string) (state.PullRequest, error) {
 	input = strings.TrimSpace(input)
-	if m := linkURL.FindStringSubmatch(input); m != nil {
-		return checkedLink(m[1], m[2], m[3], input)
+	if owner, repo, number, ok := state.ParsePullRequestLink(input); ok {
+		return checkedLink(owner, repo, number, input)
 	}
 	if m := linkRef.FindStringSubmatch(input); m != nil {
 		return checkedLink(m[1], m[2], m[3], input)
@@ -171,21 +169,9 @@ func Link(ctx context.Context, gh Runner, dir, input string) (state.PullRequest,
 var ErrNotALink = errors.New("not a pull request link")
 
 func checkedLink(owner, repo, number, input string) (state.PullRequest, error) {
-	pr, ok := linkTo(owner, repo, number, state.SourceLinked)
+	pr, ok := state.GitHubPullRequest(owner, repo, number, state.SourceLinked)
 	if !ok {
 		return state.PullRequest{}, fmt.Errorf("reading %q: %w", input, ErrNotALink)
 	}
 	return pr, nil
-}
-
-func linkTo(owner, repo, number string, source state.Source) (state.PullRequest, bool) {
-	n, err := strconv.Atoi(number)
-	if err != nil || n <= 0 {
-		return state.PullRequest{}, false
-	}
-	return state.PullRequest{
-		URL:    fmt.Sprintf("https://github.com/%s/%s/pull/%d", owner, repo, n),
-		Number: n,
-		Source: source,
-	}, true
 }

@@ -1,7 +1,10 @@
 package state
 
 import (
+	"fmt"
+	"regexp"
 	"slices"
+	"strconv"
 
 	"github.com/jordanbyron/agent-inbox/internal/triage"
 )
@@ -155,4 +158,32 @@ func (s *State) LinkedPullRequest(key string) (PullRequest, bool) {
 		}
 	}
 	return PullRequest{}, false
+}
+
+// pullRequestLink matches a whole link to a GitHub pull request, allowing
+// anything after the number, such as /files or #discussion.
+var pullRequestLink = regexp.MustCompile(`^https://github\.com/([A-Za-z0-9-]+)/([A-Za-z0-9_.-]+)/pull/(\d+)(?:[/?#]\S*)?$`)
+
+// ParsePullRequestLink splits a link to a GitHub pull request into its owner,
+// repository and number.
+func ParsePullRequestLink(link string) (owner, repo, number string, ok bool) {
+	m := pullRequestLink.FindStringSubmatch(link)
+	if m == nil {
+		return "", "", "", false
+	}
+	return m[1], m[2], m[3], true
+}
+
+// GitHubPullRequest is pull request number in owner/repo, at its canonical
+// URL. It reports false unless number is a positive integer.
+func GitHubPullRequest(owner, repo, number string, source Source) (PullRequest, bool) {
+	n, err := strconv.Atoi(number)
+	if err != nil || n <= 0 {
+		return PullRequest{}, false
+	}
+	return PullRequest{
+		URL:    fmt.Sprintf("https://github.com/%s/%s/pull/%d", owner, repo, n),
+		Number: n,
+		Source: source,
+	}, true
 }
