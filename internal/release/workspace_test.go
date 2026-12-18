@@ -2,6 +2,7 @@ package release_test
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -100,6 +101,34 @@ func TestGitHubCandidates(t *testing.T) {
 type listShell string
 
 func (l listShell) Run(string, ...string) (string, error) { return string(l), nil }
+
+func TestReleaseFetchIgnoresMovedNightly(t *testing.T) {
+	origin, maintainer := originWithPullRequests(t)
+	git(t, maintainer, "tag", "nightly")
+	published := headOf(t, origin, 11)
+	git(t, origin, "tag", "nightly", published)
+	git(t, origin, "update-ref", "refs/heads/next", published)
+	git(t, origin, "tag", "v0.2.0", "main")
+
+	ws, err := release.OpenWorkspace(dirShell(maintainer))
+	require.NoError(t, err)
+	defer ws.Close()
+
+	require.Equal(t, published, git(t, maintainer, "rev-parse", "origin/next"))
+	require.Equal(t, git(t, maintainer, "rev-parse", "HEAD"), git(t, maintainer, "rev-parse", "nightly"))
+	tag, err := ws.LatestTag()
+	require.NoError(t, err)
+	require.Equal(t, "v0.2.0", tag)
+}
+
+func TestReleaseFetchRejectsMovedVersionTag(t *testing.T) {
+	origin, maintainer := originWithPullRequests(t)
+	git(t, origin, "tag", "--force", "v0.1.0", headOf(t, origin, 11))
+
+	err := release.Cut(dirShell(maintainer), nil, io.Discard, release.Options{DryRun: true})
+	require.ErrorContains(t, err, "git fetch")
+	require.Equal(t, git(t, maintainer, "rev-parse", "HEAD"), git(t, maintainer, "rev-parse", "v0.1.0"))
+}
 
 func TestGitWorkspace(t *testing.T) {
 	origin, maintainer := originWithPullRequests(t)
