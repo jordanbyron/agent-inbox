@@ -19,6 +19,9 @@ import (
 type Config struct {
 	// Sort is "default" or "activity".
 	Sort string `toml:"sort"`
+	// GroupBy is what the list splits Active by when it opens: "step",
+	// "repo", "harness" or "none".
+	GroupBy string `toml:"group_by"`
 	// FoldWorking folds agents at work into the Working section.
 	FoldWorking bool `toml:"fold_working"`
 	// Reap deletes families settled for 14 days.
@@ -56,6 +59,7 @@ const (
 func Default() Config {
 	return Config{
 		Sort:       "default",
+		GroupBy:    "step",
 		RexActions: true,
 		Worktree: Worktree{
 			Default: true,
@@ -118,6 +122,9 @@ func Load(path string) (Config, error) {
 
 func (f *file) check() error {
 	if err := oneOf("sort", f.Sort, "default", "activity"); err != nil {
+		return err
+	}
+	if err := oneOf("group_by", f.GroupBy, "step", "repo", "harness", "none"); err != nil {
 		return err
 	}
 	if err := oneOf("worktree.base", f.Worktree.Base, BaseFresh, BaseHead); err != nil {
