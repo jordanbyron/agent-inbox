@@ -27,4 +27,4 @@
                                                                                                     
                                                                                                     
                                                                                                     
-      ^S start  ⇥ next field  ^O start & show  esc cancel                                           
+      ^S start  ⇥ next field  ^W worktree  ^O start & show  esc cancel                              

@@ -228,7 +228,7 @@ func (b *Buffer) Press(key, text string) bool {
 		b.delete(start, b.cursor-start)
 	case "ctrl+k":
 		b.delete(b.cursor, b.lineEnd()-b.cursor)
-	case "ctrl+w", "alt+backspace":
+	case "alt+backspace":
 		b.delete(b.wordStart(), b.cursor-b.wordStart())
 	case "alt+left", "alt+b", "ctrl+left":
 		b.cursor = b.wordStart()
