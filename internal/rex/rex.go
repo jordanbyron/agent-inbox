@@ -25,6 +25,12 @@ type Session struct {
 	Label string
 }
 
+// Named reports whether name is s's id or its label, either of which names
+// a session to Rex.
+func (s Session) Named(name string) bool {
+	return s.ID == name || s.Label == name
+}
+
 // View is a session's windows, the app's tabs.
 type View struct {
 	SessionID string
