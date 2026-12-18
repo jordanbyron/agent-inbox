@@ -74,8 +74,8 @@ func (p *Picker) Choose(dir string) {
 	p.chosen = filepath.Clean(dir)
 }
 
-// Dir is the absolute directory chosen. It changes only when the picker
-// closes on one, never while browsing.
+// Dir is the absolute directory chosen. Browsing in the open picker never
+// changes it.
 func (p Picker) Dir() string {
 	return p.chosen
 }
