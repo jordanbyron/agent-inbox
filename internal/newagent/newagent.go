@@ -60,8 +60,8 @@ type Options struct {
 	RecentDirs []string
 	// DirFS is the filesystem Directory browses, the real one when nil.
 	DirFS dirpicker.FS
-	// WorktreeDefault is config's worktree.default: whether Worktree starts
-	// on yes in a git repository.
+	// WorktreeDefault is whether Worktree starts on yes in a git repository:
+	// new's --worktree when given, else config's worktree.default.
 	WorktreeDefault bool
 	// WorktreeBranch is config's worktree.branch, the branch a worktree is
 	// made on with {name} filled in; "{name}" when empty.
