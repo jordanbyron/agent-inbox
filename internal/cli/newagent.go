@@ -83,7 +83,7 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 	current := ""
 	for _, s := range listed {
 		sessions = append(sessions, newagent.Session{ID: s.ID, Label: s.Label})
-		if req.Session != "" && (s.ID == req.Session || s.Label == req.Session) {
+		if req.Session != "" && s.Named(req.Session) {
 			current = s.ID
 		}
 	}

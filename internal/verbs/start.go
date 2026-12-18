@@ -283,7 +283,7 @@ func (in *Inbox) sessionID(ctx context.Context, idOrLabel string) (string, error
 		return "", fmt.Errorf("listing Rex sessions: %w", err)
 	}
 	for _, s := range sessions {
-		if s.ID == idOrLabel || s.Label == idOrLabel {
+		if s.Named(idOrLabel) {
 			return s.ID, nil
 		}
 	}
