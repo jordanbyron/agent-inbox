@@ -100,7 +100,6 @@ func formOptions(ctx context.Context, inbox *verbs.Inbox, req verbs.StartRequest
 	}
 	ids := modelIDs(installed, where(""), st)
 	return newagent.Options{
-		ModelIDs: ids,
 		Defaults: func(r harness.Harness, dir string) harness.Default {
 			return r.DefaultIn(where(dir), ids[r.Name])
 		},
@@ -192,12 +191,12 @@ func remember(inbox *verbs.Inbox, result newagent.Result) error {
 	return nil
 }
 
-// modelIDs resolves each harness's aliases even before the first agent starts.
+// modelIDs reads transcript fallbacks once, even when the directory changes.
 func modelIDs(harnesses harness.Set, where harness.Where, st *state.State) map[string]map[string]string {
-	var records []state.Record
-	if st != nil {
-		records = newestFirst(st)
+	if st == nil {
+		return nil
 	}
+	records := newestFirst(st)
 	out := map[string]map[string]string{}
 	for _, r := range harnesses {
 		var started []harness.Started

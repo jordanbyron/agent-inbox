@@ -2,6 +2,7 @@ package harness_test
 
 import (
 	"io/fs"
+	"maps"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -131,7 +132,9 @@ func TestClaudeDefaults(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.want, claude(t).DefaultIn(where(tc.files, tc.env), ids))
+			got := claude(t).DefaultIn(where(tc.files, tc.env), ids)
+			require.Equal(t, tc.want.Model, got.Model)
+			require.Equal(t, tc.want.Effort, got.Effort)
 		})
 	}
 }
@@ -309,16 +312,33 @@ func TestModelName(t *testing.T) {
 }
 
 func TestClaudeCatalog(t *testing.T) {
-	f := files{
-		"/custom/cache/model-catalog/a-cc.json":  `{"fetchedAt":20,"catalog":{"config":{"provider_alias_targets":{"opus":{"default":"claude-opus-5-6"},"haiku":{"default":"invalid"}}}}}`,
-		"/custom/cache/model-catalog/b-cc.json":  `{"fetchedAt":10,"catalog":{"config":{"provider_alias_targets":{"opus":{"default":"claude-opus-5"}}}}}`,
-		"/custom/cache/model-catalog/c-cc.json":  `{"fetchedAt":30,`,
-		"/custom/cache/model-catalog/d-ccd.json": `{"fetchedAt":40,"catalog":{"config":{"provider_alias_targets":{"opus":{"default":"claude-opus-4-8"}}}}}`,
-		"/custom/projects/app/a.jsonl":           transcript("claude-opus-5-5"),
-		"/custom/projects/app/b.jsonl":           transcript("claude-haiku-5-5"),
+	const catalog = `{"fetchedAt":20,"catalog":{"config":{"provider_alias_targets":{"opus":{"default":"claude-opus-5-6","per_provider":{"foundry":"claude-opus-4-6","gateway":"claude-opus-5-5"}}}}}}`
+	const older = `{"fetchedAt":10,"catalog":{"config":{"provider_alias_targets":{"opus":{"default":"claude-opus-5"}}}}}`
+	for _, tc := range []struct {
+		name  string
+		extra files
+		env   map[string]string
+		want  string
+	}{
+		{"first start", nil, nil, "claude-opus-5-6"},
+		{"latest fetch wins", files{"b-cc.json": older}, nil, "claude-opus-5-6"},
+		{"broken cache", files{"b-cc.json": `{"fetchedAt":30,`}, nil, "claude-opus-5-6"},
+		{"invalid target", files{"b-cc.json": strings.ReplaceAll(strings.ReplaceAll(catalog, "20", "30"), "claude-opus-5-6", "invalid")}, nil, "claude-opus-5-6"},
+		{"other surface", files{"b-ccd.json": strings.ReplaceAll(older, "10", "30")}, nil, "claude-opus-5-6"},
+		{"gateway", nil, map[string]string{"ANTHROPIC_BASE_URL": "https://gateway.example"}, "claude-opus-5-5"},
+		{"foundry", nil, map[string]string{"CLAUDE_CODE_USE_FOUNDRY": "1"}, "claude-opus-4-6"},
+		{"pin beats provider", nil, map[string]string{"CLAUDE_CODE_USE_FOUNDRY": "1", "ANTHROPIC_DEFAULT_OPUS_MODEL": "deployment"}, "deployment"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const dir = "/custom/cache/model-catalog/"
+			f := files{dir + "a-cc.json": catalog}
+			for name, body := range tc.extra {
+				f[dir+name] = body
+			}
+			env := map[string]string{"CLAUDE_CONFIG_DIR": "/custom"}
+			maps.Copy(env, tc.env)
+			got := claude(t).DefaultIn(where(f, env), map[string]string{"haiku": "claude-haiku-5-5"})
+			require.Equal(t, map[string]string{"opus": tc.want, "haiku": "claude-haiku-5-5"}, got.ModelIDs)
+		})
 	}
-	w := where(f, map[string]string{"CLAUDE_CONFIG_DIR": "/custom"})
-	require.Equal(t, map[string]string{"opus": "claude-opus-5-6"}, claude(t).ModelIDs(w, nil))
-	started := []harness.Started{{Model: "opus", SessionID: "a"}, {Model: "haiku", SessionID: "b"}}
-	require.Equal(t, map[string]string{"opus": "claude-opus-5-6", "haiku": "claude-haiku-5-5"}, claude(t).ModelIDs(w, started))
 }

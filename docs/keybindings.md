@@ -101,11 +101,14 @@ by what the harness will really start on, dim, and the drawer reads
 `default (opus 5.5)`. For Claude Code that comes from `ANTHROPIC_MODEL`, the
 `model` and `modelSettings` in its managed, project and user settings, and
 `CLAUDE_CODE_EFFORT_LEVEL`; for Codex from `model` and `model_reasoning_effort`
-in `~/.codex/config.toml`. An alias such as `opus` shows the default target in
-Claude Code’s most recently fetched local model catalog. If the catalog lacks
-the alias, the form uses the first reply from the newest agent started on
-that alias, or shows the bare alias if neither source has a version. What can't be told reads "default model" or
-"default effort". `←` `→` on it step through the combinations
+in `~/.codex/config.toml`. An alias such as `opus` shows its pinned
+version when `ANTHROPIC_DEFAULT_OPUS_MODEL` is set in the environment or
+Claude Code settings. Otherwise the form uses the most recently fetched
+local Claude Code catalog, including provider overrides. If the catalog
+lacks the alias, the form uses the first reply from the newest agent
+started on that alias, or shows the bare alias without a matching reply.
+What can't be told reads "default model" or "default effort".
+`←` `→` on it step through the combinations
 started before, most recent first, then each harness's default. Typing finds
 any combination the harnesses allow, the ones started before first: each word
 may match the harness, model or effort in any order, so `op hi` and `hi op`

@@ -133,14 +133,14 @@ func TestTheRunnerLightsOnlyThePartsChanged(t *testing.T) {
 // medium effort; in ~/code/site its settings say sonnet. Codex's effort
 // can't be told.
 func named(s *screen) {
-	s.opts.ModelIDs = map[string]map[string]string{"claude": {"opus": "claude-opus-5-5", "fable": "claude-fable-5-2"}}
+	ids := map[string]string{"opus": "claude-opus-5-5", "fable": "claude-fable-5-2"}
 	site := filepath.Join(s.home, "code", "site")
 	s.opts.Defaults = func(r harness.Harness, dir string) harness.Default {
 		switch {
 		case r.Name == "claude" && dir == site:
-			return harness.Default{Model: "sonnet", Effort: "high"}
+			return harness.Default{Model: "sonnet", Effort: "high", ModelIDs: ids}
 		case r.Name == "claude":
-			return harness.Default{Model: "opus", Effort: "medium"}
+			return harness.Default{Model: "opus", Effort: "medium", ModelIDs: ids}
 		case r.Name == "codex":
 			return harness.Default{Model: "gpt-6-luna"}
 		}

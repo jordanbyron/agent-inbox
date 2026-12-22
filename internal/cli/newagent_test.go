@@ -296,9 +296,8 @@ func TestTheFormNamesWhatTheHarnessStartsOn(t *testing.T) {
 	opts, err := cli.FormOptions(t.Context(), f.inbox, verbs.StartRequest{Dir: "."}, io.Discard)
 
 	require.NoError(t, err)
-	require.Equal(t, map[string]map[string]string{"claude": {"opus": "claude-opus-5-5"}}, opts.ModelIDs, "the newest agent started on the alias")
 	claude, _ := opts.Harnesses.Named("claude")
-	require.Equal(t, harness.Default{Model: "opus", Effort: "medium"}, opts.Defaults(claude, "/src"))
+	require.Equal(t, harness.Default{Model: "opus", Effort: "medium", ModelIDs: map[string]string{"opus": "claude-opus-5-5"}}, opts.Defaults(claude, "/src"))
 	codex, _ := opts.Harnesses.Named("codex")
 	require.Equal(t, harness.Default{Model: "gpt-6-luna"}, opts.Defaults(codex, "/src"))
 	cursor, _ := opts.Harnesses.Named("cursor")
@@ -325,4 +324,42 @@ func TestTheFormRanksByHowOftenAndLatelyEachWasPicked(t *testing.T) {
 	require.Equal(t, now, opts.DirUses[app].Last)
 	require.Equal(t, 2, opts.RunnerUses[newagent.Runner{Harness: "claude", Model: "opus", Effort: "high"}].Uses)
 	require.Equal(t, 1, opts.RunnerUses[newagent.Runner{Harness: "codex", Model: "default", Effort: "default"}].Uses)
+}
+
+func TestFormResolvesAliasesInTheSelectedDirectory(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		unreadable bool
+	}{
+		{"older transcript", false},
+		{"unreadable state", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t)
+			f.inbox.Config.Harnesses = harness.Builtins()
+			f.inbox.Home = "/home"
+			f.inbox.Files = fakeFiles{
+				"/home/.claude/settings.json":                 `{"model":"opus","modelSettings":{"claude-opus-5-5":{"effortLevel":"medium"},"claude-opus-5-6":{"effortLevel":"high"}}}`,
+				"/home/.claude/cache/model-catalog/a-cc.json": `{"fetchedAt":10,"catalog":{"config":{"provider_alias_targets":{"opus":{"default":"claude-opus-5-6"}}}}}`,
+				"/home/.claude/projects/-src/old.jsonl":       `{"type":"assistant","message":{"model":"claude-opus-5-5"}}`,
+				"/pinned/.claude/settings.json":               `{"env":{"ANTHROPIC_DEFAULT_OPUS_MODEL":"claude-opus-5-5"}}`,
+			}
+			if tc.unreadable {
+				require.NoError(t, os.WriteFile(filepath.Join(f.store.Dir(), "state.json"), []byte("{"), 0o600))
+			} else {
+				require.NoError(t, f.store.Update(func(st *state.State) error {
+					st.Records["a"] = state.Record{Harness: "claude", Model: "opus", SessionID: "old", Began: unixtime.At(now)}
+					return nil
+				}))
+			}
+			opts, err := cli.FormOptions(t.Context(), f.inbox, verbs.StartRequest{Dir: "."}, io.Discard)
+			require.NoError(t, err)
+			claude, ok := opts.Harnesses.Named("claude")
+			require.True(t, ok)
+			latest := harness.Default{Model: "opus", Effort: "high", ModelIDs: map[string]string{"opus": "claude-opus-5-6"}}
+			require.Equal(t, latest, opts.Defaults(claude, "/src"))
+			require.Equal(t, harness.Default{Model: "opus", Effort: "medium", ModelIDs: map[string]string{"opus": "claude-opus-5-5"}}, opts.Defaults(claude, "/pinned"))
+			require.Equal(t, latest, opts.Defaults(claude, "/src"))
+		})
+	}
 }
