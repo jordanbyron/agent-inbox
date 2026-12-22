@@ -52,8 +52,10 @@ type Where struct {
 // a model as its settings name it, and an effort, each "" when it can't be
 // told.
 type Default struct {
-	Model  string
-	Effort string
+	// ModelIDs resolves aliases in this directory, including explicit choices.
+	ModelIDs map[string]string
+	Model    string
+	Effort   string
 }
 
 // Started is an agent agent-inbox started: the model it was asked for and
@@ -69,8 +71,7 @@ type DefaultFinder interface {
 	Default(w Where, ids map[string]string) Default
 }
 
-// ModelFinder learns the full model id each alias stood for when an agent
-// was started on it.
+// ModelFinder resolves model aliases for display.
 type ModelFinder interface {
 	ModelIDs(w Where, started []Started) map[string]string
 }
@@ -84,11 +85,12 @@ func (r Harness) DefaultIn(w Where, ids map[string]string) Default {
 	if r.Defaults != nil && w.Files != nil {
 		d = r.Defaults.Default(w, ids)
 	}
-	return Default{Model: cmp.Or(d.Model, r.DefaultModel), Effort: cmp.Or(d.Effort, r.DefaultEffort)}
+	d.Model = cmp.Or(d.Model, r.DefaultModel)
+	d.Effort = cmp.Or(d.Effort, r.DefaultEffort)
+	return d
 }
 
-// ModelIDs maps each model alias the harness was last started on to the
-// full id it ran as, newest start first.
+// ModelIDs learns fallback versions from past starts, newest first.
 func (r Harness) ModelIDs(w Where, started []Started) map[string]string {
 	if r.Models == nil || w.Files == nil {
 		return nil
@@ -102,7 +104,8 @@ var claudeID = regexp.MustCompile(`^claude-([a-z0-9-]+?)(?:-\d{8})?(?:\[[^\]]*\]
 // and version, "opus 5.5", and an alias as the id it stood for when ids
 // knows it. Anything else is left as written.
 func ModelName(model string, ids map[string]string) string {
-	m := claudeID.FindStringSubmatch(cmp.Or(ids[model], model))
+	model = cmp.Or(ids[model], model)
+	m := claudeID.FindStringSubmatch(model)
 	if m == nil {
 		return model
 	}
@@ -153,9 +156,6 @@ var claudeManagedDirs = []string{"/Library/Application Support/ClaudeCode", "/et
 // Default reads the model and effort Claude Code starts on in w.Dir.
 func (ClaudeDefaults) Default(w Where, ids map[string]string) Default {
 	files, ok := claudeFiles(w)
-	if !ok {
-		return Default{}
-	}
 	env := func(key string) string {
 		if v := w.Getenv(key); v != "" {
 			return v
@@ -167,6 +167,20 @@ func (ClaudeDefaults) Default(w Where, ids map[string]string) Default {
 		}
 		return ""
 	}
+	resolved := claudeCatalog(w, claudeProvider(env))
+	for alias, id := range ids {
+		if resolved[alias] == "" {
+			resolved[alias] = id
+		}
+	}
+	for _, alias := range claudeAliases {
+		if pin := env("ANTHROPIC_DEFAULT_" + strings.ToUpper(alias) + "_MODEL"); pin != "" {
+			resolved[alias] = pin
+		}
+	}
+	if !ok {
+		return Default{ModelIDs: resolved}
+	}
 	model := env("ANTHROPIC_MODEL")
 	for _, f := range slices.Backward(files) {
 		model = cmp.Or(model, f.Model)
@@ -174,9 +188,26 @@ func (ClaudeDefaults) Default(w Where, ids map[string]string) Default {
 	model = cmp.Or(model, env("ANTHROPIC_DEFAULT_MODEL"))
 	effort := env("CLAUDE_CODE_EFFORT_LEVEL")
 	if effort == "" {
-		effort = claudeEffort(files, canonical(model, ids))
+		effort = claudeEffort(files, canonical(model, resolved))
 	}
-	return Default{Model: model, Effort: effort}
+	if len(resolved) == 0 {
+		resolved = nil
+	}
+	return Default{Model: model, Effort: effort, ModelIDs: resolved}
+}
+
+// A custom endpoint without a cloud provider uses the gateway targets.
+func claudeProvider(env func(string) string) string {
+	for _, provider := range []string{"bedrock", "vertex", "foundry", "anthropic_aws", "anthropic_google_cloud", "mantle"} {
+		switch strings.ToLower(env("CLAUDE_CODE_USE_" + strings.ToUpper(provider))) {
+		case "1", "true", "yes", "on":
+			return provider
+		}
+	}
+	if url := strings.TrimRight(env("ANTHROPIC_BASE_URL"), "/"); url != "" && url != "https://api.anthropic.com" {
+		return "gateway"
+	}
+	return ""
 }
 
 // claudeEffort is the effort the highest file that sets one for the model
@@ -244,8 +275,7 @@ func claudeFiles(w Where) ([]claudeSettings, bool) {
 	return files, true
 }
 
-// ClaudeModels reads the model each agent ran as from the first reply in
-// its Claude Code transcript.
+// ClaudeModels learns aliases from Claude Code transcripts.
 type ClaudeModels struct{}
 
 const (
@@ -253,7 +283,45 @@ const (
 	transcriptReads = 12
 )
 
-// ModelIDs maps each alias in started to the id its newest agent ran as.
+// Claude Code keeps a catalog per account. Use the most recently fetched
+// one, since glob order says nothing about which account was used last.
+func claudeCatalog(w Where, provider string) map[string]string {
+	ids := map[string]string{}
+	var newest int64
+	paths, _ := w.Files.Glob(filepath.Join(claudeConfigDir(w), "cache", "model-catalog", "*-cc.json"))
+	for _, path := range paths {
+		data, err := w.Files.ReadFile(path, settingsLimit)
+		if err != nil {
+			continue
+		}
+		var cache struct {
+			FetchedAt int64 `json:"fetchedAt"`
+			Catalog   struct {
+				Config struct {
+					Targets map[string]struct {
+						Default     string            `json:"default"`
+						PerProvider map[string]string `json:"per_provider"`
+					} `json:"provider_alias_targets"`
+				} `json:"config"`
+			} `json:"catalog"`
+		}
+		if json.Unmarshal(data, &cache) != nil || cache.FetchedAt <= newest {
+			continue
+		}
+		targets := map[string]string{}
+		for alias, target := range cache.Catalog.Config.Targets {
+			if id := cmp.Or(target.PerProvider[provider], target.Default); claudeID.MatchString(id) {
+				targets[alias] = id
+			}
+		}
+		if len(targets) > 0 {
+			ids, newest = targets, cache.FetchedAt
+		}
+	}
+	return ids
+}
+
+// ModelIDs reads the first reply from the newest start of each alias.
 func (ClaudeModels) ModelIDs(w Where, started []Started) map[string]string {
 	ids := map[string]string{}
 	config := claudeConfigDir(w)

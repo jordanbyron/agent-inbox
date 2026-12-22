@@ -35,9 +35,6 @@ type Options struct {
 	// Runners are the combinations started before, most recent first,
 	// which Left and Right step through on the runner.
 	Runners []Runner
-	// ModelIDs maps, for each harness by name, a model alias to the full id
-	// it ran as when last started, so the form can name its version.
-	ModelIDs map[string]map[string]string
 	// DirUses and RunnerUses say how often and lately each directory and
 	// runner was picked, which the finders rank by.
 	DirUses    map[string]fuzzy.Use

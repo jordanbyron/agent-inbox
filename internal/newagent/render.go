@@ -271,7 +271,7 @@ func (m Model) modelID(h harness.Harness) string {
 	if isDefault(model) {
 		model = m.defaults[h.Name].Model
 	}
-	return cmp.Or(m.opts.ModelIDs[h.Name][model], model)
+	return cmp.Or(m.defaults[h.Name].ModelIDs[model], model)
 }
 
 // spanName names a window by its length, as a harness's own usage screen
@@ -636,7 +636,7 @@ func (m Model) modelName(h harness.Harness, model string) string {
 			return ""
 		}
 	}
-	return harness.ModelName(model, m.opts.ModelIDs[h.Name])
+	return harness.ModelName(model, m.defaults[h.Name].ModelIDs)
 }
 
 func (m Model) effortName(h harness.Harness, effort string) string {

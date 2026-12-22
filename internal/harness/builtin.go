@@ -1,5 +1,7 @@
 package harness
 
+var claudeAliases = []string{"fable", "opus", "sonnet", "haiku"}
+
 var efforts = []string{"default", "low", "medium", "high", "xhigh", "max"}
 
 // Builtins returns the harnesses agent-inbox ships, each checked against its
@@ -18,7 +20,7 @@ func Builtins() Set {
 			Mention:  "@{path}",
 			Commands: []string{"~/.claude/skills", "~/.claude/commands"},
 			Choices: Choices{
-				Model:       []string{"default", "fable", "opus", "sonnet", "haiku"},
+				Model:       append([]string{"default"}, claudeAliases...),
 				Effort:      efforts,
 				Permissions: []string{"default", "acceptEdits", "auto", "plan", "bypassPermissions"},
 			},
