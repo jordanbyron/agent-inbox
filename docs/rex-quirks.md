@@ -516,3 +516,11 @@ Each harness answers without starting a turn or spending quota.
 - `working` and `idle` for Codex and agy.
 - What `rex capture` returns for agy.
 - `claude --resume` in a new block.
+
+## Claude Code model aliases
+
+Seen on 2026-12-22 with Claude Code 2.1.355. Under the Claude config
+directory, `cache/model-catalog/*-cc.json` has a millisecond `fetchedAt` and
+`catalog.config.provider_alias_targets.opus.default` was `claude-opus-5-6`.
+The model list also included older Opus versions. The targets can include
+`per_provider` overrides, so a gateway can run a different version.

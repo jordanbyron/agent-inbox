@@ -69,8 +69,7 @@ type DefaultFinder interface {
 	Default(w Where, ids map[string]string) Default
 }
 
-// ModelFinder learns the full model id each alias stood for when an agent
-// was started on it.
+// ModelFinder resolves model aliases for display.
 type ModelFinder interface {
 	ModelIDs(w Where, started []Started) map[string]string
 }
@@ -87,8 +86,7 @@ func (r Harness) DefaultIn(w Where, ids map[string]string) Default {
 	return Default{Model: cmp.Or(d.Model, r.DefaultModel), Effort: cmp.Or(d.Effort, r.DefaultEffort)}
 }
 
-// ModelIDs maps each model alias the harness was last started on to the
-// full id it ran as, newest start first.
+// ModelIDs resolves aliases using the harness's files and past starts, newest first.
 func (r Harness) ModelIDs(w Where, started []Started) map[string]string {
 	if r.Models == nil || w.Files == nil {
 		return nil
@@ -244,8 +242,7 @@ func claudeFiles(w Where) ([]claudeSettings, bool) {
 	return files, true
 }
 
-// ClaudeModels reads the model each agent ran as from the first reply in
-// its Claude Code transcript.
+// ClaudeModels reads Claude Code's cached alias targets and transcripts.
 type ClaudeModels struct{}
 
 const (
@@ -253,9 +250,46 @@ const (
 	transcriptReads = 12
 )
 
-// ModelIDs maps each alias in started to the id its newest agent ran as.
-func (ClaudeModels) ModelIDs(w Where, started []Started) map[string]string {
+// Claude Code keeps a catalog per account. Use the most recently fetched
+// one, since glob order says nothing about which account was used last.
+func claudeCatalog(w Where) map[string]string {
 	ids := map[string]string{}
+	var newest int64
+	paths, _ := w.Files.Glob(filepath.Join(claudeConfigDir(w), "cache", "model-catalog", "*-cc.json"))
+	for _, path := range paths {
+		data, err := w.Files.ReadFile(path, settingsLimit)
+		if err != nil {
+			continue
+		}
+		var cache struct {
+			FetchedAt int64 `json:"fetchedAt"`
+			Catalog   struct {
+				Config struct {
+					Targets map[string]struct {
+						Default string `json:"default"`
+					} `json:"provider_alias_targets"`
+				} `json:"config"`
+			} `json:"catalog"`
+		}
+		if json.Unmarshal(data, &cache) != nil || cache.FetchedAt <= newest {
+			continue
+		}
+		targets := map[string]string{}
+		for alias, target := range cache.Catalog.Config.Targets {
+			if claudeID.MatchString(target.Default) {
+				targets[alias] = target.Default
+			}
+		}
+		if len(targets) > 0 {
+			ids, newest = targets, cache.FetchedAt
+		}
+	}
+	return ids
+}
+
+// ModelIDs fills gaps in Claude Code's catalog from the newest start of each alias.
+func (ClaudeModels) ModelIDs(w Where, started []Started) map[string]string {
+	ids := claudeCatalog(w)
 	config := claudeConfigDir(w)
 	reads := 0
 	for _, s := range started {

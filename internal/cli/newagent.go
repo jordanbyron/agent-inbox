@@ -192,13 +192,12 @@ func remember(inbox *verbs.Inbox, result newagent.Result) error {
 	return nil
 }
 
-// modelIDs maps, for each harness, the aliases its agents were started on to
-// the ids they ran as, from the newest agents first.
+// modelIDs resolves each harness's aliases even before the first agent starts.
 func modelIDs(harnesses harness.Set, where harness.Where, st *state.State) map[string]map[string]string {
-	if st == nil {
-		return nil
+	var records []state.Record
+	if st != nil {
+		records = newestFirst(st)
 	}
-	records := newestFirst(st)
 	out := map[string]map[string]string{}
 	for _, r := range harnesses {
 		var started []harness.Started

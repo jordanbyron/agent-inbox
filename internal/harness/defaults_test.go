@@ -307,3 +307,18 @@ func TestModelName(t *testing.T) {
 		require.Equal(t, want, harness.ModelName(model, ids), model)
 	}
 }
+
+func TestClaudeCatalog(t *testing.T) {
+	f := files{
+		"/custom/cache/model-catalog/a-cc.json":  `{"fetchedAt":20,"catalog":{"config":{"provider_alias_targets":{"opus":{"default":"claude-opus-5-6"},"haiku":{"default":"invalid"}}}}}`,
+		"/custom/cache/model-catalog/b-cc.json":  `{"fetchedAt":10,"catalog":{"config":{"provider_alias_targets":{"opus":{"default":"claude-opus-5"}}}}}`,
+		"/custom/cache/model-catalog/c-cc.json":  `{"fetchedAt":30,`,
+		"/custom/cache/model-catalog/d-ccd.json": `{"fetchedAt":40,"catalog":{"config":{"provider_alias_targets":{"opus":{"default":"claude-opus-4-8"}}}}}`,
+		"/custom/projects/app/a.jsonl":           transcript("claude-opus-5-5"),
+		"/custom/projects/app/b.jsonl":           transcript("claude-haiku-5-5"),
+	}
+	w := where(f, map[string]string{"CLAUDE_CONFIG_DIR": "/custom"})
+	require.Equal(t, map[string]string{"opus": "claude-opus-5-6"}, claude(t).ModelIDs(w, nil))
+	started := []harness.Started{{Model: "opus", SessionID: "a"}, {Model: "haiku", SessionID: "b"}}
+	require.Equal(t, map[string]string{"opus": "claude-opus-5-6", "haiku": "claude-haiku-5-5"}, claude(t).ModelIDs(w, started))
+}

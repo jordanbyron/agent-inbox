@@ -101,9 +101,10 @@ by what the harness will really start on, dim, and the drawer reads
 `default (opus 5.5)`. For Claude Code that comes from `ANTHROPIC_MODEL`, the
 `model` and `modelSettings` in its managed, project and user settings, and
 `CLAUDE_CODE_EFFORT_LEVEL`; for Codex from `model` and `model_reasoning_effort`
-in `~/.codex/config.toml`. An alias such as `opus` shows the version the
-newest agent started on it ran as, read from its Claude Code transcript, and
-stays bare until there is one. What can't be told reads "default model" or
+in `~/.codex/config.toml`. An alias such as `opus` shows the default target in
+Claude Code’s most recently fetched local model catalog. If the catalog lacks
+the alias, the form uses the first reply from the newest agent started on
+that alias, or shows the bare alias if neither source has a version. What can't be told reads "default model" or
 "default effort". `←` `→` on it step through the combinations
 started before, most recent first, then each harness's default. Typing finds
 any combination the harnesses allow, the ones started before first: each word
