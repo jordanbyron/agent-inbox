@@ -36,6 +36,8 @@ var sheet = []sheetEntry{
 	{"za", "fold"},
 	{"zo/zc", "open / close fold"},
 	{"/", "filter"},
+	{"b", "group by"},
+	{"f", "only this repo"},
 }
 
 const sheetKeyWidth = 7
