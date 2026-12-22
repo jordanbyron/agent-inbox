@@ -54,7 +54,8 @@ func newParked(t *testing.T, tab string, width, height int) *screen {
 	return openScreen(t, fixture(t), width, height, list.Config{Tab: tab})
 }
 
-// openScreen takes Modal and Tab from c and fills in the rest.
+// openScreen takes Modal, Tab, Version and GroupBy from c and fills in the
+// rest.
 func openScreen(t *testing.T, snap snapshot.Snapshot, width, height int, c list.Config) *screen {
 	t.Helper()
 	s := &screen{t: t, actions: &recorder{}, clock: now}
@@ -66,6 +67,7 @@ func openScreen(t *testing.T, snap snapshot.Snapshot, width, height int, c list.
 		Modal:   c.Modal,
 		Tab:     c.Tab,
 		Version: c.Version,
+		GroupBy: c.GroupBy,
 	})
 	s.send(tea.WindowSizeMsg{Width: width, Height: height})
 	return s
@@ -143,6 +145,28 @@ func (s *screen) selectedLine() string {
 
 func (s *screen) header() string {
 	return s.lines()[0]
+}
+
+func (s *screen) footer() string {
+	lines := s.lines()
+	return lines[len(lines)-1]
+}
+
+// sections is the title of each section drawn, top to bottom.
+func (s *screen) sections() []string {
+	var titles []string
+	for _, line := range s.lines() {
+		if rest, ok := strings.CutPrefix(line, " ▎ "); ok {
+			title, _, _ := strings.Cut(rest, " ─")
+			title, _, _ = strings.Cut(title, " · ")
+			titles = append(titles, title)
+		}
+	}
+	return titles
+}
+
+func sizeName(size [2]int) string {
+	return strconv.Itoa(size[0]) + "x" + strconv.Itoa(size[1])
 }
 
 func TestGoldenFrames(t *testing.T) {
